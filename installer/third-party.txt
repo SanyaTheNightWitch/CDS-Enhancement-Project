@@ -6,7 +6,8 @@ Conflict: Desert Storm itself is not included. It belongs to its owners.
 DesertStormFix and PivotalModKit, by eSKylezZ - MIT licence (texts below)
   https://github.com/eSKylezZ/PivotalFix-ScriptExtender
   https://github.com/eSKylezZ/PivotalModKit
-  Changed: online co-op, tanks, sandbox and more were added.
+  Changed: online co-op, tanks, sandbox and more were added to DesertStormFix.
+  PivotalModKit is unchanged; the mission mods were made with it.
 
 Lua 5.4, by Lua.org, PUC-Rio - MIT licence (text below)
   https://www.lua.org

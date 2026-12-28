@@ -32,14 +32,19 @@ Prima del gioco si apre una piccola finestra. Premi **Settings** e scegli "Itali
 
 ## Giocare insieme
 **Con un invito di Steam**
-1. Uno sceglie **MULTIGIOCATORE > COOPERATIVA ONLINE > OSPITA UNA PARTITA**, poi la missione, poi l'amico alla riga **INVITA**, e preme Invio.
-2. L'altro accetta l'invito nella chat di Steam, meglio se dal menu principale del gioco.
-3. L'host sceglie **AVVIA LA PARTITA**.
+1. L'host sceglie **MULTIGIOCATORE > COOPERATIVA ONLINE > OSPITA UNA PARTITA**. La missione si sceglie alla riga **GIOCO**. Alla riga **INVITA** sceglie un amico e preme Invio, e ripete per ogni amico.
+2. Gli amici accettano l'invito nella chat di Steam, meglio se dal menu principale del gioco.
+3. Ogni amico mette **PRONTO** su **SÌ**.
+4. L'host sceglie **AVVIA LA PARTITA**.
 
 **Nella rete di casa (LAN) o con un indirizzo IP**
-1. Uno ospita come sopra. Sul suo schermo compare un indirizzo.
-2. L'altro sceglie **UNISCITI A UNA PARTITA**, scrive quell'indirizzo (o Ctrl+V) e sceglie **CONNETTI**.
-3. Se Windows chiede del firewall, consenti le reti private. Via Internet la cosa più semplice è un programma VPN come Radmin VPN, Tailscale o ZeroTier; senza VPN l'host deve inoltrare la porta UDP 41700 del router al proprio PC.
+1. L'host ospita come sopra e dà il suo indirizzo agli amici. Quale, dipende da come giocate:
+   - **Nella stessa rete di casa:** quello che il gioco mostra alla riga **GIOCO**, sotto **IL TUO INDIRIZZO**.
+   - **Via Internet con un programma VPN** come Radmin VPN, Tailscale o ZeroTier (la cosa più semplice): quello che il programma VPN mostra per il PC dell'host. Tutti entrano lì nella stessa rete.
+   - **Via Internet senza VPN:** l'indirizzo IP pubblico dell'host (cerca "what is my IP" su Internet). L'host deve anche inoltrare la porta UDP 41700 del router al proprio PC.
+2. Gli amici scelgono **UNISCITI A UNA PARTITA**, scrivono quell'indirizzo (o Ctrl+V) e scelgono **CONNETTI**.
+3. Se Windows chiede del firewall, consenti le reti private.
+4. Ogni amico mette **PRONTO** su **SÌ**, e l'host sceglie **AVVIA LA PARTITA**.
 
 Dai il tuo indirizzo solo a persone di cui ti fidi.
 
@@ -64,7 +69,7 @@ Con il controller: tieni premuto View (Share) e premi la croce verso l'alto per 
 - Lo schermo diviso e la modalità versus non sono stati provati con questa mod.
 
 ## Segnalare un problema
-[Apri una "issue"](../../issues), anche in italiano: la missione, che cosa è successo e il file `DesertStormFix.log` nella cartella del gioco (in cooperativa, quello di entrambi i PC). Controllalo prima di pubblicarlo: può contenere nomi di Steam e indirizzi di rete. Se l'installazione non riesce, il programma dice perché e salva `CDS-setup-log.txt` accanto a sé: invia quel file.
+[Apri una "issue"](../../issues), anche in italiano: la missione, che cosa è successo e il file `DesertStormFix.log` nella cartella del gioco (in cooperativa, quello di ogni PC). Controllalo prima di pubblicarlo: può contenere nomi di Steam e indirizzi di rete. Se l'installazione non riesce, il programma dice perché e salva `CDS-setup-log.txt` accanto a sé: invia quel file.
 
 ## Avvisi dell'antivirus
 Alcuni antivirus segnalano il programma di installazione. Crediamo che siano falsi allarmi: è nuovo, non è firmato e cambia qualche byte del gioco. I dettagli sono nella [versione inglese](README.md#antivirus-warnings). Non disattivare l'antivirus per questo. Se non ti senti sicuro, non installarla: va benissimo così.
@@ -75,4 +80,4 @@ Avvia di nuovo il programma di installazione e premi **Remove the mod**; su Stea
 ## Crediti
 Basata su DesertStormFix e PivotalModKit di eSKylezZ. Tutti gli autori e le licenze: [CREDITS.md](CREDITS.md). Conflict: Desert Storm appartiene ai suoi proprietari; questo progetto non è legato a loro né a Valve.
 
-**Fatta con l'IA:** il codice proprio di questa mod, i test e i testi sono stati scritti da un'IA (Claude, di Anthropic), guidata da una persona che ha anche provato il gioco.
+**Fatta con l'IA:** il codice proprio di questa mod, i test e i testi sono stati scritti da un'IA (Claude, di Anthropic), guidata da una persona che ha anche provato la mod giocando e controllato il codice.

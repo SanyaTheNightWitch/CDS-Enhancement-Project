@@ -32,14 +32,19 @@ Przed grą otwiera się małe okno. Naciśnij **Settings** i na dole po prawej, 
 
 ## Wspólna gra
 **Przez zaproszenie Steam**
-1. Jedna osoba wybiera **GRA WIELOOSOBOWA > KOOPERACJA ONLINE > ZAŁÓŻ GRĘ**, potem misję, znajomego w wierszu **ZAPROŚ** i naciska Enter.
-2. Druga przyjmuje zaproszenie w czacie Steam, najlepiej będąc w menu głównym gry.
-3. Gospodarz wybiera **ROZPOCZNIJ GRĘ**.
+1. Gospodarz wybiera **GRA WIELOOSOBOWA > KOOPERACJA ONLINE > ZAŁÓŻ GRĘ**. Misję ustawia się w wierszu **GRA**. W wierszu **ZAPROŚ** wybiera znajomego i naciska Enter, i powtarza to dla każdego znajomego.
+2. Znajomi przyjmują zaproszenie w czacie Steam, najlepiej będąc w menu głównym gry.
+3. Każdy znajomy ustawia **GOTOWY** na **TAK**.
+4. Gospodarz wybiera **ROZPOCZNIJ GRĘ**.
 
 **W sieci domowej (LAN) lub przez adres IP**
-1. Jedna osoba zakłada grę jak wyżej. Na jej ekranie widać adres.
-2. Druga wybiera **DOŁĄCZ DO GRY**, wpisuje ten adres (lub Ctrl+V) i wybiera **POŁĄCZ**.
-3. Jeśli Windows zapyta o zaporę, zezwól na sieci prywatne. Przez internet najłatwiej użyć programu VPN, takiego jak Radmin VPN, Tailscale lub ZeroTier; bez VPN gospodarz musi przekierować w routerze port UDP 41700 na swój komputer.
+1. Gospodarz zakłada grę jak wyżej i podaje znajomym swój adres. Który, zależy od tego, jak gracie:
+   - **W tej samej sieci domowej:** ten, który gra pokazuje w wierszu **GRA**, przy **TWÓJ ADRES**.
+   - **Przez internet z programem VPN**, takim jak Radmin VPN, Tailscale lub ZeroTier (najłatwiej): ten, który program VPN pokazuje dla komputera gospodarza. Wszyscy dołączają w nim do tej samej sieci.
+   - **Przez internet bez VPN:** publiczny adres IP gospodarza (wyszukaj w internecie „what is my IP”). Gospodarz musi też przekierować w routerze port UDP 41700 na swój komputer.
+2. Znajomi wybierają **DOŁĄCZ DO GRY**, wpisują ten adres (lub Ctrl+V) i wybierają **POŁĄCZ**.
+3. Jeśli Windows zapyta o zaporę, zezwól na sieci prywatne.
+4. Każdy znajomy ustawia **GOTOWY** na **TAK**, a gospodarz wybiera **ROZPOCZNIJ GRĘ**.
 
 Podawaj swój adres tylko osobom, którym ufasz.
 
@@ -64,7 +69,7 @@ Na kontrolerze: przytrzymaj View (Share) i naciśnij krzyżak w górę, aby otwo
 - Podzielonego ekranu i trybu versus nie sprawdzano z tym modem.
 
 ## Zgłaszanie problemów
-[Otwórz „issue”](../../issues), może być po polsku: jaka misja, co się stało, oraz plik `DesertStormFix.log` z folderu gry (w kooperacji z obu komputerów). Przejrzyj go przed publikacją, może zawierać nazwy ze Steam i adresy sieciowe. Jeśli instalacja się nie uda, instalator powie dlaczego i zapisze obok siebie `CDS-setup-log.txt`: wyślij ten plik.
+[Otwórz „issue”](../../issues), może być po polsku: jaka misja, co się stało, oraz plik `DesertStormFix.log` z folderu gry (w kooperacji z każdego komputera). Przejrzyj go przed publikacją, może zawierać nazwy ze Steam i adresy sieciowe. Jeśli instalacja się nie uda, instalator powie dlaczego i zapisze obok siebie `CDS-setup-log.txt`: wyślij ten plik.
 
 ## Ostrzeżenia antywirusa
 Niektóre antywirusy oznaczają instalator. Uważamy, że to fałszywe alarmy: program jest nowy, niepodpisany i zmienia kilka bajtów gry. Szczegóły są w [wersji angielskiej](README.md#antivirus-warnings). Nie wyłączaj z tego powodu antywirusa. Jeśli masz wątpliwości, po prostu nie instaluj moda.
@@ -75,4 +80,4 @@ Uruchom instalator ponownie i naciśnij **Remove the mod**, a na Steam Decku **R
 ## Autorzy
 Mod powstał na bazie DesertStormFix i PivotalModKit autorstwa eSKylezZ. Wszyscy autorzy i licencje: [CREDITS.md](CREDITS.md). Conflict: Desert Storm należy do swoich właścicieli; ten projekt nie jest związany z nimi ani z Valve.
 
-**Zrobione z użyciem AI:** własny kod tego moda, testy i teksty napisała sztuczna inteligencja (Claude firmy Anthropic), a kierował nią i testował grę człowiek.
+**Zrobione z użyciem AI:** własny kod tego moda, testy i teksty napisała sztuczna inteligencja (Claude firmy Anthropic), a kierował nią, testował moda w grze i sprawdzał kod człowiek.

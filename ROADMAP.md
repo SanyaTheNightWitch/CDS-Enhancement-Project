@@ -59,7 +59,7 @@ others the whole time.
 | The trainer on a real controller after a restart | Tested by a player, works |
 | Pause, films, briefing, next mission, vehicles, sandbox | Tested |
 | A bad internet line | Tested with an imitated one |
-| Two players over the internet, a Windows PC and a Steam Deck | Played once, with 0.3.1. Missions 1 to 5A finished with older versions |
+| Two players over the internet, a Windows PC and a Steam Deck | Played by people, works, also with this version. Missions 1 to 5A finished with older versions |
 | Windows PC and Steam Deck on a home network | Tried with automatic players for under a minute, in mission 1 |
 | Two players at about 130 ms ping | Played once, works |
 | Steam invites with two players | Tested by players, works |

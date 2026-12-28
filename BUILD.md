@@ -25,7 +25,7 @@ pack a whole release yourself; see the end of this page. Everybody you play with
 | `spawner/` | Scripts that generate `Mods/` |
 | `installer/` | Source of the setup programs, the player texts and the script that packs a release |
 
-Online co-op is in `plugin/src/features/`: `netlink.cpp` (connection, same frame on both PCs), `netlobby.cpp` (menu), `steam.cpp`
+Online co-op is in `plugin/src/features/`: `netlink.cpp` (connection, same frame on every PC), `netlobby.cpp` (menu), `steam.cpp`
 (lobby, invites, packets), `netprobe.cpp` and `netsame.cpp` (keep both games identical), `netmend.cpp` (puts a differing game back in
 step), `netjoin.cpp` and `blind.cpp` (joining a running game), `netdiag.cpp` (what the log needs then), `followers.cpp` (orders, damage), `splitscreen.cpp` (views and HUD).
 

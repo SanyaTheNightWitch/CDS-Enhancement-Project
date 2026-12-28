@@ -32,14 +32,19 @@ Une petite fenêtre s'ouvre avant le jeu. Cliquez sur **Settings**, puis choisis
 
 ## Jouer ensemble
 **Avec une invitation Steam**
-1. L'un choisit **MULTIJOUEURS > COOPERATION EN LIGNE > HEBERGER UNE PARTIE**, puis la mission, puis son ami à la ligne **INVITER**, et appuie sur Entrée.
-2. L'autre accepte l'invitation dans le chat de Steam, de préférence depuis le menu principal du jeu.
-3. L'hôte choisit **LANCER LA PARTIE**.
+1. L'hôte choisit **MULTIJOUEURS > COOPERATION EN LIGNE > HEBERGER UNE PARTIE**. La mission se règle à la ligne **PARTIE**. À la ligne **INVITER**, il choisit un ami et appuie sur Entrée, puis recommence pour chaque ami.
+2. Les amis acceptent l'invitation dans le chat de Steam, de préférence depuis le menu principal du jeu.
+3. Chaque ami met **PRET** sur **OUI**.
+4. L'hôte choisit **LANCER LA PARTIE**.
 
 **Sur le réseau local (LAN) ou par adresse IP**
-1. L'un héberge comme ci-dessus. Son écran affiche une adresse.
-2. L'autre choisit **REJOINDRE UNE PARTIE**, tape cette adresse (ou Ctrl+V) et choisit **CONNEXION**.
-3. Si Windows pose une question sur le pare-feu, autorisez les réseaux privés. Par Internet, le plus simple est un programme VPN comme Radmin VPN, Tailscale ou ZeroTier ; sans VPN, l'hôte doit rediriger le port UDP 41700 de son routeur vers son PC.
+1. L'hôte héberge comme ci-dessus et donne son adresse à ses amis. Laquelle ? Cela dépend de votre façon de jouer :
+   - **Sur le même réseau local :** celle que le jeu affiche à la ligne **PARTIE**, sous **VOTRE ADRESSE**.
+   - **Par Internet avec un programme VPN** comme Radmin VPN, Tailscale ou ZeroTier (le plus simple) : celle que le programme VPN affiche pour le PC de l'hôte. Tout le monde y rejoint le même réseau.
+   - **Par Internet sans VPN :** l'adresse IP publique de l'hôte (cherchez « what is my IP » sur Internet). L'hôte doit aussi rediriger le port UDP 41700 de son routeur vers son PC.
+2. Les amis choisissent **REJOINDRE UNE PARTIE**, tapent cette adresse (ou Ctrl+V) et choisissent **CONNEXION**.
+3. Si Windows pose une question sur le pare-feu, autorisez les réseaux privés.
+4. Chaque ami met **PRET** sur **OUI**, puis l'hôte choisit **LANCER LA PARTIE**.
 
 Ne donnez votre adresse qu'à des personnes de confiance.
 
@@ -64,7 +69,7 @@ Ne donnez votre adresse qu'à des personnes de confiance.
 - L'écran partagé et le mode duel ne sont pas testés avec ce mod.
 
 ## Signaler un problème
-[Ouvrez une « issue »](../../issues), en français si vous voulez : la mission, ce qui s'est passé, et le fichier `DesertStormFix.log` du dossier du jeu (en coopération, celui des deux PC). Relisez-le avant de le publier, il peut contenir des noms Steam et des adresses réseau. Si l'installation échoue, l'installateur dit pourquoi et enregistre `CDS-setup-log.txt` à côté de lui : envoyez ce fichier.
+[Ouvrez une « issue »](../../issues), en français si vous voulez : la mission, ce qui s'est passé, et le fichier `DesertStormFix.log` du dossier du jeu (en coopération, celui de chaque PC). Relisez-le avant de le publier, il peut contenir des noms Steam et des adresses réseau. Si l'installation échoue, l'installateur dit pourquoi et enregistre `CDS-setup-log.txt` à côté de lui : envoyez ce fichier.
 
 ## Alertes antivirus
 Certains antivirus signalent l'installateur. Nous pensons que ce sont de fausses alertes : le programme est nouveau, non signé, et modifie quelques octets du jeu. Les détails sont dans la [version anglaise](README.md#antivirus-warnings). Ne désactivez pas votre antivirus pour autant. Si vous avez un doute, ne l'installez pas, c'est tout à fait compréhensible.
@@ -75,4 +80,4 @@ Relancez l'installateur et cliquez sur **Remove the mod** ; sur Steam Deck, **Re
 ## Crédits
 Basé sur DesertStormFix et PivotalModKit d'eSKylezZ. Tous les auteurs et toutes les licences : [CREDITS.md](CREDITS.md). Conflict: Desert Storm appartient à ses propriétaires ; ce projet n'est lié ni à eux ni à Valve.
 
-**Fait avec une IA :** le code propre à ce mod, ses tests et ses textes ont été écrits par une IA (Claude, d'Anthropic), dirigée par une personne qui a aussi testé le jeu.
+**Fait avec une IA :** le code propre à ce mod, ses tests et ses textes ont été écrits par une IA (Claude, d'Anthropic), dirigée par une personne qui a aussi testé le mod en jeu et relu le code.

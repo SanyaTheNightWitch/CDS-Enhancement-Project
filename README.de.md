@@ -32,14 +32,19 @@ Vor dem Spiel öffnet sich ein kleines Fenster. Dort auf **Settings** klicken un
 
 ## Zusammen spielen
 **Mit einer Steam-Einladung**
-1. Einer wählt **MULTIPLAYER > ONLINE-KOOP > SPIEL HOSTEN**, dann den Einsatz, in der Zeile **EINLADEN** den Freund, und drückt Eingabe.
-2. Der andere nimmt die Einladung im Steam-Chat an, am besten im Hauptmenü des Spiels.
-3. Der Host drückt **SPIEL STARTEN**.
+1. Der Host wählt **MULTIPLAYER > ONLINE-KOOP > SPIEL HOSTEN**. Den Einsatz stellt er in der Zeile **SPIEL** ein. In der Zeile **EINLADEN** wählt er einen Freund und drückt Eingabe, für jeden weiteren Freund noch einmal.
+2. Die Freunde nehmen die Einladung im Steam-Chat an, am besten im Hauptmenü des Spiels.
+3. Jeder Freund stellt **BEREIT** auf **JA**.
+4. Der Host drückt **SPIEL STARTEN**.
 
 **Im Heimnetz (LAN) oder über eine IP-Adresse**
-1. Einer hostet wie oben. Auf seinem Bildschirm steht eine Adresse.
-2. Der andere wählt **SPIEL BEITRETEN**, gibt die Adresse ein (oder Strg+V) und drückt **VERBINDEN**.
-3. Fragt Windows nach der Firewall, private Netzwerke erlauben. Über das Internet geht es am einfachsten mit einem VPN-Programm wie Radmin VPN, Tailscale oder ZeroTier; ohne VPN muss der Host den UDP-Port 41700 im Router an seinen PC weiterleiten.
+1. Der Host hostet wie oben und nennt den Freunden seine Adresse. Welche das ist, hängt davon ab, wie Sie spielen:
+   - **Im selben Heimnetz:** die Adresse, die das Spiel in der Zeile **SPIEL** unter **IHRE ADRESSE** zeigt.
+   - **Über das Internet mit einem VPN-Programm** wie Radmin VPN, Tailscale oder ZeroTier (am einfachsten): die Adresse, die das VPN-Programm für den PC des Hosts zeigt. Alle treten darin demselben Netzwerk bei.
+   - **Über das Internet ohne VPN:** die öffentliche IP-Adresse des Hosts (im Internet nach „what is my IP“ suchen). Der Host muss außerdem den UDP-Port 41700 im Router an seinen PC weiterleiten.
+2. Die Freunde wählen **SPIEL BEITRETEN**, geben die Adresse ein (oder Strg+V) und drücken **VERBINDEN**.
+3. Fragt Windows nach der Firewall, private Netzwerke erlauben.
+4. Jeder Freund stellt **BEREIT** auf **JA**, und der Host drückt **SPIEL STARTEN**.
 
 Geben Sie Ihre Adresse nur Leuten, denen Sie vertrauen.
 
@@ -75,4 +80,4 @@ Das Setup noch einmal starten und **Remove the mod** drücken, auf dem Steam Dec
 ## Wer es gemacht hat
 Aufgebaut auf DesertStormFix und PivotalModKit von eSKylezZ. Alle Beteiligten und Lizenzen: [CREDITS.md](CREDITS.md). Conflict: Desert Storm gehört seinen Eigentümern; dieses Projekt steht in keiner Verbindung zu ihnen oder zu Valve.
 
-**Mit KI gemacht:** Der eigene Code, die Tests und die Texte dieser Mod stammen von einer KI (Claude von Anthropic), geleitet und gespielt von einem Menschen.
+**Mit KI gemacht:** Der eigene Code, die Tests und die Texte dieser Mod stammen von einer KI (Claude von Anthropic), geleitet, im Spiel getestet und geprüft von einem Menschen.
