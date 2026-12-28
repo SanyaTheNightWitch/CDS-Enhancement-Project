@@ -344,9 +344,9 @@ are welcome to try it, but we haven't tested it with this mod.
 - Missions 1 and 2 are for two players only.
 - Joining a running game: tried up to 2 minutes into a mission, in missions 1, 4,
   5A, 5B, 6, 8 and 10. Later and elsewhere it may take long or go wrong.
-- Not tried yet with 0.3.3: people playing over the internet or on a Steam Deck,
-  Steam invites with more than two players, going on with CONTINUE after a mission
-  with four players.
+- Two people have played over the internet, by Steam invite and on a Steam Deck,
+  and it worked. Not tried yet: three or four real people, Steam invites with more
+  than two players, going on with CONTINUE after a mission with four players.
 - The invite is answered in Steam's chat or friends window. Steam's overlay
   inside the game may not open.
 - "THE TWO GAMES DIFFERED - BACK IN STEP": the games had drifted apart, and
