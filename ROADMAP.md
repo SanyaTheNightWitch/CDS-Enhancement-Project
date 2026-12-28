@@ -1,11 +1,19 @@
-# Roadmap
+# Roadmap and testing
 
-How far online co-op has come. **Finished** means that people played the mission together to its end. Automatic tests don't count here:
-every mission has run in those, but they don't play like people do.
+[Back to the main page](README.md)
 
-## Campaign in online co-op: 5 of 15 missions finished (33 %)
+How far online co-op has come, what was tested, and what you can try. Click a line to open it.
+
+## Missions finished in online co-op: 5 of 15 (33 %)
 
 `█████░░░░░░░░░░`
+
+**Finished: 1, 2, 3, 4 and 5A. Started: 5B and 6. The goal is 15 of 15.**
+
+<details>
+<summary><b>Every mission, and how it went</b></summary>
+
+"Finished" means that people played the mission together to its end. Automatic tests don't count here: every mission has run in those, but they don't play like people do.
 
 | Mission | Played by two people | How it went |
 |---|---|---|
@@ -25,7 +33,45 @@ every mission has run in those, but they don't play like people do.
 | 12A | Not yet | |
 | 12B | Not yet | |
 
-## What it was played on
+</details>
+
+## What was tested, and what wasn't
+Two people have played older versions over the internet, up to 0.3.1. What is new in 0.3.3 has only been tried by automatic players. **Three or four real
+people, and a whole mission with them: not yet.**
+
+<details>
+<summary><b>The full list of tests</b></summary>
+
+"Tested" means, unless it says something else: automatic players in up to four copies of the game on one PC, for about a minute or two at a time. Every copy was compared with the
+others the whole time.
+
+| | State |
+|---|---|
+| Four players | Tested in missions 3, 4, 5A, 5B, 8, 12A and 12B |
+| Three players | Tested in missions 6 and 11A |
+| Two players | Tested in missions 1, 2, 5B, 6, 8 and 9 |
+| Joining later | Tested in missions 1, 4, 5A, 5B, 6, 8 and 10, up to 2 minutes into the mission |
+| Leaving, crashing, coming back in | Tested |
+| Restarting a mission: looks and weapons kept | Tested (new in 0.3.2) |
+| Sharing out and handing over soldiers | Tested with two and three players (new in 0.3.2) |
+| Special slots and amounts: placing and setting off C4, placing a mine, restart | Tested with two players in mission 6 (new in 0.3.3) |
+| **Loading a saved game with C4, or taking it into the next mission** | **Not yet** |
+| **The trainer on a real controller after a restart** | **Not yet** |
+| Pause, films, briefing, next mission, vehicles, sandbox | Tested |
+| A bad internet line | Tested with an imitated one |
+| Two players over the internet, a Windows PC and a Steam Deck | Played once, with 0.3.1. Missions 1 to 5A finished with older versions |
+| Windows PC and Steam Deck on a home network | Tried with automatic players for under a minute, in mission 1 |
+| **Three or four on real PCs** | **Not yet** |
+| **Real Steam invites** with more than two players | **Not yet** (only with a stand-in for Steam) |
+| **People playing this version** on a Steam Deck | **Not yet** |
+| **Playing a whole mission** with three or four | **Not yet** |
+| **CONTINUE** after a finished mission with four | **Not yet** |
+| **Joining after more than 2 minutes** | **Not yet** |
+
+</details>
+
+<details>
+<summary><b>What it was played on: PC, Steam Deck, GOG, home network</b></summary>
 
 | Together | State |
 |---|---|
@@ -37,6 +83,8 @@ every mission has run in those, but they don't play like people do.
 | Home network (LAN) | A short automatic test between a Windows PC and a Steam Deck worked. Nobody has reported playing it yet |
 | GOG version | One player uses the mod with it alone. Nobody has tried co-op yet |
 
+</details>
+
 ## What comes next
 1. Finish missions 5B and 6 in co-op, and play mission 1's bridge again
 2. Missions 7 to 12B
@@ -44,9 +92,25 @@ every mission has run in those, but they don't play like people do.
 4. Try what nobody has tried: the Steam Deck as the host, two GOG players
 5. Later, not started: saving in online co-op
 
-The goal is 15 of 15.
+## Please try this
+Three or four friends, Steam invites, mission 3 from start to end: that would help us most.
 
-## You can help
+<details>
+<summary><b>More things to try</b></summary>
+
+Whatever you try helps, and "it just worked" is worth telling us too.
+
+1. Three or four friends, Steam invites, mission 3 from start to end
+2. After the mission: **CONTINUE** to the next one
+3. One friend joins 5, 10 or 20 minutes into a mission
+4. Start alone and invite somebody from the pause menu
+5. One friend leaves in the middle and comes back
+6. One friend by Steam and one by address in the same game
+7. A Steam Deck together with Windows PCs
+8. Any mission that is still open in the mission list above
+
+</details>
+
 Did you play a mission that is still open here? [Tell us](../../issues): which mission and version, how many you were and what you played on, whether it went well to
 the end, and `DesertStormFix.log` from every PC. Look through the logs first, they can hold Steam names and network addresses.
 

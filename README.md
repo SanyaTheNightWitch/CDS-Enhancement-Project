@@ -9,40 +9,20 @@
 ![The host's lobby with four players. Each row shows a name, a soldier, Steam or IP, the ping, and who is ready](docs/lobby.jpg)
 *The host's screen with four players. The names are made up.*
 
-**Version 0.3.3 beta**, the current release. It takes the place of 0.26: versions now have three numbers, and 0.3.3 is the newer one. This is an
-unfinished, unofficial fan mod. Expect bugs.
+**Current version: 0.3.3 beta.** An unfinished, unofficial fan mod, so expect bugs. Nobody has played with three or four real people yet.
 
-> **How far testing has come:** two people have finished 5 of the 15 missions with older versions, and played 0.3.1 over the internet. What is new
-> in 0.3.3 has only been tried by automatic players. Nobody has played with three or four on real PCs yet. So expect problems and please
-> [tell us about them](#tell-us-about-problems).
+### 📋 [Roadmap and testing](ROADMAP.md)
+Which missions are finished, what was tested and what wasn't, and what you can try for us.
 
-**On this page:** [What's new](#whats-new) · [Install](#install) · [Play together](#play-together) · [Who plays which soldier](#who-plays-which-soldier) ·
-[Join a running game](#join-a-game-that-is-already-running) · [When somebody leaves](#when-somebody-leaves) · [During the game](#during-the-game) ·
-[Good to know](#good-to-know) · [What was tested](#what-was-tested-and-what-wasnt) · [Roadmap](ROADMAP.md) · [Please try this](#please-try-this) · [Problems](#tell-us-about-problems) ·
-[Antivirus warnings](#antivirus-warnings)
+## What you get
+- **Up to four players**, each on their own PC or Steam Deck
+- **Friends can join while you are already playing**, by Steam invite or IP address
+- **The host chooses who plays which soldier.** If somebody leaves, the others play on
+- **C4 or mines in any mission**, and you choose how much ammo you carry (new in 0.3.3)
+- **Vehicles, mouse-aimed tanks, sandbox, free camera, weapon choice and mini map**, also when you play alone
+- **Six languages**
 
-## What's new
-**New in 0.3.3**
-- **Two special slots** on the loadout screen: **C4** (comes with its detonator) or **anti-tank mines**, in any mission
-- **Choose how many** you carry: magazines, grenades, rockets and charges. Press Square / X (keyboard: Space), then left and right
-
-**New in 0.3.2**
-- **Restarting a mission** keeps your looks and weapons, and the trainer opens by controller again
-- **Joining late** gets you a fair share of the soldiers: with two players, two each
-- **The host can hand soldiers over during a mission** (pause menu, **WHO PLAYS WHOM**)
-- **Cutscenes can be skipped** again after the others have left
-- Fixed a crash when a mission restarted while the loadout screen was open
-
-**New since 0.26**
-- **Up to four players**, each on their own PC with their own full screen
-- **Join later:** friends can come in while the mission is running. You can even start alone and invite them from the pause menu
-- **The host chooses who plays which soldier**
-- **If a player leaves, the others play on** and get that player's soldiers
-- **A lobby that shows everybody:** name, soldiers, Steam or IP, ping, and who is ready
-- **Steam and IP mixed:** one friend can come by Steam invite, another by address
-- **Fair enemies:** they don't notice three or four players any faster than two
-
-Everything from 0.26 is still in: vehicles, mouse-aimed tanks, sandbox, free camera, weapon choice, mini map, six languages. All changes: [CHANGELOG.md](CHANGELOG.md).
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 You need your own copy of the game, the **Steam or GOG version**. No game files are included here.
@@ -60,7 +40,9 @@ Windows may warn that the program isn't signed: **More info > Run anyway**. Only
 2. Double-click **Install on Steam Deck** in the unpacked folder.
 3. Start the game as usual. It works in Gaming Mode and in Desktop Mode.
 
-**Good to know before you install**
+<details>
+<summary><b>Good to know before you install: versions, removing the mod, other copies of the game</b></summary>
+
 - **Everybody who plays together needs this same version.** It doesn't connect to 0.26 or any other version. The download that was called "0.3.3 test" is the
   same version under its old name: the two can play together.
 - It takes the place of the version you have now. Your saved games and settings stay.
@@ -68,13 +50,12 @@ Windows may warn that the program isn't signed: **More info > Run anyway**. Only
 - **Other versions of the game**, such as separate German ones sold on CD, are not tested. If the setup doesn't recognise your copy, it tells you and
   changes nothing. We don't have the GOG version ourselves; Steam invites may not work without the game on Steam, joining by address does.
 
+</details>
+
 ## Play together
-![Two screens side by side. Left, player 1 sees the other soldier under the tag PLAYER 2. Right, player 2 looks back and sees PLAYER 1](docs/coop.jpg)
-*The same moment on both screens: player 1 on the left, player 2 on the right. Taken with two copies of the game on one PC.*
+**Everybody needs this same version of the mod.** One player is the host, the others connect to the host's PC.
 
-One player is the **host**. The others connect to the host's PC.
-
-### With Steam invites (easiest)
+**With Steam invites (easiest)**
 1. Everybody starts the game from Steam.
 2. The host: **MULTIPLAYER > ONLINE CO-OP > HOST A GAME**. On the row **INVITE**, choose a friend with left and right and press Enter. Do the
    same for the next friend.
@@ -82,7 +63,13 @@ One player is the **host**. The others connect to the host's PC.
 4. Each friend sets **READY** to **YES**.
 5. The host presses **START THE GAME**.
 
-### On the same network, or by address
+Missions 1 and 2 are for two players only. With three or four, start with mission 3.
+
+**Click to open:**
+
+<details>
+<summary><b>Join by IP address, VPN program or home network</b></summary>
+
 1. The host finds the right IP address (see the table) and tells it to the friends.
 2. The host: **HOST A GAME**.
 3. The friends: **JOIN A GAME**, type the host's address or paste it with Ctrl+V, then **CONNECT**.
@@ -102,14 +89,22 @@ One player is the **host**. The others connect to the host's PC.
 - If Windows asks about the firewall, allow the game.
 - Only give your address to people you trust.
 
-### The host's screen
+</details>
+
+<details>
+<summary><b>The host's screen</b></summary>
+
 - **A player's row:** press Enter on it to change who plays whom, or to remove that player.
 - **GAME:** opens the settings: mission, difficulty, team, **OTHERS CAN JOIN LATER**, your address, your name.
 - **INVITE:** your Steam friends.
 
 Playing without Steam? Type a name on the settings page, or you are just called PLAYER 2, PLAYER 3 and so on.
 
-## Who plays which soldier
+</details>
+
+<details>
+<summary><b>Who plays which soldier</b></summary>
+
 There are four soldiers: Bradley, Foley, Connors and Jones.
 
 | Players | Soldiers, unless the host changes it |
@@ -129,7 +124,11 @@ During a mission the host presses Esc and opens **WHO PLAYS WHOM**. The soldier 
 
 **Missions 1 and 2 are for two players only.** With three or four, start with mission 3.
 
-## Join a game that is already running
+</details>
+
+<details>
+<summary><b>Join a game that is already running</b></summary>
+
 The host decides this with **OTHERS CAN JOIN LATER** on the settings page. It is on from the start.
 
 1. Join as always: accept the Steam invite, or use **JOIN A GAME** with the host's address.
@@ -145,19 +144,21 @@ take 2 to 4 minutes. We haven't tried one that long yet.
 - **Changed your mind?** Esc brings you back to the menu while you are catching up.
 - **The host starts another mission meanwhile?** Then you catch up with the new one by yourself, with nothing to press.
 
-## When somebody leaves
+</details>
+
+<details>
+<summary><b>When somebody leaves</b></summary>
+
 - **A friend leaves:** everybody else plays on and gets that friend's soldiers.
 - **A friend's game crashes or the connection breaks:** the game waits 10 seconds, then the others play on.
 - **They want to come back:** they can join again, see above.
 - **The host leaves:** co-op ends. Everybody can play on, but alone.
 
-## Play alone, offline
-No partner needed: **SINGLE PLAYER > CUSTOM CAMPAIGNS > Spawner Campaign** has all 15 missions with the vehicles, the mouse-aimed tanks
-and the sandbox.
+</details>
 
-The keys are the same as in co-op, see below.
+<details>
+<summary><b>Pause, films, briefing and keys</b></summary>
 
-## During the game
 - **Pause:** Esc pauses for everybody. Each player has their own menu. The game goes on when nobody's menu is open any more. A pause can last as long
   as you like.
 - **Going away? Pause first.** Without a pause you are out of the game after 10 seconds without a connection, for example when a Steam Deck goes
@@ -176,7 +177,11 @@ The keys are the same as in co-op, see below.
 
 Controller, tanks, sandbox and everything else: [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
-## Good to know
+</details>
+
+<details>
+<summary><b>Saving, delay and messages on the screen</b></summary>
+
 - **No saving in online co-op.** Play a mission through in one go. The host can pick any mission, so finished ones don't have to be played again.
 - **A small delay is normal.** Looking around answers at once. Walking and shooting come a little later, because the PCs wait for each other. With three
   or four players it is more than with two, because everything goes through the host's PC. On a bad line it was about 0.17 seconds in our tests.
@@ -185,44 +190,19 @@ Controller, tanks, sandbox and everything else: [INSTRUCTIONS.md](INSTRUCTIONS.m
   second. Just play on, but please tell us.
 - **"THE TWO GAMES NO LONGER MATCH":** that didn't work this time. Restart the mission together.
 
-## What was tested, and what wasn't
-"Tested" means, unless it says something else: automatic players in up to four copies of the game on one PC, for about a minute or two at a time. Every copy was compared with the
-others the whole time.
+</details>
 
-| | State |
-|---|---|
-| Four players | Tested in missions 3, 4, 5A, 5B, 8, 12A and 12B |
-| Three players | Tested in missions 6 and 11A |
-| Two players | Tested in missions 1, 2, 5B, 6, 8 and 9 |
-| Joining later | Tested in missions 1, 4, 5A, 5B, 6, 8 and 10, up to 2 minutes into the mission |
-| Leaving, crashing, coming back in | Tested |
-| Restarting a mission: looks and weapons kept | Tested (new in 0.3.2) |
-| Sharing out and handing over soldiers | Tested with two and three players (new in 0.3.2) |
-| Special slots and amounts: placing and setting off C4, placing a mine, restart | Tested with two players in mission 6 (new in 0.3.3) |
-| **Loading a saved game with C4, or taking it into the next mission** | **Not yet** |
-| **The trainer on a real controller after a restart** | **Not yet** |
-| Pause, films, briefing, next mission, vehicles, sandbox | Tested |
-| A bad internet line | Tested with an imitated one |
-| Two players over the internet, a Windows PC and a Steam Deck | Played once, with 0.3.1. Missions 1 to 5A finished with older versions, see the [roadmap](ROADMAP.md) |
-| Windows PC and Steam Deck on a home network | Tried with automatic players for under a minute, in mission 1 |
-| **Three or four on real PCs** | **Not yet** |
-| **Real Steam invites** with more than two players | **Not yet** (only with a stand-in for Steam) |
-| **People playing this version** on a Steam Deck | **Not yet** |
-| **Playing a whole mission** with three or four | **Not yet** |
-| **CONTINUE** after a finished mission with four | **Not yet** |
-| **Joining after more than 2 minutes** | **Not yet** |
+<details>
+<summary><b>Play alone, offline</b></summary>
 
-## Please try this
-Whatever you try helps, and "it just worked" is worth telling us too.
+No partner needed: **SINGLE PLAYER > CUSTOM CAMPAIGNS > Spawner Campaign** has all 15 missions with the vehicles, the mouse-aimed tanks
+and the sandbox.
 
-1. Three or four friends, Steam invites, mission 3 from start to end
-2. After the mission: **CONTINUE** to the next one
-3. One friend joins 5, 10 or 20 minutes into a mission
-4. Start alone and invite somebody from the pause menu
-5. One friend leaves in the middle and comes back
-6. One friend by Steam and one by address in the same game
-7. A Steam Deck together with Windows PCs
-8. Any mission the [roadmap](ROADMAP.md) still shows as open
+The keys are the same as in co-op, see "Pause, films, briefing and keys" above.
+
+</details>
+
+Everything else, like controller, tanks and sandbox: [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 ## Tell us about problems
 Open an [issue](../../issues) and say it is about **0.3.3**. This helps us most:
@@ -233,15 +213,24 @@ Open an [issue](../../issues) and say it is about **0.3.3**. This helps us most:
 
 The log stays on your PC unless you send it. It can hold Steam names and network addresses, so look through it before you share it.
 
+<details>
+<summary><b>The game stutters, or the setup fails</b></summary>
+
 **The game stutters?** Press **Ctrl + F11**, play on for 30 seconds, press it again, and send the newest `DesertStormFix-frames-....csv` from the
 game's folder too.
 
 **The setup fails?** It says why and saves `CDS-setup-log.txt` next to itself. Send us that file.
 
-**Your antivirus complains?** See the next part.
+</details>
 
 ## Antivirus warnings
-Some antivirus programs flag the installer. We believe these are **false positives**. When the 0.21 installer was scanned on VirusTotal on
+Some antivirus programs flag the installer. We believe these are **false positives**. Please don't turn your antivirus off for this. If you don't
+feel comfortable running it, that's completely fine.
+
+<details>
+<summary><b>What was found, why it happens, and how to check it yourself</b></summary>
+
+When the 0.21 installer was scanned on VirusTotal on
 24 December 2026, 9 of 70 engines flagged it, all with generic or machine-learning labels ("Unsafe", "Suspicious", "ML.Attribute",
 "Generic") rather than a named virus. Microsoft Defender, Kaspersky, ESET, BitDefender and Malwarebytes found nothing.
 
@@ -254,16 +243,15 @@ You don't have to take our word for it:
   your copy is the same.
 - Scan it yourself. If a scanner names a specific virus rather than a generic label, please don't run it, and [tell us](SECURITY.md).
 
-Please don't turn your antivirus off for this. If you don't feel comfortable running it, that's completely fine.
+</details>
 
-## Contributing
-Fixes and ideas are welcome. **Please don't add game files or other copyrighted material**, in pull requests or in issues. What is okay and
-what isn't: [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Source and building
+## Source and contributing
 The full source is here. For playing, use the release above. If you would rather build it yourself, or change it,
 [BUILD.md](BUILD.md) shows how, step by step. Valve's `steam_api.dll` and dgVoodoo are not in the source: BUILD.md says where to download
 them. You're welcome to fork it and make it your own.
+
+Fixes and ideas are welcome. **Please don't add game files or other copyrighted material**, in pull requests or in issues. What is okay and
+what isn't: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Who made this
 - [SanyaTheNightWitch](https://github.com/SanyaTheNightWitch): idea, direction and play testing
