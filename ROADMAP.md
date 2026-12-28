@@ -17,7 +17,7 @@ How far online co-op has come, what was tested, and what you can try. Click a li
 
 | Mission | Played by two people | How it went |
 |---|---|---|
-| 1 | Finished | In step until the bridge blew up near the end, where the two games went apart. Fixed in 0.26, not played again yet |
+| 1 | Finished | In step until the bridge blew up near the end, where the two games went apart. Fixed in 0.26, played again since: the bridge went well |
 | 2 | Finished | In step to the end |
 | 3 | Finished, several times | In step to the end |
 | 4 | Finished | In step to the end. Vehicles were black in its night film on the Steam Deck, fixed in 0.26 |
@@ -36,8 +36,8 @@ How far online co-op has come, what was tested, and what you can try. Click a li
 </details>
 
 ## What was tested, and what wasn't
-Two people have played older versions over the internet, up to 0.3.1. What is new in 0.3.3 has only been tried by automatic players. **Three or four real
-people, and a whole mission with them: not yet.**
+Two people have played over the internet, by Steam invite and with a Steam Deck, and it worked. Three and four players have only been tried by automatic
+players. **Three or four real people, and a whole mission with them: not yet.**
 
 <details>
 <summary><b>The full list of tests</b></summary>
@@ -56,17 +56,20 @@ others the whole time.
 | Sharing out and handing over soldiers | Tested with two and three players (new in 0.3.2) |
 | Special slots and amounts: placing and setting off C4, placing a mine, restart | Tested with two players in mission 6 (new in 0.3.3) |
 | **Loading a saved game with C4, or taking it into the next mission** | **Not yet** |
-| **The trainer on a real controller after a restart** | **Not yet** |
+| The trainer on a real controller after a restart | Tested by a player, works |
 | Pause, films, briefing, next mission, vehicles, sandbox | Tested |
 | A bad internet line | Tested with an imitated one |
 | Two players over the internet, a Windows PC and a Steam Deck | Played once, with 0.3.1. Missions 1 to 5A finished with older versions |
 | Windows PC and Steam Deck on a home network | Tried with automatic players for under a minute, in mission 1 |
+| Two players at about 130 ms ping | Played once, works |
+| Steam invites with two players | Tested by players, works |
 | **Three or four on real PCs** | **Not yet** |
 | **Real Steam invites** with more than two players | **Not yet** (only with a stand-in for Steam) |
-| **People playing this version** on a Steam Deck | **Not yet** |
+| People playing this version on a Steam Deck | Tested by players, works |
 | **Playing a whole mission** with three or four | **Not yet** |
 | **CONTINUE** after a finished mission with four | **Not yet** |
-| **Joining after more than 2 minutes** | **Not yet** |
+| Coming back in after 2 minutes | Tested by two players, works |
+| **Joining after more than 2 minutes** with three or four | **Not yet** |
 
 </details>
 
@@ -86,7 +89,7 @@ others the whole time.
 </details>
 
 ## What comes next
-1. Finish missions 5B and 6 in co-op, and play mission 1's bridge again
+1. Finish missions 5B and 6 in co-op
 2. Missions 7 to 12B
 3. Play with three and four people, and join a mission that is already running
 4. Try what nobody has tried: the Steam Deck as the host, two GOG players
