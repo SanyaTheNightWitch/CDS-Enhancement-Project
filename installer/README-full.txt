@@ -5,9 +5,9 @@ Version 0.3.3 beta. Up to four players. Unfinished. Unofficial fan mod.
 THIS IS A BETA
 0.3.3 is the current version and takes the place of 0.26. Versions have three
 numbers now, so 0.3.3 is the newer one. Two people have finished 5 missions with
-older versions and played 0.3.1 over the internet by Steam. What is new in 0.3.3
-has only been tried by automatic players, and nobody has played with three or
-four people yet. Expect problems, and please tell us about them (part 9).
+older versions, and two players over the internet by Steam work, also on a Steam
+Deck. Three and four players have only been tried by automatic players, not by
+real people yet. Expect problems, and please tell us about them (part 9).
 
 - Everybody who plays together needs 0.3.3. It doesn't connect to 0.26 or any
   other version. "0.3.3 test" was the old name of this same version: the two can
