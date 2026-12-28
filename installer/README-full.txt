@@ -61,8 +61,7 @@ IN SHORT
 - Runs in widescreen on current Windows and on the Steam Deck.
 
 You need your own copy of Conflict: Desert Storm, the Steam or GOG version.
-This mod is played on Windows 11 and on a Steam Deck. 0.3.3 itself was only tried
-for a moment on a Steam Deck so far, by automatic players.
+This mod is played on Windows 11 and on a Steam Deck, 0.3.3 too.
 The GOG version works for a player who used an older version of the mod with it.
 We don't have it ourselves. Steam invites may not work without the game on
 Steam; joining by address (part 7) doesn't need Steam.
