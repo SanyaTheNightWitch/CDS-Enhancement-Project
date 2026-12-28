@@ -485,5 +485,5 @@ Conflict: Desert Storm belongs to its owners. This mod is not affiliated with or
 endorsed by them, by Valve or by anyone named above.
 
 MADE WITH AI: all of this mod's own code, tests and texts were written by AI
-(Claude, by Anthropic), directed and play tested by a person. The projects it is
+(Claude, by Anthropic), directed, play tested and reviewed by a person. The projects it is
 built on and the artwork are their authors' own work, see above.

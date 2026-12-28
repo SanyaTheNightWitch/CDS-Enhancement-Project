@@ -1,11 +1,11 @@
 # Credits and licences
 
 ## Contributors to this mod
-- [SanyaTheNightWitch](https://github.com/SanyaTheNightWitch): idea, direction and play testing
+- [SanyaTheNightWitch](https://github.com/SanyaTheNightWitch): idea, direction, play testing and code review
 - [Claude](https://claude.com/claude-code), Anthropic's AI: code, automatic tests and documentation
 
 ### Made with AI
-All of this mod's own code, tests and texts were written by AI: Claude, by Anthropic, directed and play tested by the owner of this
+All of this mod's own code, tests and texts were written by AI: Claude, by Anthropic, directed, play tested and reviewed by the owner of this
 repository. The projects it is built on (DesertStormFix, PivotalModKit, Lua) and the artwork are their authors' own work and are not
 covered by this statement.
 

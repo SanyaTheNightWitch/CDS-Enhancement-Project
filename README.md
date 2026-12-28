@@ -254,7 +254,7 @@ Fixes and ideas are welcome. **Please don't add game files or other copyrighted 
 what isn't: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Who made this
-- [SanyaTheNightWitch](https://github.com/SanyaTheNightWitch): idea, direction and play testing
+- [SanyaTheNightWitch](https://github.com/SanyaTheNightWitch): idea, direction, play testing and code review
 - [Claude](https://claude.com/claude-code), Anthropic's AI: code, automatic tests and texts
 
 Built on **DesertStormFix** and **PivotalModKit** by [eSKylezZ](https://github.com/eSKylezZ). Controller pictures by [Zacksly](https://zacksly.itch.io)
@@ -265,6 +265,6 @@ This is an unofficial fan mod. Conflict: Desert Storm belongs to its owners; the
 The mod's own code is under the [MIT licence](LICENSE).
 
 ## Made with AI
-All of this mod's own code, tests and texts were written by AI: Claude, by Anthropic, directed and play tested by the owner of this
+All of this mod's own code, tests and texts were written by AI: Claude, by Anthropic, directed, play tested and reviewed by the owner of this
 repository. The projects it is built on (DesertStormFix, PivotalModKit, Lua) and the artwork are their authors' own work and are not
 covered by this statement.
