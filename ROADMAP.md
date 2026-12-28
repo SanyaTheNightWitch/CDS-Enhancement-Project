@@ -17,7 +17,7 @@ How far online co-op has come, what was tested, and what you can try. Click a li
 
 | Mission | Played by two people | How it went |
 |---|---|---|
-| 1 | Finished | In step until the bridge blew up near the end, where the two games went apart. Fixed in 0.26, played again since: the bridge went well |
+| 1 | Finished, also with 0.3.3 | In step to the end |
 | 2 | Finished | In step to the end |
 | 3 | Finished, several times | In step to the end |
 | 4 | Finished | In step to the end. Vehicles were black in its night film on the Steam Deck, fixed in 0.26 |
@@ -117,4 +117,4 @@ Whatever you try helps, and "it just worked" is worth telling us too.
 Did you play a mission that is still open here? [Tell us](../../issues): which mission and version, how many you were and what you played on, whether it went well to
 the end, and `DesertStormFix.log` from every PC. Look through the logs first, they can hold Steam names and network addresses.
 
-*As of 28 December 2026, version 0.3.3 beta. The missions above were finished with 0.26 and older versions.*
+*As of 28 December 2026, version 0.3.3 beta. Apart from mission 1, the missions above were finished with older versions.*
