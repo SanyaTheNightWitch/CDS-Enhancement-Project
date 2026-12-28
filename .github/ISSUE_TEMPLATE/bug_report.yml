@@ -11,7 +11,7 @@ body:
     attributes:
       label: Version of the mod
       description: It is in the name of the download and in the first lines of the log.
-      placeholder: 0.21 beta
+      placeholder: 0.3.3 beta
     validations:
       required: true
   - type: dropdown
@@ -35,7 +35,7 @@ body:
     id: what
     attributes:
       label: What happened, and what did you expect?
-      description: For co-op, say whether both players saw it.
+      description: For co-op, say how many you were and whether everybody saw it.
     validations:
       required: true
   - type: textarea
@@ -61,7 +61,7 @@ body:
     attributes:
       label: Log
       description: |
-        Drag `DesertStormFix.log` from the game's folder in here, for co-op from both PCs. If you started the game again since, use
+        Drag `DesertStormFix.log` from the game's folder in here, for co-op from every PC. If you started the game again since, use
         `DesertStormFix-previous.log`. If the setup failed, add `CDS-setup-log.txt`, which it saves next to itself. The logs can hold Steam names and network addresses, so look through them first.
   - type: checkboxes
     id: checks

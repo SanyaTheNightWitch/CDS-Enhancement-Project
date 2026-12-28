@@ -23,7 +23,7 @@ Not sure about something? Ask in an issue first, without attaching the file.
 
 ## Other rules for pull requests
 - No compiled programs, and no scrambled or hidden code. Everything has to be readable, so it can be reviewed.
-- Say what you changed, why, and how you tested it. For co-op changes, both players need the same build.
+- Say what you changed, why, and how you tested it. For co-op changes, all players need the same build.
 - Keep it to one thing per pull request if you can.
 - By sending it, you agree that your part is under this project's [MIT licence](LICENSE).
 

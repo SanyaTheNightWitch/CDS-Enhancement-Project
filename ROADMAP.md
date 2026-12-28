@@ -1,6 +1,6 @@
 # Roadmap
 
-How far online co-op has come. **Finished** means that two people played the mission together to its end. Automatic tests don't count here:
+How far online co-op has come. **Finished** means that people played the mission together to its end. Automatic tests don't count here:
 every mission has run in those, but they don't play like people do.
 
 ## Campaign in online co-op: 5 of 15 missions finished (33 %)
@@ -32,20 +32,22 @@ every mission has run in those, but they don't play like people do.
 | Windows 11 PC (host) and Steam Deck, by Steam invite | Works. All the missions above, over the internet at 115 to 160 ms ping |
 | One player in English, the other in German | Works. Missions 1 to 5A |
 | By IP address through a VPN program (Radmin VPN) | Works. Mission 3, with version 0.1 |
-| Steam Deck as the host | Nobody has tried it yet |
-| Home network (LAN) | Nobody has reported it yet |
+| Steam Deck as the host | Hosted a short automatic test. Nobody has played like that yet |
+| Three or four players (since 0.3.0) | Only automatic tests so far. Missions 1 and 2 are for two players only |
+| Home network (LAN) | A short automatic test between a Windows PC and a Steam Deck worked. Nobody has reported playing it yet |
 | GOG version | One player uses the mod with it alone. Nobody has tried co-op yet |
 
 ## What comes next
 1. Finish missions 5B and 6 in co-op, and play mission 1's bridge again
 2. Missions 7 to 12B
-3. Try what nobody has tried: the Steam Deck as the host, two GOG players
-4. Later, not started: saving in online co-op
+3. Play with three and four people, and join a mission that is already running
+4. Try what nobody has tried: the Steam Deck as the host, two GOG players
+5. Later, not started: saving in online co-op
 
 The goal is 15 of 15.
 
 ## You can help
-Did you play a mission that is still open here? [Tell us](../../issues): which mission and version, what you both played on, whether it went well to
-the end, and `DesertStormFix.log` from both PCs. Look through the logs first, they can hold Steam names and network addresses.
+Did you play a mission that is still open here? [Tell us](../../issues): which mission and version, how many you were and what you played on, whether it went well to
+the end, and `DesertStormFix.log` from every PC. Look through the logs first, they can hold Steam names and network addresses.
 
-*As of 26 December 2026, version 0.26 beta.*
+*As of 28 December 2026, version 0.3.3 beta. The missions above were finished with 0.26 and older versions.*

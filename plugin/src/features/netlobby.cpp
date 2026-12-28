@@ -420,7 +420,7 @@ void Host() {
     g_page = Page::Host, g_session = Random(), g_guest = 0, g_linked = g_starting = g_ready = false, g_guests.clear();
     g_sub = Sub::Players, g_about = 0, g_invited.clear(), g_removed.clear(), g_removedAccounts.clear();
     if (g_levels.empty()) return Say("NO CAMPAIGN MOD IS SWITCHED ON (MAIN MENU, MODS)");
-    if (!net::OpenSocket(g_local ? TestPort() : g_port, g_local || Test())) return Say("PORT 41700 IS IN USE - IS ANOTHER COPY OF THE GAME HOSTING?");
+    if (!net::OpenSocket(g_local ? TestPort() : g_port, g_local || (Test() && !testenv("DS_LAN")))) return Say("PORT 41700 IS IN USE - IS ANOTHER COPY OF THE GAME HOSTING?");
     if (!g_local) steam::Host();
     Say(g_local ? "WAITING FOR THE OTHER PLAYER ..." : "WAITING FOR PLAYERS ...");
 }
@@ -468,7 +468,7 @@ void Connect() {
     int port = kPort;
     if (const size_t colon = name.find(':'); colon != std::string::npos) port = atoi(name.c_str() + colon + 1), name.resize(colon);
     if (name.empty() || port < 1 || port > 65535) return Say("TYPE THE HOST'S ADDRESS FIRST");
-    if (!net::OpenSocket(0, Test() || features::LocalTest() == 2)) return Say("THE NETWORK CAN'T BE USED");
+    if (!net::OpenSocket(0, (Test() && !testenv("DS_LAN")) || features::LocalTest() == 2)) return Say("THE NETWORK CAN'T BE USED");
     addrinfo want{}, *found = nullptr;
     want.ai_family = AF_INET, want.ai_socktype = SOCK_DGRAM;
     if (getaddrinfo(name.c_str(), nullptr, &want, &found) || !found) {

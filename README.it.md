@@ -2,7 +2,7 @@
 
 [![Discord: entra nel server](https://img.shields.io/badge/Discord-entra%20nel%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/nyTPv7aUPQ) per domande e segnalazioni di bug, se preferisci non scrivere su GitHub (in inglese).
 
-**Gioca la campagna di *Conflict: Desert Storm* (2002) online con un amico, ognuno sul proprio PC o Steam Deck.**
+**Gioca la campagna di *Conflict: Desert Storm* (2002) online con un massimo di tre amici, ognuno sul proprio PC o Steam Deck.**
 
 Questa pagina è la versione breve in italiano. È stata tradotta da un'IA e nessun madrelingua l'ha ancora controllata: le correzioni sono benvenute. La versione completa è in inglese: [README.md](README.md) e [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
@@ -10,12 +10,12 @@ Questa pagina è la versione breve in italiano. È stata tradotta da un'IA e nes
 
 ## Che cosa ti serve
 - La tua copia di Conflict: Desert Storm, **versione Steam o GOG**. Non è incluso nessun file del gioco.
-- Per la cooperativa, due persone che possiedono entrambe il gioco e hanno la stessa versione della mod.
+- Per la cooperativa, da due a quattro persone che possiedono tutte il gioco e hanno la stessa versione della mod.
 
 La mod è stata provata solo su Windows 11 e su uno Steam Deck. In cooperativa online due giocatori hanno finito finora 5 delle 15 missioni (1, 2, 3, 4 e 5A); nessuno ha ancora finito tutta la campagna. Lo stato di ogni missione è su GitHub, nella [tabella di marcia](ROADMAP.md) (in inglese). La versione GOG funziona per un giocatore, ma noi non l'abbiamo. **Le altre versioni del gioco non sono state provate.** Se il programma di installazione non riconosce la tua copia, lo dice e non cambia niente. Non serve una versione italiana: i testi e le voci delle missioni sono già nella versione Steam.
 
 ## Installare
-La scelta della lingua c'è dalla versione 0.26 beta.
+La versione attuale è la **0.3.3 beta**, con la scritta "Latest" in [Releases](../../releases). È più nuova della 0.26: ora le versioni hanno tre numeri. Tutti quelli che giocano insieme hanno bisogno della 0.3.3.
 
 **Windows**
 1. Scarica il file ZIP ed estrailo.
@@ -30,7 +30,7 @@ La scelta della lingua c'è dalla versione 0.26 beta.
 ## Scegliere la lingua
 Prima del gioco si apre una piccola finestra. Premi **Settings** e scegli "Italiano" in basso a destra, alla voce **Game language**. Il gioco, le pagine della mod e le voci delle missioni sono allora in italiano. I dialoghi dei filmati e gli obiettivi parlati restano in inglese, perché la versione Steam ha quei suoni solo in inglese. In cooperativa ognuno può usare la propria lingua.
 
-## Giocare in due
+## Giocare insieme
 **Con un invito di Steam**
 1. Uno sceglie **MULTIGIOCATORE > COOPERATIVA ONLINE > OSPITA UNA PARTITA**, poi la missione, poi l'amico alla riga **INVITA**, e preme Invio.
 2. L'altro accetta l'invito nella chat di Steam, meglio se dal menu principale del gioco.
@@ -59,8 +59,8 @@ Con il controller: tieni premuto View (Share) e premi la croce verso l'alto per 
 
 ## Da sapere
 - In cooperativa online **non si può salvare**. L'host può però scegliere qualsiasi missione.
-- Due giocatori online, non di più. Chi si disconnette non può rientrare nella missione in corso.
-- Prima di una lunga interruzione premi Esc (Start): in pausa il gioco aspetta l'altro giocatore quanto serve, anche se il suo Steam Deck è in standby. Senza pausa, la cooperativa finisce dopo 10 secondi senza connessione.
+- Fino a quattro giocatori online (missioni 1 e 2: solo due). Si può entrare in una missione in corso, anche dopo una disconnessione. Se qualcuno esce, gli altri continuano. Nessuno l'ha ancora provato con tre o quattro giocatori veri.
+- Prima di una lunga interruzione premi Esc (Start): in pausa il gioco aspetta gli altri quanto serve, anche se uno Steam Deck è in standby. Senza pausa, si esce dalla partita dopo 10 secondi senza connessione.
 - Lo schermo diviso e la modalità versus non sono stati provati con questa mod.
 
 ## Segnalare un problema

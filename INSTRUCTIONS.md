@@ -337,15 +337,15 @@ are welcome to try it, but we haven't tested it with this mod.
   can pick any mission, so the ones you finished don't have to be played again.
 - Old saves from the middle of a mission can crash the game while loading, if
   the mod has changed that mission since. Start the mission again instead.
-- This is a test version. With older versions two people have finished 5 of the
+- This is a beta. With older versions two people have finished 5 of the
   15 missions in co-op (1, 2, 3, 4 and 5A). Nobody has finished one with three or
   four players yet.
 - If the host leaves, co-op ends for everybody.
 - Missions 1 and 2 are for two players only.
 - Joining a running game: tried up to 2 minutes into a mission, in missions 1, 4,
   5A, 5B, 6, 8 and 10. Later and elsewhere it may take long or go wrong.
-- Not tried yet: real PCs over the internet, Steam invites with more than two
-  players, a Steam Deck with this version, going on with CONTINUE after a mission
+- Not tried yet with 0.3.3: people playing over the internet or on a Steam Deck,
+  Steam invites with more than two players, going on with CONTINUE after a mission
   with four players.
 - The invite is answered in Steam's chat or friends window. Steam's overlay
   inside the game may not open.

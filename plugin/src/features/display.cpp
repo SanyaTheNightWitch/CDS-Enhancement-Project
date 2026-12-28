@@ -92,14 +92,16 @@ HMONITOR GameMonitor(HWND wnd) {
     return MonitorFromWindow(wnd, MONITOR_DEFAULTTOPRIMARY);
 }
 
-constexpr int kBackgroundPos = -8000;   // dev background tests: windows go here (off every monitor)
+// Dev background tests: windows go here (off every monitor); DS_SHOW = 1: a test to be watched, on the screen and in front.
+bool Shown() { static const bool on = testenv("DS_SHOW") != nullptr; return on; }
+int BackgroundPos() { return Shown() ? 0 : -8000; }
 
 HWND WINAPI CreateGameWindow(DWORD exStyle, LPCSTR cls, LPCSTR title, DWORD style, int x, int y, int w, int h,
                              HWND parent, HMENU menu, HINSTANCE inst, LPVOID param) {
     DPI_AWARENESS_CONTEXT old = SetThreadDpi(kPerMonitorV2);
     if (features::DevBackground()) {   // dev background tests: off-screen, never the active window
         exStyle |= WS_EX_NOACTIVATE;
-        x = y = kBackgroundPos;
+        x = y = BackgroundPos();
     }
     HWND wnd = CreateWindowExA(exStyle, cls, title, style, x, y, w, h, parent, menu, inst, param);
     if (features::DevBackground()) *reinterpret_cast<volatile uint32_t*>(0x60EE2C) = 1;   // active: it never gets WM_ACTIVATE
@@ -176,8 +178,8 @@ BOOL WINAPI PlaceWindow(HWND wnd, HWND after, int x, int y, int cx, int cy, UINT
     dslog::Write("Display: %s %dx%d, window %ld,%ld %ldx%ld", g_mode == features::DisplayMode::Borderless ? "borderless" : "windowed",
                  w, h, r.left, r.top, r.right - r.left, r.bottom - r.top);
     if (features::DevBackground()) {   // dev background tests: same size, off-screen, behind everything, not activated
-        OffsetRect(&r, kBackgroundPos - r.left, kBackgroundPos - r.top);
-        const BOOL ok = SetWindowPos(wnd, HWND_BOTTOM, r.left, r.top, r.right - r.left, r.bottom - r.top,
+        OffsetRect(&r, BackgroundPos() - r.left, BackgroundPos() - r.top);
+        const BOOL ok = SetWindowPos(wnd, Shown() ? HWND_TOPMOST : HWND_BOTTOM, r.left, r.top, r.right - r.left, r.bottom - r.top,
                             SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOCOPYBITS | SWP_NOACTIVATE);
         return ok;
     }
@@ -433,7 +435,7 @@ void features::PlaceForTest(int side) {
     MONITORINFO mi{sizeof mi};
     GetMonitorInfoA(GameMonitor(wnd), &mi);
     RECT work = mi.rcWork;
-    if (DevBackground()) OffsetRect(&work, kBackgroundPos - work.left, kBackgroundPos - work.top);
+    if (DevBackground()) OffsetRect(&work, BackgroundPos() - work.left, BackgroundPos() - work.top);
     SetWindowLongA(wnd, GWL_STYLE, kWindowedStyle);
     RECT frame{};
     AdjustForDpi(&frame, kWindowedStyle, wnd);

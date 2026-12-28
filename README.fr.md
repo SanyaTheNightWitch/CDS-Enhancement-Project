@@ -2,7 +2,7 @@
 
 [![Discord: rejoindre le serveur](https://img.shields.io/badge/Discord-rejoindre%20le%20serveur-5865F2?logo=discord&logoColor=white)](https://discord.gg/nyTPv7aUPQ) pour vos questions et pour signaler des bugs, si vous préférez ne pas écrire sur GitHub (en anglais).
 
-**Jouez la campagne de *Conflict: Desert Storm* (2002) en ligne avec un ami, chacun sur son PC ou son Steam Deck.**
+**Jouez la campagne de *Conflict: Desert Storm* (2002) en ligne avec un à trois amis, chacun sur son PC ou son Steam Deck.**
 
 Cette page est la version courte en français. Elle a été traduite par une IA et n'a pas encore été relue par une personne de langue française : vos corrections sont les bienvenues. La version complète est en anglais : [README.md](README.md) et [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
@@ -10,12 +10,12 @@ C'est un mod de fans, non officiel et inachevé. Attendez-vous à des bugs.
 
 ## Ce qu'il vous faut
 - Votre propre exemplaire de Conflict: Desert Storm, **version Steam ou GOG**. Aucun fichier du jeu n'est fourni.
-- Pour la coopération, deux personnes qui possèdent toutes deux le jeu et ont la même version du mod.
+- Pour la coopération, deux à quatre personnes qui possèdent toutes le jeu et ont la même version du mod.
 
 Le mod n'a été testé que sous Windows 11 et sur un Steam Deck. En coopération en ligne, deux joueurs ont terminé 5 des 15 missions jusqu'ici (1, 2, 3, 4 et 5A) ; personne n'a encore fini toute la campagne avec. L'état de chaque mission est sur GitHub, dans la [feuille de route](ROADMAP.md) (en anglais). La version GOG fonctionne chez un joueur, mais nous ne l'avons pas nous-mêmes. **Les autres versions du jeu ne sont pas testées.** Si l'installateur ne reconnaît pas votre jeu, il le dit et ne change rien. Pas besoin d'une version française : les textes et les voix des missions se trouvent déjà dans la version Steam.
 
 ## Installer
-Le choix de la langue existe à partir de la version 0.26 beta.
+La version actuelle est la **0.3.3 beta**, marquée « Latest » sous [Releases](../../releases). Elle est plus récente que la 0.26 : les versions ont maintenant trois nombres. Tous ceux qui jouent ensemble ont besoin de la 0.3.3.
 
 **Windows**
 1. Téléchargez le fichier ZIP et décompressez-le.
@@ -30,7 +30,7 @@ Le choix de la langue existe à partir de la version 0.26 beta.
 ## Choisir la langue
 Une petite fenêtre s'ouvre avant le jeu. Cliquez sur **Settings**, puis choisissez « Français » en bas à droite, à la ligne **Game language**. Le jeu, les pages du mod et les voix des missions sont alors en français. Les dialogues des cinématiques et les objectifs parlés restent en anglais, car la version Steam n'a ces sons qu'en anglais. En coopération, chacun peut garder sa langue.
 
-## Jouer à deux
+## Jouer ensemble
 **Avec une invitation Steam**
 1. L'un choisit **MULTIJOUEURS > COOPERATION EN LIGNE > HEBERGER UNE PARTIE**, puis la mission, puis son ami à la ligne **INVITER**, et appuie sur Entrée.
 2. L'autre accepte l'invitation dans le chat de Steam, de préférence depuis le menu principal du jeu.
@@ -59,8 +59,8 @@ Ne donnez votre adresse qu'à des personnes de confiance.
 
 ## Bon à savoir
 - **Pas de sauvegarde** en coopération en ligne. L'hôte peut toutefois choisir n'importe quelle mission.
-- Deux joueurs en ligne, pas plus. Un joueur déconnecté ne peut pas revenir dans la mission en cours.
-- Avant une longue interruption, appuyez sur Échap (Start) : en pause, le jeu attend l'autre joueur aussi longtemps qu'il le faut, même si son Steam Deck est en veille. Sans pause, la coopération s'arrête après 10 secondes sans connexion.
+- Jusqu'à quatre joueurs en ligne (missions 1 et 2 : deux seulement). On peut rejoindre une mission en cours, aussi après une déconnexion. Si quelqu'un part, les autres continuent. Personne n'a encore essayé à trois ou quatre vrais joueurs.
+- Avant une longue interruption, appuyez sur Échap (Start) : en pause, le jeu attend les autres joueurs aussi longtemps qu'il le faut, même si un Steam Deck est en veille. Sans pause, on quitte la partie après 10 secondes sans connexion.
 - L'écran partagé et le mode duel ne sont pas testés avec ce mod.
 
 ## Signaler un problème

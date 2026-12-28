@@ -1,6 +1,6 @@
-# Building the four-player test of CDS Online Co-op
+# Building CDS Online Co-op
 
-Just want to play? Take the ready-made release from [Releases](https://github.com/SanyaTheNightWitch/CDS-Online-Co-op/releases); that is the recommended way and you need none of this.
+Just want to play? Take the ready-made release from [Releases](../../releases); that is the recommended way and you need none of this.
 Nothing here is from the game.
 
 ## Short version
@@ -57,8 +57,8 @@ it, one folder per level:
 ## A release
 Needs Git Bash, Python, PivotalModKit and an unzipped [dgVoodoo 2](http://dege.fw.hu/dgVoodoo2/) download. Build both versions first:
 
-    EDITION=clean VER=0.3.3-test bash installer/build_release.sh plugin <PivotalModKit> Mods <dgVoodoo folder>
-    EDITION=debug VER=0.3.3-test bash installer/build_release.sh plugin <PivotalModKit> Mods <dgVoodoo folder>
+    EDITION=clean VER=0.3.3-beta bash installer/build_release.sh plugin <PivotalModKit> Mods <dgVoodoo folder>
+    EDITION=debug VER=0.3.3-beta bash installer/build_release.sh plugin <PivotalModKit> Mods <dgVoodoo folder>
 
 For Steam invites and the Steam Deck files, put `STEAM_API=<path of steam_api.dll>` in front. That file is Valve's: get the Steamworks
 SDK from partner.steamgames.com and take the one in `sdk/redistributable_bin`. Without it everything but the invites works.

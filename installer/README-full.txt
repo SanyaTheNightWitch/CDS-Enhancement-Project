@@ -1,18 +1,18 @@
 CDS ONLINE CO-OP - a mod for Conflict: Desert Storm
-Version 0.3.3 test. Up to four players. Unfinished. Unofficial fan mod.
+Version 0.3.3 beta. Up to four players. Unfinished. Unofficial fan mod.
 =====================================================================
 
-THIS IS A TEST VERSION
-It is for trying out co-op with three and four players and joining a game that
-is already running. Two people have played 0.3.1 over the internet by Steam;
-the changes in this version have only been tried by automatic players in several
-copies of the game on one PC, where all games stayed the same.
-Expect problems, and please tell us about them (part 9).
+THIS IS A BETA
+0.3.3 is the current version and takes the place of 0.26. Versions have three
+numbers now, so 0.3.3 is the newer one. Two people have finished 5 missions with
+older versions and played 0.3.1 over the internet by Steam. What is new in 0.3.3
+has only been tried by automatic players, and nobody has played with three or
+four people yet. Expect problems, and please tell us about them (part 9).
 
-- Everybody who plays together needs this same version. It doesn't join 0.3.1,
-  0.26 or any other version.
+- Everybody who plays together needs 0.3.3. It doesn't connect to 0.26 or any
+  other version. "0.3.3 test" was the old name of this same version: the two can
+  play together.
 - It takes the place of the version you have. Your settings and saved games stay.
-- Back to the normal version: run the setup of 0.26 again.
 
 NEW IN 0.3.3
 - The loadout screen has two special slots, SPECIAL 1 and SPECIAL 2: C4 (comes
@@ -61,8 +61,8 @@ IN SHORT
 - Runs in widescreen on current Windows and on the Steam Deck.
 
 You need your own copy of Conflict: Desert Storm, the Steam or GOG version.
-Older versions of this mod were played on Windows 11 and on a Steam Deck. This
-test version has not been tried on a Steam Deck yet.
+This mod is played on Windows 11 and on a Steam Deck. 0.3.3 itself was only tried
+for a moment on a Steam Deck so far, by automatic players.
 The GOG version works for a player who used an older version of the mod with it.
 We don't have it ourselves. Steam invites may not work without the game on
 Steam; joining by address (part 7) doesn't need Steam.
@@ -368,15 +368,15 @@ are welcome to try it, but we haven't tested it with this mod.
   can pick any mission, so the ones you finished don't have to be played again.
 - Old saves from the middle of a mission can crash the game while loading, if
   the mod has changed that mission since. Start the mission again instead.
-- This is a test version. With older versions two people have finished 5 of the
+- This is a beta. With older versions two people have finished 5 of the
   15 missions in co-op (1, 2, 3, 4 and 5A). Nobody has finished one with three or
   four players yet.
 - If the host leaves, co-op ends for everybody.
 - Missions 1 and 2 are for two players only.
 - Joining a running game: tried up to 2 minutes into a mission, in missions 1, 4,
   5A, 5B, 6, 8 and 10. Later and elsewhere it may take long or go wrong.
-- Not tried yet: real PCs over the internet, Steam invites with more than two
-  players, a Steam Deck with this version, going on with CONTINUE after a mission
+- Not tried yet with 0.3.3: people playing over the internet or on a Steam Deck,
+  Steam invites with more than two players, going on with CONTINUE after a mission
   with four players.
 - The invite is answered in Steam's chat or friends window. Steam's overlay
   inside the game may not open.

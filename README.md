@@ -1,19 +1,25 @@
-# CDS Online Co-op: four-player test, version 0.3.3
+# CDS Online Co-op
+
+[![Discord: join our server](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/nyTPv7aUPQ) for questions and bug reports, if you'd rather not post on GitHub.
+
+**Read this in:** English · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Polski](README.pl.md)
 
 **Play the campaign of *Conflict: Desert Storm* (2002) online with up to three friends. Friends can also join while you are already playing.**
 
 ![The host's lobby with four players. Each row shows a name, a soldier, Steam or IP, the ping, and who is ready](docs/lobby.jpg)
 *The host's screen with four players. The names are made up.*
 
-> **This is a test version.** Two people have played 0.3.1 over the internet. What is new in 0.3.3 has only been tried by automatic
-> players, in several copies of the game on one PC, where all games stayed the same. Nobody has played with three or four on real PCs
-> yet. So expect problems and please [tell us about them](#tell-us-about-problems).
+**Version 0.3.3 beta**, the current release. It takes the place of 0.26: versions now have three numbers, and 0.3.3 is the newer one. This is an
+unfinished, unofficial fan mod. Expect bugs.
 
-This is a **test branch** of [CDS Online Co-op](https://github.com/SanyaTheNightWitch/CDS-Online-Co-op). The normal version for two players is on the [main page](https://github.com/SanyaTheNightWitch/CDS-Online-Co-op).
+> **How far testing has come:** two people have finished 5 of the 15 missions with older versions, and played 0.3.1 over the internet. What is new
+> in 0.3.3 has only been tried by automatic players. Nobody has played with three or four on real PCs yet. So expect problems and please
+> [tell us about them](#tell-us-about-problems).
 
 **On this page:** [What's new](#whats-new) · [Install](#install) · [Play together](#play-together) · [Who plays which soldier](#who-plays-which-soldier) ·
 [Join a running game](#join-a-game-that-is-already-running) · [When somebody leaves](#when-somebody-leaves) · [During the game](#during-the-game) ·
-[Good to know](#good-to-know) · [What was tested](#what-was-tested-and-what-wasnt) · [Please try this](#please-try-this) · [Problems](#tell-us-about-problems)
+[Good to know](#good-to-know) · [What was tested](#what-was-tested-and-what-wasnt) · [Roadmap](ROADMAP.md) · [Please try this](#please-try-this) · [Problems](#tell-us-about-problems) ·
+[Antivirus warnings](#antivirus-warnings)
 
 ## What's new
 **New in 0.3.3**
@@ -27,7 +33,7 @@ This is a **test branch** of [CDS Online Co-op](https://github.com/SanyaTheNight
 - **Cutscenes can be skipped** again after the others have left
 - Fixed a crash when a mission restarted while the loadout screen was open
 
-**New since the normal version**
+**New since 0.26**
 - **Up to four players**, each on their own PC with their own full screen
 - **Join later:** friends can come in while the mission is running. You can even start alone and invite them from the pause menu
 - **The host chooses who plays which soldier**
@@ -36,30 +42,36 @@ This is a **test branch** of [CDS Online Co-op](https://github.com/SanyaTheNight
 - **Steam and IP mixed:** one friend can come by Steam invite, another by address
 - **Fair enemies:** they don't notice three or four players any faster than two
 
-Everything from the normal version is still in: vehicles, mouse-aimed tanks, sandbox, free camera, weapon choice, mini map, six languages.
+Everything from 0.26 is still in: vehicles, mouse-aimed tanks, sandbox, free camera, weapon choice, mini map, six languages. All changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 You need your own copy of the game, the **Steam or GOG version**. No game files are included here.
 
 **Windows**
-1. Download `CDS-Online-Co-op-0.3.3-test.zip` from [its release page](https://github.com/SanyaTheNightWitch/CDS-Online-Co-op/releases/tag/v0.3.3-test) and unzip it.
+1. Download `CDS-Online-Co-op-0.3.3-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
 2. Close the game, run `DesertStormModSetup.exe` and press **Install** (or **Update / repair** if you already have the mod).
+   It finds the Steam version by itself; for GOG, choose the game's folder with **Browse**.
 3. Start the game as usual.
 
 Windows may warn that the program isn't signed: **More info > Run anyway**. Only do that if you trust where you got it from.
 
-**Steam Deck** (this version hasn't been tried on one yet)
+**Steam Deck**
 1. Hold the power button, choose **Switch to Desktop**, download the same zip and extract it.
 2. Double-click **Install on Steam Deck** in the unpacked folder.
-3. Start the game as usual.
+3. Start the game as usual. It works in Gaming Mode and in Desktop Mode.
 
 **Good to know before you install**
-- **Everybody who plays together needs this same version.** It doesn't connect to 0.3.1, 0.26 or any other version.
+- **Everybody who plays together needs this same version.** It doesn't connect to 0.26 or any other version. The download that was called "0.3.3 test" is the
+  same version under its old name: the two can play together.
 - It takes the place of the version you have now. Your saved games and settings stay.
-- **Back to the normal version:** download [0.26](https://github.com/SanyaTheNightWitch/CDS-Online-Co-op/releases), run its setup and press **Update / repair**.
-- **Remove the mod completely:** run the setup again and press **Remove the mod**.
+- **Remove the mod completely:** run the setup again and press **Remove the mod**, or use **Remove from Steam Deck**. The game goes back to how it was.
+- **Other versions of the game**, such as separate German ones sold on CD, are not tested. If the setup doesn't recognise your copy, it tells you and
+  changes nothing. We don't have the GOG version ourselves; Steam invites may not work without the game on Steam, joining by address does.
 
 ## Play together
+![Two screens side by side. Left, player 1 sees the other soldier under the tag PLAYER 2. Right, player 2 looks back and sees PLAYER 1](docs/coop.jpg)
+*The same moment on both screens: player 1 on the left, player 2 on the right. Taken with two copies of the game on one PC.*
+
 One player is the **host**. The others connect to the host's PC.
 
 ### With Steam invites (easiest)
@@ -139,6 +151,12 @@ take 2 to 4 minutes. We haven't tried one that long yet.
 - **They want to come back:** they can join again, see above.
 - **The host leaves:** co-op ends. Everybody can play on, but alone.
 
+## Play alone, offline
+No partner needed: **SINGLE PLAYER > CUSTOM CAMPAIGNS > Spawner Campaign** has all 15 missions with the vehicles, the mouse-aimed tanks
+and the sandbox.
+
+The keys are the same as in co-op, see below.
+
 ## During the game
 - **Pause:** Esc pauses for everybody. Each player has their own menu. The game goes on when nobody's menu is open any more. A pause can last as long
   as you like.
@@ -168,7 +186,7 @@ Controller, tanks, sandbox and everything else: [INSTRUCTIONS.md](INSTRUCTIONS.m
 - **"THE TWO GAMES NO LONGER MATCH":** that didn't work this time. Restart the mission together.
 
 ## What was tested, and what wasn't
-"Tested" means: automatic players in up to four copies of the game on one PC, for about a minute or two at a time. Every copy was compared with the
+"Tested" means, unless it says something else: automatic players in up to four copies of the game on one PC, for about a minute or two at a time. Every copy was compared with the
 others the whole time.
 
 | | State |
@@ -185,10 +203,11 @@ others the whole time.
 | **The trainer on a real controller after a restart** | **Not yet** |
 | Pause, films, briefing, next mission, vehicles, sandbox | Tested |
 | A bad internet line | Tested with an imitated one |
-| Two players on real PCs over the internet | Played once, with 0.3.1 |
+| Two players over the internet, a Windows PC and a Steam Deck | Played once, with 0.3.1. Missions 1 to 5A finished with older versions, see the [roadmap](ROADMAP.md) |
+| Windows PC and Steam Deck on a home network | Tried with automatic players for under a minute, in mission 1 |
 | **Three or four on real PCs** | **Not yet** |
 | **Real Steam invites** with more than two players | **Not yet** (only with a stand-in for Steam) |
-| **Steam Deck** with this version | **Not yet** |
+| **People playing this version** on a Steam Deck | **Not yet** |
 | **Playing a whole mission** with three or four | **Not yet** |
 | **CONTINUE** after a finished mission with four | **Not yet** |
 | **Joining after more than 2 minutes** | **Not yet** |
@@ -203,9 +222,10 @@ Whatever you try helps, and "it just worked" is worth telling us too.
 5. One friend leaves in the middle and comes back
 6. One friend by Steam and one by address in the same game
 7. A Steam Deck together with Windows PCs
+8. Any mission the [roadmap](ROADMAP.md) still shows as open
 
 ## Tell us about problems
-Open an [issue](https://github.com/SanyaTheNightWitch/CDS-Online-Co-op/issues) and say it is about **0.3.3 test**. This helps us most:
+Open an [issue](../../issues) and say it is about **0.3.3**. This helps us most:
 
 - Which mission, how many players, and who was the host
 - What happened, and what you did just before
@@ -218,9 +238,32 @@ game's folder too.
 
 **The setup fails?** It says why and saves `CDS-setup-log.txt` next to itself. Send us that file.
 
-**Your antivirus complains?** Some programs flag the setup because it is new, not signed, and changes the game. We believe these are false alarms;
-[INSTRUCTIONS.md](INSTRUCTIONS.md#9-known-problems) says more. Please don't turn your antivirus off. If you don't feel comfortable running it,
-that's completely fine.
+**Your antivirus complains?** See the next part.
+
+## Antivirus warnings
+Some antivirus programs flag the installer. We believe these are **false positives**. When the 0.21 installer was scanned on VirusTotal on
+24 December 2026, 9 of 70 engines flagged it, all with generic or machine-learning labels ("Unsafe", "Suspicious", "ML.Attribute",
+"Generic") rather than a named virus. Microsoft Defender, Kaspersky, ESET, BitDefender and Malwarebytes found nothing.
+
+Why it happens: the installer is new and not signed (a certificate costs money), it carries the mod's files inside itself, it changes a few
+bytes of the game's exe, and the mod works by loading a DLL into the game. Some malware does things like that too, so automatic scanners guess.
+
+You don't have to take our word for it:
+- The mod's full source is in this repository, and [BUILD.md](BUILD.md) shows how to build the installer yourself.
+- Only download from this repository's [Releases](../../releases). Each release shows its file's SHA-256 checksum, so you can check that
+  your copy is the same.
+- Scan it yourself. If a scanner names a specific virus rather than a generic label, please don't run it, and [tell us](SECURITY.md).
+
+Please don't turn your antivirus off for this. If you don't feel comfortable running it, that's completely fine.
+
+## Contributing
+Fixes and ideas are welcome. **Please don't add game files or other copyrighted material**, in pull requests or in issues. What is okay and
+what isn't: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Source and building
+The full source is here. For playing, use the release above. If you would rather build it yourself, or change it,
+[BUILD.md](BUILD.md) shows how, step by step. Valve's `steam_api.dll` and dgVoodoo are not in the source: BUILD.md says where to download
+them. You're welcome to fork it and make it your own.
 
 ## Who made this
 - [SanyaTheNightWitch](https://github.com/SanyaTheNightWitch): idea, direction and play testing
@@ -233,5 +276,7 @@ licence: [CREDITS.md](CREDITS.md).
 This is an unofficial fan mod. Conflict: Desert Storm belongs to its owners; they, Valve and the people above have nothing to do with it.
 The mod's own code is under the [MIT licence](LICENSE).
 
-*The other folders on this page (`plugin`, `Mods`, `spawner`, `installer`) are the source code. You don't need them to play. If you want to look or
-build it yourself: [BUILD.md](BUILD.md).*
+## Made with AI
+All of this mod's own code, tests and texts were written by AI: Claude, by Anthropic, directed and play tested by the owner of this
+repository. The projects it is built on (DesertStormFix, PivotalModKit, Lua) and the artwork are their authors' own work and are not
+covered by this statement.

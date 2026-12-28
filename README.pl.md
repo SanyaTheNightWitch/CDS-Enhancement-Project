@@ -2,7 +2,7 @@
 
 [![Discord: dołącz do serwera](https://img.shields.io/badge/Discord-do%C5%82%C4%85cz%20do%20serwera-5865F2?logo=discord&logoColor=white)](https://discord.gg/nyTPv7aUPQ) jeśli masz pytania lub chcesz zgłosić błąd, a nie chcesz pisać na GitHubie (po angielsku).
 
-**Zagraj w kampanię *Conflict: Desert Storm* (2002) przez internet ze znajomym, każdy na swoim komputerze lub Steam Decku.**
+**Zagraj w kampanię *Conflict: Desert Storm* (2002) przez internet z maksymalnie trzema znajomymi, każdy na swoim komputerze lub Steam Decku.**
 
 Ta strona to krótka wersja po polsku. Przetłumaczyła ją sztuczna inteligencja i nie sprawdził jej jeszcze nikt, dla kogo polski jest językiem ojczystym: poprawki są mile widziane. Pełna wersja jest po angielsku: [README.md](README.md) i [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
@@ -10,12 +10,12 @@ To nieukończony, nieoficjalny mod fanowski. Spodziewaj się błędów.
 
 ## Czego potrzebujesz
 - Własnej kopii Conflict: Desert Storm, **w wersji Steam lub GOG**. Mod nie zawiera żadnych plików gry.
-- Do kooperacji: dwóch osób, które mają grę i tę samą wersję moda.
+- Do kooperacji: od dwóch do czterech osób, które mają grę i tę samą wersję moda.
 
 Mod sprawdzono tylko w Windows 11 i na Steam Decku. W kooperacji online dwóch graczy ukończyło dotąd 5 z 15 misji (1, 2, 3, 4 i 5A); nikt nie przeszedł z nim jeszcze całej kampanii. Stan każdej misji jest na GitHubie, w [planie prac](ROADMAP.md) (po angielsku). Wersja GOG działa u jednego gracza, sami jej nie mamy. **Innych wersji gry nie sprawdzano.** Jeśli instalator nie rozpozna gry, powie o tym i niczego nie zmieni. Polska wersja gry nie jest potrzebna: polskie teksty są już w plikach wersji Steam.
 
 ## Instalacja
-Wybór języka jest dostępny od wersji 0.26 beta.
+Aktualna wersja to **0.3.3 beta**, oznaczona „Latest” na stronie [Releases](../../releases). Jest nowsza niż 0.26: wersje mają teraz trzy liczby. Wszyscy, którzy grają razem, potrzebują wersji 0.3.3.
 
 **Windows**
 1. Pobierz plik ZIP i rozpakuj go.
@@ -30,7 +30,7 @@ Wybór języka jest dostępny od wersji 0.26 beta.
 ## Wybór języka
 Przed grą otwiera się małe okno. Naciśnij **Settings** i na dole po prawej, przy **Game language**, wybierz „Polski (tylko teksty)”. Gra i strony moda są wtedy po polsku. Głosy pozostają angielskie, bo gra nie ma polskich nagrań. Czcionka gry nie ma polskich liter, dlatego w grze widać na przykład „l” zamiast „ł”. Część tekstów, których gra nigdy nie przetłumaczyła, dodaliśmy sami. W kooperacji każdy może grać w swoim języku.
 
-## Gra we dwoje
+## Wspólna gra
 **Przez zaproszenie Steam**
 1. Jedna osoba wybiera **GRA WIELOOSOBOWA > KOOPERACJA ONLINE > ZAŁÓŻ GRĘ**, potem misję, znajomego w wierszu **ZAPROŚ** i naciska Enter.
 2. Druga przyjmuje zaproszenie w czacie Steam, najlepiej będąc w menu głównym gry.
@@ -59,8 +59,8 @@ Na kontrolerze: przytrzymaj View (Share) i naciśnij krzyżak w górę, aby otwo
 
 ## Warto wiedzieć
 - W kooperacji online **nie można zapisywać gry**. Gospodarz może jednak wybrać dowolną misję.
-- Online gra dwóch graczy, nie więcej. Kto straci połączenie, nie wróci do trwającej misji.
-- Przed dłuższą przerwą naciśnij Esc (Start): w pauzie gra czeka na drugiego gracza tak długo, jak trzeba, nawet gdy jego Steam Deck jest uśpiony. Bez pauzy kooperacja kończy się po 10 sekundach bez połączenia.
+- Online gra do czterech graczy (misje 1 i 2: tylko dwóch). Do trwającej misji można dołączyć, także po utracie połączenia. Gdy ktoś wyjdzie, pozostali grają dalej. Nikt jeszcze nie sprawdził gry z trzema lub czterema prawdziwymi graczami.
+- Przed dłuższą przerwą naciśnij Esc (Start): w pauzie gra czeka na pozostałych tak długo, jak trzeba, nawet gdy któryś Steam Deck jest uśpiony. Bez pauzy wypada się z gry po 10 sekundach bez połączenia.
 - Podzielonego ekranu i trybu versus nie sprawdzano z tym modem.
 
 ## Zgłaszanie problemów

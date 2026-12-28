@@ -25,8 +25,8 @@ covered by this statement.
 
 ## Not here, please keep it that way
 - Anything from the game: programs, levels, models, textures, sounds. The files in `Mods/` only name the game's files and say what
-  to change; the mod builds the rest from the player's own copy. (`docs/lobby.jpg` is a
-  screenshot of the game with the mod; what it shows of the game belongs to the game's owners.)
+  to change; the mod builds the rest from the player's own copy. (`docs/coop.jpg` and `docs/lobby.jpg` are
+  screenshots of the game with the mod; what they show of the game belongs to the game's owners.)
 - `steam_api.dll` and the Steamworks SDK. If you build a release with Steam invites, you get the SDK from Valve yourself and accept
   Valve's agreement.
 - dgVoodoo's files. Get them from Dege's site.
