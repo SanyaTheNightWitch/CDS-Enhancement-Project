@@ -11,7 +11,7 @@
 ![The host's lobby with four players. Each row shows a name, a soldier, Steam or IP, the ping, and who is ready](docs/lobby.jpg)
 *The host's screen with four players. The names are made up.*
 
-**Current version: 0.4.1 beta.** An unfinished, unofficial fan mod, so expect bugs. Nobody has played with three or four real people yet.
+**Current version: 0.4.2 beta.** An unfinished, unofficial fan mod, so expect bugs. Nobody has played with three or four real people yet.
 
 ### 📋 [Roadmap and testing](ROADMAP.md)
 Which missions are finished, what was tested and what wasn't, and what you can try for us.
@@ -35,7 +35,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 You need your own copy of the game, the **Steam or GOG version**. No game files are included here.
 
 **Windows**
-1. Download `CDS-Enhancement-Project-0.4.1-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
+1. Download `CDS-Enhancement-Project-0.4.2-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
 2. Close the game, run `DesertStormModSetup.exe` and press **Install** (or **Update / repair** if you already have the mod).
    It finds the Steam version by itself; for GOG, choose the game's folder with **Browse**.
 3. Start the game as usual.
@@ -50,10 +50,10 @@ Windows may warn that the program isn't signed: **More info > Run anyway**. Only
 <details>
 <summary><b>Good to know before you install: versions, removing the mod, other copies of the game</b></summary>
 
-- **Everybody who plays together needs this same version.** It doesn't connect to 0.4.0 or any other version.
-- **Trouble with 0.4.1?** 0.3.3 beta stays on the [Releases](../../releases) page. To go back: press **Remove the mod** in the 0.4.1 setup, delete `HD Textures`
+- **Everybody who plays together needs this same version.** It doesn't connect to 0.4.1 or any other version.
+- **Trouble with 0.4.2?** 0.3.3 beta stays on the [Releases](../../releases) page. To go back: press **Remove the mod** in the 0.4.2 setup, delete `HD Textures`
   and `HD Models + Enhancements` from the game's `Mods` folder if you added them, then install 0.3.3. Everybody you play with has to go back too, and games saved with
-  0.4.0 or 0.4.1 may not load.
+  0.4.0 or newer may not load.
 - It takes the place of the version you have now. Your saved games and settings stay.
 - **Remove the mod completely:** run the setup again and press **Remove the mod**, or use **Remove from Steam Deck**. The game goes back to how it was.
 - **Other versions of the game**, such as separate German ones sold on CD, are not tested. If the setup doesn't recognise your copy, it tells you and
@@ -232,7 +232,7 @@ The keys are the same as in co-op, see "Pause, films, briefing and keys" above.
 Everything else, like controller, tanks and sandbox: [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 ## Tell us about problems
-Open an [issue](../../issues) and say it is about **0.4.1**. This helps us most:
+Open an [issue](../../issues) and say it is about **0.4.2**. This helps us most:
 
 - Which mission, how many players, and who was the host
 - What happened, and what you did just before

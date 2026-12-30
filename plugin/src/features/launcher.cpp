@@ -362,11 +362,13 @@ void Build(HWND dlg) {
 
 constexpr UINT kTakeFocus = WM_APP + 0x51;
 // Dev background tests: off the screen, without taking the focus.
+bool g_restack = false;   // the one change of order KeepAway lets through
 void KeepAway(UINT msg, LPARAM lp) {
     if (msg != WM_WINDOWPOSCHANGING || !features::DevBackground()) return;
     auto* pos = reinterpret_cast<WINDOWPOS*>(lp);
     pos->x = pos->y = -8000;
-    pos->flags = (pos->flags | SWP_NOACTIVATE | SWP_NOZORDER) & ~SWP_NOMOVE;
+    if (!g_restack) pos->flags |= SWP_NOZORDER;
+    pos->flags = (pos->flags | SWP_NOACTIVATE) & ~SWP_NOMOVE;
 }
 
 INT_PTR CALLBACK DetailProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
@@ -413,6 +415,10 @@ INT_PTR CALLBACK MainProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_INITDIALOG) {
         launcherpad::Attach(dlg, launcherpad::Kind::Launcher, 0, 0, 0, 0);
         launcherskin::Attach(dlg, launcherskin::Page::Start);
+        // The game's own dialog 106 has DS_SYSMODAL, and so it stayed on top of every other window.
+        g_restack = true;
+        SetWindowPos(dlg, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        g_restack = false;
         PostMessageA(dlg, kTakeFocus, 0, 0);
     }
     // "+level <name>" (the editor's Play): press Play straight away

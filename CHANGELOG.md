@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.2 beta
+A small fix for 0.4.1. Everybody who plays together needs this version; it doesn't connect to 0.4.1 or older ones.
+
+Fixed
+- On one player's PC the launcher forgot its settings, the language among them, at every start. They are now kept in a second place too. We couldn't make it happen here, so please tell us if it still does. `DesertStormFix.log` now shows what was saved and what was read
+- The launcher no longer stays on top of all other windows. The original game's launcher did that
+
 ## 0.4.1 beta
 A small fix for 0.4.0. Everybody who plays together needs this version; it doesn't connect to 0.4.0 or older ones.
 

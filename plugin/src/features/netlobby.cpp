@@ -106,7 +106,7 @@ void Say(const char* text) {
 
 // ---- the lobby's packets ----
 constexpr uint32_t kMagic = 0x4C344431;   // the four-player test's own: the main mod's packets are not even looked at
-constexpr uint32_t kVersion = 401;  // 0.4.1: 10000 * major + 100 * minor + patch; each one only plays with itself; clean and debug versions of one do
+constexpr uint32_t kVersion = 402;  // 0.4.2: 10000 * major + 100 * minor + patch; each one only plays with itself; clean and debug versions of one do
 enum Kind : uint8_t { Hello = 1, Welcome, Refuse, Start, Started, Bye };
 enum Reason : uint8_t { Full = 1, OtherVersion, OtherMods, Removed, Closed };
 #pragma pack(push, 1)

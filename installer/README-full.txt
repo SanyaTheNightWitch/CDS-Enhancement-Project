@@ -1,19 +1,25 @@
 CDS ENHANCEMENT PROJECT - a mod for Conflict: Desert Storm
 Online co-op for up to four, new vehicles, sharper graphics. Formerly
 CDS Online Co-op.
-Version 0.4.1 beta. Unfinished. Unofficial fan mod.
+Version 0.4.2 beta. Unfinished. Unofficial fan mod.
 =====================================================================
 
 THIS IS A BETA
-0.4.1 is the current version and takes the place of 0.4.0. Versions have three
-numbers now, so 0.4.1 is newer than 0.26. Two people have finished 5 missions
+0.4.2 is the current version and takes the place of 0.4.1. Versions have three
+numbers now, so 0.4.2 is newer than 0.26. Two people have finished 5 missions
 with older versions, and two players over the internet by Steam work, also on a
 Steam Deck. Three and four players have only been tried by automatic players,
 not by real people yet. Expect problems, and please tell us about them (part 9).
 
-- Everybody who plays together needs 0.4.1. It doesn't connect to 0.4.0 or any
+- Everybody who plays together needs 0.4.2. It doesn't connect to 0.4.1 or any
   other version.
 - It takes the place of the version you have. Your settings and saved games stay.
+
+NEW IN 0.4.2
+- On one player's PC the launcher forgot its settings, the language among them,
+  at every start. They are now kept in a second place too. We couldn't make it
+  happen here, so please tell us if it still does, with DesertStormFix.log.
+- The launcher no longer stays on top of all other windows.
 
 NEW IN 0.4.1
 - Enemies in co-op are as in single player, online and in split screen. The
