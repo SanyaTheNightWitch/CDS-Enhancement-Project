@@ -24,6 +24,7 @@
 #include "features/framerec.h"
 #include "features/padio.h"
 #include "features/launcher_pad.h"
+#include "features/launcher_skin.h"
 #include "features/overlay.h"
 #include "features/splitscreen_layout.h"
 #include "features/stats.h"
@@ -151,14 +152,15 @@ void DrawSplitPreview(HWND dlg, const DRAWITEMSTRUCT& di) {
     const auto layout = static_cast<splitscreen::Layout>(SelectedData(dlg, kIdSplit));
     HDC dc = di.hDC;
     const RECT& rc = di.rcItem;
-    FillRect(dc, &rc, GetSysColorBrush(COLOR_BTNFACE));
     SetBkMode(dc, TRANSPARENT);
-    HGDIOBJ oldFont = SelectObject(dc, g_font);
+    static HFONT font = nullptr;
+    if (!font) font = CreateFontW(-(rc.bottom - rc.top) / 7, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_NATURAL_QUALITY, VARIABLE_PITCH | FF_SWISS, launcherskin::Face());
+    HGDIOBJ oldFont = SelectObject(dc, font);
     TEXTMETRICA tm;
     GetTextMetricsA(dc, &tm);
 
     constexpr COLORREF kPlayer[] = {RGB(58, 96, 150), RGB(150, 62, 58), RGB(62, 124, 70), RGB(150, 128, 48)};
-    constexpr int kGap = 6;
+    const int kGap = (rc.right - rc.left) / 24;
     const int boxW = (rc.right - rc.left - 2 * kGap) / 3;
     const int boxH = std::min(boxW * 9 / 16, static_cast<int>(rc.bottom - rc.top - tm.tmHeight - 1));
     for (int players = 2; players <= 4; ++players) {
@@ -181,7 +183,7 @@ void DrawSplitPreview(HWND dlg, const DRAWITEMSTRUCT& di) {
         char caption[16];
         snprintf(caption, sizeof caption, "%d players", players);
         RECT cr{bx, by + boxH + 1, bx + boxW, rc.bottom};
-        SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
+        SetTextColor(dc, RGB(208, 210, 200));
         DrawTextW(dc, lang::Wide(caption).c_str(), -1, &cr, DT_CENTER | DT_TOP | DT_SINGLELINE);
     }
     SelectObject(dc, oldFont);
@@ -216,6 +218,25 @@ void Fill(HWND dlg, const settings::Values& v) {
     UpdateEnabled(dlg);
 }
 
+// The game writes its own settings only when PLAY is chosen (0x448570): with SETTINGS a page that keeps what was changed, leaving by QUIT lost
+// the resolution and the rest. So they are written with ours: the same names and places as there.
+void SaveGames() {
+    const auto* o = *reinterpret_cast<const uint8_t* const*>(0x60F570);
+    if (!o || *reinterpret_cast<const int*>(o + 0x54) < 0) return;
+    static constexpr struct { const char* name; int at; } kValues[] = {
+        {"AdapterIndex", 0x4C}, {"ResolutionIndex", 0x54}, {"Shadows", 0x60}, {"PShaders", 0x68}, {"VShaders", 0x64}, {"DrawDistance", 0x70},
+        {"TextureResolution", 0x80}, {"ShrubLevel", 0x6C}, {"DetailTextures", 0x74}, {"Decals", 0x78}, {"EnvironmentMaps", 0x7C}};
+#ifndef DS_DIST
+    if (testenv("DS_LAUNCHER")) {   // tests: the user's own game shares the key
+        for (const auto& v : kValues) dslog::Write("Settings of the game: %s %d (test, not saved)", v.name, *reinterpret_cast<const int*>(o + v.at));
+        return;
+    }
+#endif
+    HKEY key;
+    if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, "SOFTWARE\\Pivotal Games\\Conflict Desert Storm\\Dev", 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &key, nullptr) != ERROR_SUCCESS) return;   // (as the game opens it)
+    for (const auto& v : kValues) RegSetValueExA(key, v.name, 0, REG_DWORD, o + v.at, 4);
+    RegCloseKey(key);
+}
 void Save(HWND dlg) {
     settings::Values v = settings::Get();
     auto fps = static_cast<uint32_t>(SelectedData(dlg, kIdFps));
@@ -339,6 +360,7 @@ void Build(HWND dlg) {
     MoveToEndOfTabOrder(dlg, {kIdDefaults, kIdOk, kIdCancel});
 }
 
+constexpr UINT kTakeFocus = WM_APP + 0x51;
 // Dev background tests: off the screen, without taking the focus.
 void KeepAway(UINT msg, LPARAM lp) {
     if (msg != WM_WINDOWPOSCHANGING || !features::DevBackground()) return;
@@ -349,11 +371,13 @@ void KeepAway(UINT msg, LPARAM lp) {
 
 INT_PTR CALLBACK DetailProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     INT_PTR handled;
+    if (msg == kTakeFocus || (msg == WM_ACTIVATE && LOWORD(wp))) PostMessageA(dlg, kTakeFocus + 1, 0, 0);
+    if (msg == kTakeFocus + 1) return launcherskin::Focus(dlg), launcherskin::Refresh(dlg), TRUE;
     KeepAway(msg, lp);
     if (launcherpad::OnMessage(dlg, msg, wp, lp, &handled)) return handled;
     if (msg == WM_COMMAND) {
         int id = LOWORD(wp);
-        if (id == kIdOk) Save(dlg);  // before the game's handler ends the dialog
+        if (id == kIdOk) Save(dlg), SaveGames();  // before the game's handler ends the dialog
         if (id == kIdHud || id == kIdPad) UpdateEnabled(dlg);
         if (id == kIdSplit && HIWORD(wp) == CBN_SELCHANGE)
             InvalidateRect(GetDlgItem(dlg, kIdSplitPreview), nullptr, FALSE);
@@ -363,10 +387,13 @@ INT_PTR CALLBACK DetailProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
         return TRUE;
     }
     INT_PTR result = g_gameProc(dlg, msg, wp, lp);
+    if (msg == WM_COMMAND) launcherskin::Refresh(dlg);   // one setting may decide on others
     if (msg == WM_INITDIALOG) {
         TranslateControls(dlg);
         Build(dlg);
-        launcherpad::Attach(dlg, launcherpad::Kind::DetailSettings, kColumnX + 6, 179 + kExtraH, kColumnW - 12, 29);
+        launcherpad::Attach(dlg, launcherpad::Kind::DetailSettings, 0, 0, 0, 0);
+        launcherskin::Attach(dlg, launcherskin::Page::Settings);
+        PostMessageA(dlg, kTakeFocus, 0, 0);
     }
     if (msg == WM_COMMAND && LOWORD(wp) == kIdDefaults) Fill(dlg, settings::Values{});
     return result;
@@ -375,13 +402,19 @@ INT_PTR CALLBACK DetailProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
 // Launcher (dialog 106): only adds gamepad navigation. Hint line goes under the OK/Settings/Cancel row.
 INT_PTR CALLBACK MainProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp) {
     INT_PTR handled;
+    if (msg == kTakeFocus || (msg == WM_ACTIVATE && LOWORD(wp))) PostMessageA(dlg, kTakeFocus + 1, 0, 0);
+    if (msg == kTakeFocus + 1) return launcherskin::Focus(dlg), launcherskin::Refresh(dlg), TRUE;
     // dev background tests: the launcher opens off-screen without taking the focus and presses Play itself
     KeepAway(msg, lp);
     if (launcherpad::OnMessage(dlg, msg, wp, lp, &handled)) return handled;
     INT_PTR result = g_mainGameProc(dlg, msg, wp, lp);
     if (msg == WM_INITDIALOG) TranslateControls(dlg);
     if (msg == WM_INITDIALOG) MoveToEndOfTabOrder(dlg, {IDOK, kIdSettingsButton, IDCANCEL});
-    if (msg == WM_INITDIALOG) launcherpad::Attach(dlg, launcherpad::Kind::Launcher, 6, 226, 205, 14);
+    if (msg == WM_INITDIALOG) {
+        launcherpad::Attach(dlg, launcherpad::Kind::Launcher, 0, 0, 0, 0);
+        launcherskin::Attach(dlg, launcherskin::Page::Start);
+        PostMessageA(dlg, kTakeFocus, 0, 0);
+    }
     // "+level <name>" (the editor's Play): press Play straight away
     const char* test = testenv("DS_LAUNCHER");   // tests: 1 = the settings, 2 = stays on this window
     if (msg == WM_INITDIALOG && !(test && *test == '2') && (features::QuickStartLevel() || features::DevBackground() || features::LocalTest() == 2))
@@ -408,6 +441,8 @@ void features::ApplyLauncher() {
         dslog::Write("[ok]   Launcher: gamepad navigation");
 }
 
+void features::LauncherSplitPreview(HWND dlg, const DRAWITEMSTRUCT& di) { DrawSplitPreview(dlg, di); }
+
 // Each part is timed; one that takes more than 2 ms goes into the frame recorder's notes for that frame.
 template <class Fn>
 void Timed(const char* name, Fn fn) {
@@ -428,6 +463,7 @@ void features::OnFrame() {
     Timed("input", [] { OnFrameInput(); });
     Timed("splitscreen", [] { OnFrameSplitScreen(); });
     if (!ProbeFps() && LocalTest() != 2) Timed("discord", [] { OnFrameDiscord(); });
+    Timed("film", [] { OnFrameSwallow(), OnFrameFilm(); });
     Timed("coop", [] { OnFrameCoop(); });
     Timed("fontsharp", [] { OnFrameFontSharp(); });
     Timed("weaponicons", [] { OnFrameWeaponIcons(); });

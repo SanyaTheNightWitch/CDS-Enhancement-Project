@@ -45,7 +45,7 @@ constexpr uint32_t kLargeFont = 0x60EDB8, kHudSheet = 0x60EE18, kMainMenuScreen 
 constexpr uint32_t kOptCtor = 0x409B90, kOptVtable = 0x5D8510, kOptSetup = 0x409C90, kOptItemDrawCb = 0x409E90;
 constexpr uint32_t kFrontEndState = 0x617C18, kCampaign = 0x60EDC0, kNextLevel = 0x5E7028, kDifficulty = 0x63C9E0;
 constexpr uint32_t kState = 0x47, kStateMainMenu = 1;
-constexpr int kVtableEntries = 21, kRows = 7, kPort = 41700;
+constexpr int kVtableEntries = 21, kRows = 8, kPort = 41700;
 constexpr uint16_t kItemRow0 = 0x870;
 constexpr char kKey[] = "SOFTWARE\\Pivotal Games\\Conflict Desert Storm\\Enhancements";
 enum : uint32_t { kTextItem = 0xC0120001, kTextTitle, kTextRow0 = 0xC0120010 };
@@ -74,12 +74,12 @@ DWORD g_joinAt = 0;
 bool g_linked = false, g_starting = false;
 // The screen's rows. The host sees the players, and behind two of the rows the settings and who plays which soldier; a guest the
 // players as well, once he is in.
-enum Row { Mission, Difficulty, Team, Later, Soldier0, Soldier1, Soldier2, Soldier3, Distance, Invite, Address, Name, Go, Settings, Player0, Player1, Player2, Player3, Game, Ready, Remove, Back, NoRow };
+enum Row { Mission, Difficulty, Team, Later, Cheats, Soldier0, Soldier1, Soldier2, Soldier3, Distance, Invite, Address, Name, Go, Settings, Player0, Player1, Player2, Player3, Game, Ready, Remove, Back, NoRow };
 enum class Sub { Players, Settings, Soldiers } g_sub = Sub::Players;
 uint64_t g_about = 0;                 // the guest whose row the host opened; 0 = his own
 const Row* Rows() {
     static constexpr Row kNone[] = {NoRow}, kHere[] = {Mission, Difficulty, Team, Distance, Go, NoRow}, kHost[] = {Player0, Player1, Player2, Player3, Settings, Invite, Go, NoRow},
-                         kSettings[] = {Mission, Difficulty, Team, Later, Address, Name, Back, NoRow}, kWho[] = {Soldier0, Soldier1, Soldier2, Soldier3, Back, NoRow},
+                         kSettings[] = {Mission, Difficulty, Team, Later, Cheats, Address, Name, Back, NoRow}, kWho[] = {Soldier0, Soldier1, Soldier2, Soldier3, Back, NoRow},
                          kWhoGuest[] = {Soldier0, Soldier1, Soldier2, Soldier3, Remove, Back, NoRow}, kJoin[] = {Address, Name, Go, NoRow},
                          kGuest[] = {Player0, Player1, Player2, Player3, Game, Ready, NoRow};
     if (g_page == Page::Choose) return kNone;
@@ -106,7 +106,7 @@ void Say(const char* text) {
 
 // ---- the lobby's packets ----
 constexpr uint32_t kMagic = 0x4C344431;   // the four-player test's own: the main mod's packets are not even looked at
-constexpr uint32_t kVersion = 303;  // 0.3.3: 10000 * major + 100 * minor + patch; each one only plays with itself; clean and debug versions of one do
+constexpr uint32_t kVersion = 400;  // 0.4.0: 10000 * major + 100 * minor + patch; each one only plays with itself; clean and debug versions of one do
 enum Kind : uint8_t { Hello = 1, Welcome, Refuse, Start, Started, Bye };
 enum Reason : uint8_t { Full = 1, OtherVersion, OtherMods, Removed, Closed };
 #pragma pack(push, 1)
@@ -119,7 +119,7 @@ struct Lobby {
     uint64_t guest, session;     // random numbers: which joining PC, which game
     uint64_t mods;
     net::Look look, looks[net::kMaxPlayers];   // mouse settings: the sender's; in Start every player's
-    uint16_t tank[8];            // the sender's tank settings
+    uint16_t tank[features::kTankSettings];            // the sender's tank settings
     uint8_t team, owner[4];      // the host's choices; owner: which player each soldier is (Bradley, Foley, Connors, Jones)
     uint8_t players, you;        // the host's: how many there are, which of them the receiver is (from 0)
     uint8_t seats, running;      // how many the level is set up for; the game runs already: 1 a level, 2 between two
@@ -140,7 +140,7 @@ struct Guest {                         // the host's: who has joined, in that or
     DWORD heardAt;
     double roundTrip;
     net::Look look;
-    uint16_t tank[8];
+    uint16_t tank[features::kTankSettings];
     char kits[4][features::kKitText];
     char name[net::kNameText];
     bool ready;
@@ -285,9 +285,9 @@ void SendTo(int guest, Kind kind) {
     p.difficulty = static_cast<uint8_t>(g_difficulty), p.delay = static_cast<uint8_t>(g_delay), p.mission = g_mission;
     p.clock = guest >= 0 ? now : g_clock ? g_clock + (now - g_clockAt) : 0;
     p.guest = guest >= 0 ? g_guests[guest].id : g_guest, p.session = g_session, p.mods = g_mods, p.look = net::OwnLook();
-    int tank[8];
+    int tank[features::kTankSettings];
     features::TankPercents(0, tank);
-    for (int i = 0; i < 8; ++i) p.tank[i] = static_cast<uint16_t>(tank[i]);
+    for (int i = 0; i < features::kTankSettings; ++i) p.tank[i] = static_cast<uint16_t>(tank[i]);
     p.team = static_cast<uint8_t>(g_team), memcpy(p.owner, Owners(PlayersNow()), sizeof p.owner);
     if (guest >= 0) p.players = static_cast<uint8_t>(g_guests.size() + 1), p.you = static_cast<uint8_t>(PlayerOfGuest(guest)), People(p.people);
     OwnName(p.name), p.ready = g_ready;
@@ -345,6 +345,7 @@ uint64_t Checksum() {
         for (std::filesystem::recursive_directory_iterator i(root, e), end; !e && i != end; i.increment(e)) {
             std::error_code e2;
             if (!i->is_regular_file(e2)) continue;
+            if (_wcsicmp(i->path().extension().c_str(), L".hdpack") == 0) continue;   // only pictures (hdpack.cpp): each player as he likes
             const auto u8 = i->path().lexically_relative(root).generic_u8string();
             files.emplace_back(mod + "/" + std::string(u8.begin(), u8.end()), i->path());
         }
@@ -501,6 +502,7 @@ void StartLevel(net::Session& s, const net::Rules& rules, const char* file) {
     if (features::LocalTest()) net::notice = host ? "THIS IS PLAYER 1 - F10: GO TO PLAYER 2" : "THIS IS PLAYER 2 - F10: BACK TO PLAYER 1", net::noticeAt = GetTickCount64() + 20000;   // (the level loads first)
     strcpy_s(Global<char*>(kNextLevel), 256, file);
     Global<int>(0x606424) = 0;   // not a loaded game
+    features::SavedWithRover(true);
     Global<int>(0x60EE14) = 1;   // started from a list, not from the mission before (0x459622)
     reinterpret_cast<void(__thiscall*)(void*, int)>(0x4F0060)(Global<void*>(kDifficulty), g_difficulty);
     // (as the difficulty screen does: uniform, new campaign, start - coop.cpp's DifficultyPicked)
@@ -659,7 +661,7 @@ void JoinPacket(const Lobby& p, const DWORD now) {
         return Say(p.reason == Full ? "THAT GAME IS FULL"
                    : p.reason == Removed ? "THE HOST REMOVED YOU FROM THE GAME"
                    : p.reason == Closed ? "THAT GAME HAS STARTED - NOBODY CAN JOIN ANY MORE"
-                   : p.reason == OtherMods ? "YOU TWO DON'T HAVE THE SAME MODS AND VERSION - INSTALL THE SAME PACKAGE"
+                   : p.reason == OtherMods ? "YOU TWO DON'T HAVE THE SAME MODS AND VERSION - TURN ON THE SAME ONES ON THE MODS PAGE"
                                            : "THE HOST HAS ANOTHER VERSION OF THE MOD - YOU BOTH NEED THE SAME ONE");
     }
     if (p.version != kVersion) return;
@@ -933,7 +935,7 @@ int __fastcall Update(void* screen, void*) {
     bool left = Edge(VK_LEFT), right = Edge(VK_RIGHT);
     static uint32_t was = ~0u;   // every pad's D-pad and left stick
     uint32_t pad = 0;
-    for (int j = 0, n = std::min(*reinterpret_cast<int*>(0x754BE8), 8); features::GameFocused() && j < n; ++j) pad |= features::ReadJoystick(j);
+    for (int j = 0, n = features::PadCount(); features::GameFocused() && j < n; ++j) pad |= features::ReadJoystick(j);
     if (pad & ~was & (1u << 15 | 1u << 19)) left = true;
     if (pad & ~was & (1u << 13 | 1u << 17)) right = true;
     was = pad;
@@ -950,6 +952,7 @@ int __fastcall Update(void* screen, void*) {
         if (uint32_t v = 0; row != 1 && !Test() && keep::Get("OnlineDifficulty", v) && v < 3) g_difficulty = static_cast<int>(v);
         if (uint32_t v = 0; row != 1 && keep::Get("OnlineTeam", v) && v < 2) g_team = static_cast<int>(v);
         if (uint32_t v = 0; row != 1 && keep::Get("OnlineLater", v) && v < 2) g_later = v != 0;
+        if (uint32_t v = 0; row == 0 && keep::Get("OnlineCheats", v) && v < 2) features::SetCheatsForAll(v != 0);
         if (static bool loaded = false; !loaded && !Test()) loaded = true, LoadOwners();
         if (row == 0) Host();
         if (row == 1) g_page = Page::Join, Say("");
@@ -964,6 +967,7 @@ int __fastcall Update(void* screen, void*) {
         for (int r = 0; r < 4; ++r)
             if (const Row it = static_cast<Row>(Soldier0 + r); picked == it || (step && on == it)) GiveTo(r, (Owners(PlayersNow())[r] + (picked == it ? 1 : step) + PlayersNow()) % PlayersNow());
         if (picked == Later || (step && on == Later)) g_later = !g_later, keep::Set("OnlineLater", g_later);
+        if (picked == Cheats || (step && on == Cheats)) features::SetCheatsForAll(!features::CheatsForAll()), keep::Set("OnlineCheats", features::CheatsForAll());
         if (picked == Settings) g_sub = Sub::Settings;
         if (picked == Back) g_sub = Sub::Players, SaveName();
         if (picked == Remove) RemoveGuest(g_about), g_sub = Sub::Players;
@@ -1184,11 +1188,13 @@ void LateDraw() {
     const bool show = net::notice && static_cast<LONGLONG>(GetTickCount64() - net::noticeAt) < 8000;
     if (const char* now = show ? net::notice : nullptr; now != shown) dslog::Write("Message: %s", now ? now : "(gone)"), shown = now;
     if (const char* vote = features::FilmVote()) Panel(vote, 0.89f, true);
+    else features::DrawScopeHint();
     if (show) Panel(net::notice, 0.12f);
     else net::notice = nullptr;
 }
 
 }   // (namespace)
+void net::Hint(const char* text) { Panel(text, 0.89f); }
 void net::Waiting(double ms, bool black) {
     static double last = 0;
     if (ms < (black ? 300 : 1000)) { last = 0; return; }
@@ -1442,6 +1448,7 @@ const char* features::OnlineText(uint32_t hash) {
     if (row == Mission) snprintf(out, sizeof rows[i], "MISSION:  < %s >", g_levels.empty() ? "NONE" : g_levels[g_mission].title.c_str());
     if (row == Difficulty) snprintf(out, sizeof rows[i], "DIFFICULTY:  < %s >", kDifficulties[g_difficulty]);
     if (row == Later) return g_later ? "OTHERS CAN JOIN LATER:  < YES >" : "OTHERS CAN JOIN LATER:  < NO >";
+    if (row == Cheats) return features::CheatsForAll() ? "CHEATS:  < EVERYONE >" : "CHEATS:  < HOST ONLY >";
     if (row == Team) snprintf(out, sizeof rows[i], "TEAM:  < %s >", g_team ? "US DELTA FORCE" : "SAS");
     if (row >= Soldier0 && row <= Soldier3) {
         const int player = Owners(PlayersNow())[row - Soldier0];

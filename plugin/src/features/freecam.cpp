@@ -27,6 +27,7 @@
 
 #include "../core/log.h"
 #include "../core/patch.h"
+#include "netlink.h"
 #include "overlay.h"
 #include "padio.h"
 
@@ -253,10 +254,15 @@ bool MoveVehicle(uint8_t* vehicle, const Vec& aim, const Vec& back, const float*
         for (int i = 0; i < At<int>(physics, 0x64) && i < 16; ++i)
             if (void* wheel = At<void*>(physics, 0x84 + i * 0xC0)) Stop(wheel, awake);
     }
-    // places it remembers itself (+0x240, +0x384, +0x390: its sound, what decides when its parts are drawn)
-    for (uint32_t o = 0; o + 12 <= 0x2CD8; o += 4) {
+    // places it remembers itself (+0x240, +0x384, +0x390: its sound, what decides when its parts are drawn). Not its head (+0x2C is its hull), and
+    // no address or count: read as a number those are next to nothing, which near the middle of a map (mission 2's start) passed for a place
+    // too - the hull's address became 10.0 and the game crashed (found 2026-12-29, there since the vehicle menu).
+    const auto number = [](float f) { return f == 0.0f || std::fabs(f) > 1e-3f; };
+    for (uint32_t o = 0x100; o + 12 <= 0x2CD8; o += 4) {
         Vec& v = At<Vec>(vehicle, o);
-        if (std::fabs(v.x - old.x) < 1500 && std::fabs(v.y - old.y) < 1500 && std::fabs(v.z - old.z) < 1500) {
+        if ((v.x != 0.0f || v.z != 0.0f) && number(v.x) && number(v.y) && number(v.z) &&
+            std::fabs(v.x - old.x) < 300 && std::fabs(v.y - old.y) < 300 && std::fabs(v.z - old.z) < 300) {
+            dslog::Write("[dev]  place at +%X: %.0f %.0f %.0f", o, v.x, v.y, v.z);
             v = {v.x + to.x - old.x, v.y + to.y - old.y, v.z + to.z - old.z};
             o += 8;
         }
@@ -535,6 +541,7 @@ int LuaUnseat(lua_State* L) {
     return 1;
 }
 
+bool g_placeDown = false;
 void DrawAim() {
     const auto* renderer = Global<uint8_t*>(0x63C924);
     const bool online = Linked();
@@ -549,8 +556,7 @@ void DrawAim() {
     void* font = Global<void*>(0x60EDB8);
     if (!font) return;
     char text[64] = "CAN'T TELEPORT THERE";
-    if (!failed) snprintf(text, sizeof text, features::NetPlayers() >= 2 && !features::KeyboardInUse() ? "%s  TELEPORT HERE" : "%s: TELEPORT HERE",
-                          features::NetPlayers() >= 2 ? features::KeyText("teleport") : "SPACE");   // (alone the pad has no button for it)
+    if (!failed) snprintf(text, sizeof text, features::KeyboardInUse() ? "%s: TELEPORT HERE" : "%s  TELEPORT HERE", features::KeyText("teleport"));
     overlay::DrawLabel(font, text, (w - overlay::TextWidth(font, text)) / 2, static_cast<int>(h * 0.95f), 0xFFFFFFFF);
 }
 
@@ -670,7 +676,7 @@ void FlyOnline(int player) {
     auto* game = reinterpret_cast<uint8_t*(__cdecl*)(int)>(kPlayer)(player);
     const auto* world = Global<uint8_t*>(kWorld);
     const bool can = soldier && At<float>(soldier, 0x54) > 0.0f && game && At<int>(game, 8) == 1 && InMission() && Global<int>(kFrontEndState) == kInGame &&
-                     world && !(world[0x1B8C] & 1) && !features::LoadoutOf(player);
+                     world && !(world[0x1B8C] & 1) && !features::LoadoutOf(player) && features::MayCheat(player);
     const bool fresh = (keys & features::kCamToggle) && !c.down;
     c.down = keys & features::kCamToggle;
     if (c.flying ? !can || fresh : false) {
@@ -679,6 +685,7 @@ void FlyOnline(int player) {
         return;
     }
     if (!c.flying) {
+        if (fresh && player == features::NetPlayer() && !features::MayCheat(player)) net::notice = "ONLY THE HOST CAN USE CHEATS", net::noticeAt = GetTickCount64();
         if (!can || !fresh) return;
         auto* cameras = Global<uint8_t*>(0x63C9D8);
         if (!cameras) return;
@@ -729,6 +736,7 @@ void features::OnFrameFreeCam() {
     }
     const int mode = Mode();
     padio::JoyState pad{};
+    if (g_flying && ProbeTest()) TestPad(0);   // (test runs: the game asks for no buttons now)
     const int joystick = g_flying ? g_savedJoystick : Global<int>(kBlock0Joystick);
     const bool havePad = joystick >= 0 && padio::Fill(joystick, pad);
     const uint32_t buttons = joystick >= 0 ? ReadJoystick(joystick) : 0;
@@ -738,6 +746,7 @@ void features::OnFrameFreeCam() {
     if (down && !g_wasDown && (mode == 1 || mode == 3)) {
         dslog::Write("Free camera: toggle (F6 %d, joystick %d buttons 0x%X)", Key(VK_F6), joystick, buttons);
         Toggle();
+        g_placeDown = true;   // held since before: not yet
     }
     g_wasDown = down;
     if (Mode() != 3) {
@@ -746,14 +755,14 @@ void features::OnFrameFreeCam() {
     }
     Detach(true);
 
-    // Space: there. The view goes back when the key is up again, or the soldier would act on it.
-    static bool space = false, arrived = false;
-    const bool pressed = Key(VK_SPACE);
-    if (pressed && !space) {
+    // Space, or Cross / A: there. The view goes back when it is up again, or the soldier would act on it.
+    static bool arrived = false;
+    const bool pressed = Key(VK_SPACE) || ((buttons & (1u << 2)) && !PadMenuOpen());
+    if (pressed && !g_placeDown) {
         arrived = Teleport(0, g_eye, g_angles);
         g_failed = arrived ? 0 : GetTickCount();
     }
-    space = pressed;
+    g_placeDown = pressed;
     if (arrived && !pressed) {
         arrived = false;
         Toggle();

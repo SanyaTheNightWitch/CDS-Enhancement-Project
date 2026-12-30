@@ -85,6 +85,7 @@ void Test() {
     static int frame = 0, up = 0, key = 0;
     const HWND wnd = *reinterpret_cast<HWND*>(0x606A60);
     ++frame;
+    features::TestPick();
     static const bool test = at != nullptr;
     if (test) *reinterpret_cast<int*>(kMouseX) = g_testX + frame / 4 % 2,   // (rows follow a pointer that moves)
          *reinterpret_cast<int*>(kMouseY) = g_testY;   // (the real mouse is only read in front)

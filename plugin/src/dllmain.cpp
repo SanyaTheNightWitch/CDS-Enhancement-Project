@@ -41,7 +41,7 @@ uint32_t g_entry = 0;
 void Init() {
     features::ApplyLocalTestSide();   // player 2 on the same PC has its own log
     dslog::Open();
-    dslog::Write("CDS Online Co-op " DS_MOD_VERSION "%s, on DesertStormFix " DS_VERSION, kClean ? "" : " (debug version)");
+    dslog::Write("CDS Enhancement Project " DS_MOD_VERSION "%s, on DesertStormFix " DS_VERSION, kClean ? "" : " (debug version)");
     if (auto wine = reinterpret_cast<const char*(__cdecl*)()>(GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version"))) {   // SteamOS, Linux
         auto env = [](const char* name) { const char* v = getenv(name); return v ? v : "-"; };
         dslog::Write("Runs under Wine %s, SteamDeck %s, SteamAppId %s, %s", wine(), env("SteamDeck"), env("SteamAppId"), GetModuleHandleA("dsg8.dll") ? "dgVoodoo loaded" : GetModuleHandleA("d3d8.dll") ? "Proton's d3d8" : "no d3d8");
@@ -78,12 +78,16 @@ void Init() {
     features::ApplyControls();
     features::ApplyMouse();
     features::ApplyMenus();
+    features::ApplyMenuBack();
+    features::ApplyPaint();
     features::ApplyFollowers();
+    features::ApplyEnemyPace();
     stats::Apply();
     features::ApplyMarksman();
     features::ApplyMiniMap();
     features::ApplyTooltips();
     features::ApplyRumble();
+    features::InstallGrenadeArcs();
     features::ApplyMods();
     features::ApplyWeaponIcons();  // after ApplyMods: the .weapon files name the icons
     features::ApplyBodies();       // .skin "body": soldier meshes from mods

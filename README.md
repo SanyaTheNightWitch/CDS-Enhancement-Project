@@ -1,25 +1,32 @@
-# CDS Online Co-op
+# CDS Enhancement Project
 
 [![Discord: join our server](https://img.shields.io/badge/Discord-join%20our%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/nyTPv7aUPQ) for questions and bug reports, if you'd rather not post on GitHub.
 
 **Read this in:** English · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Polski](README.pl.md)
 
-**Play the campaign of *Conflict: Desert Storm* (2002) online with up to three friends. Friends can also join while you are already playing.**
+**A mod for *Conflict: Desert Storm* (2002). Play the campaign in online co-op with up to three friends.** It also adds drivable tanks and vehicles, a sandbox, HD textures and new vehicle models, and works in single player.
+
+*Formerly CDS Online Co-op.*
 
 ![The host's lobby with four players. Each row shows a name, a soldier, Steam or IP, the ping, and who is ready](docs/lobby.jpg)
 *The host's screen with four players. The names are made up.*
 
-**Current version: 0.3.3 beta.** An unfinished, unofficial fan mod, so expect bugs. Nobody has played with three or four real people yet.
+**Current version: 0.4.0 beta.** An unfinished, unofficial fan mod, so expect bugs. Nobody has played with three or four real people yet.
 
 ### 📋 [Roadmap and testing](ROADMAP.md)
 Which missions are finished, what was tested and what wasn't, and what you can try for us.
 
 ## What you get
-- **Up to four players**, each on their own PC or Steam Deck
-- **Friends can join while you are already playing**, by Steam invite or IP address
-- **The host chooses who plays which soldier.** If somebody leaves, the others play on
-- **C4 or mines in any mission**, and you choose how much ammo you carry (new in 0.3.3)
-- **Vehicles, mouse-aimed tanks, sandbox, free camera, weapon choice and mini map**, also when you play alone
+**Online co-op**
+- **Up to four players**, each on their own PC or Steam Deck, by Steam invite or IP address
+- **Friends can join while you are already playing.** If somebody leaves, the others play on
+- **The host chooses who plays which soldier**, and who may use cheats and vehicles
+
+**Enhancements**, in single player and co-op
+- **Call vehicles into any mission** and choose their paint. Tanks are aimed with the mouse
+- **Sandbox, free camera, weapon choice, mini map**, and C4 or mines in any mission
+- **Field of view, widescreen, controller support and a new launcher** (field of view and launcher are new in 0.4.0)
+- **Optional [HD Pack](#hd-pack-optional)**: sharper pictures and new vehicle models (new in 0.4.0)
 - **Six languages**
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
@@ -28,7 +35,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 You need your own copy of the game, the **Steam or GOG version**. No game files are included here.
 
 **Windows**
-1. Download `CDS-Online-Co-op-0.3.3-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
+1. Download `CDS-Enhancement-Project-0.4.0-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
 2. Close the game, run `DesertStormModSetup.exe` and press **Install** (or **Update / repair** if you already have the mod).
    It finds the Steam version by itself; for GOG, choose the game's folder with **Browse**.
 3. Start the game as usual.
@@ -43,14 +50,34 @@ Windows may warn that the program isn't signed: **More info > Run anyway**. Only
 <details>
 <summary><b>Good to know before you install: versions, removing the mod, other copies of the game</b></summary>
 
-- **Everybody who plays together needs this same version.** It doesn't connect to 0.26 or any other version. The download that was called "0.3.3 test" is the
-  same version under its old name: the two can play together.
+- **Everybody who plays together needs this same version.** It doesn't connect to 0.3.3 or any other version.
+- **Trouble with 0.4.0?** 0.3.3 beta stays on the [Releases](../../releases) page. To go back: press **Remove the mod** in the 0.4.0 setup, delete `HD Textures`
+  and `HD Models + Enhancements` from the game's `Mods` folder if you added them, then install 0.3.3. Everybody you play with has to go back too, and games saved with
+  0.4.0 may not load.
 - It takes the place of the version you have now. Your saved games and settings stay.
 - **Remove the mod completely:** run the setup again and press **Remove the mod**, or use **Remove from Steam Deck**. The game goes back to how it was.
 - **Other versions of the game**, such as separate German ones sold on CD, are not tested. If the setup doesn't recognise your copy, it tells you and
   changes nothing. We don't have the GOG version ourselves; Steam invites may not work without the game on Steam, joining by address does.
 
 </details>
+
+## HD Pack (optional)
+An add-on for the mod. It is not part of the main download, and the mod works without it. It has HD Textures and HD Models + Enhancements.
+
+**[Download](https://drive.google.com/file/d/1Pv3amrC6LxfE2DWo_HbTwP_-g4iThkoj/view?usp=sharing)** `CDS-HD-Pack.zip` (620 MB, on Google Drive). Google says it is too big for its virus scan: press **Download anyway**.
+SHA-256: `7ac3baa39d05b3b283439207c21c6a8a88224c35d6283fc522a767f1315db9fe`
+
+You can scan the files yourself if you want, for example on [VirusTotal](https://www.virustotal.com). False positives do happen with mods like this one. More about that: [Antivirus warnings](#antivirus-warnings).
+
+Install the ones you want: unzip it into the game's folder, then switch them on or off in the main
+menu under **MODS**.
+
+| Mod | What it does | In co-op |
+|---|---|---|
+| **HD Textures** | Sharper pictures of the world, soldiers, vehicles, menus and text | Each player chooses |
+| **HD Models + Enhancements** | New vehicle models, and changes to the game that go with them. So far the M1A1 Abrams, with a new loader's seat and an M240B you can fire, and the .50 cal | On for **everybody or nobody**, otherwise the game doesn't connect |
+
+It needs 0.4.0 and about 1 GB of space.
 
 ## Play together
 **Everybody needs this same version of the mod.** One player is the host, the others connect to the host's PC.
@@ -87,7 +114,7 @@ Missions 1 and 2 are for two players only. With three or four, start with missio
   left and right choose, Enter copies. If a VPN program is running, the game may show that program's address first; choose the home one with left
   and right. At home, you can also use the one from Windows: Settings > Network & internet > your Wi-Fi or Ethernet > **IPv4 address**.
 - If Windows asks about the firewall, allow the game.
-- Only give your address to people you trust.
+- Only give your address to people you trust. Only join games of people you trust, too, over Steam as well: the host's PC has a say in what happens in your game.
 
 </details>
 
@@ -163,9 +190,9 @@ take 2 to 4 minutes. We haven't tried one that long yet.
   as you like.
 - **Going away? Pause first.** Without a pause you are out of the game after 10 seconds without a connection, for example when a Steam Deck goes
   to sleep.
-- **Films:** a film is skipped when everybody has pressed Esc, Space or Enter once. The votes are shown at the bottom right.
+- **Films:** a film is skipped when everybody has pressed Enter, Space or A / Cross once. The votes are shown at the bottom right.
 - **Briefing:** each player chooses weapons for their own soldiers. The mission starts when all have pressed **READY**.
-- **Vehicles, sandbox, free camera:** every player can use them. What one player places is there for all.
+- **Cheats, vehicles, missions, free camera, sandbox:** only the host can use them, unless they allow it for everyone: settings of **HOST A GAME**, row **CHEATS**, or in a mission **F5 > CHEATS > Cheats for**. Tank settings, grenade arcs and the loadout are always each player's own.
 
 | Key | What it does |
 |---|---|
@@ -205,7 +232,7 @@ The keys are the same as in co-op, see "Pause, films, briefing and keys" above.
 Everything else, like controller, tanks and sandbox: [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 ## Tell us about problems
-Open an [issue](../../issues) and say it is about **0.3.3**. This helps us most:
+Open an [issue](../../issues) and say it is about **0.4.0**. This helps us most:
 
 - Which mission, how many players, and who was the host
 - What happened, and what you did just before
@@ -230,9 +257,9 @@ feel comfortable running it, that's completely fine.
 <details>
 <summary><b>What was found, why it happens, and how to check it yourself</b></summary>
 
-When the 0.21 installer was scanned on VirusTotal on
-24 December 2026, 9 of 70 engines flagged it, all with generic or machine-learning labels ("Unsafe", "Suspicious", "ML.Attribute",
-"Generic") rather than a named virus. Microsoft Defender, Kaspersky, ESET, BitDefender and Malwarebytes found nothing.
+The 0.4.0 download was scanned on [VirusTotal](https://www.virustotal.com/gui/file/ba0418d500437ae50ed6da6c265851f026038e318a35be0b5a2ab60ae9ab438c) on
+30 December 2026. 4 of 67 engines flagged it (Bkav Pro, Elastic, SentinelOne, Tamiza), all with generic or machine-learning labels
+rather than a known virus. Microsoft, Kaspersky, ESET, BitDefender and Malwarebytes found nothing. The number can change over time.
 
 Why it happens: the installer is new and not signed (a certificate costs money), it carries the mod's files inside itself, it changes a few
 bytes of the game's exe, and the mod works by loading a DLL into the game. Some malware does things like that too, so automatic scanners guess.

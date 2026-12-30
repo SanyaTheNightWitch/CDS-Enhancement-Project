@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(DesertStormFix VERSION 3.0.1 LANGUAGES C CXX RC)
+project(DesertStormFix VERSION 3.0.0 LANGUAGES C CXX RC)
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "DesertStorm.exe is 32-bit: configure with -A Win32 (use the CMake presets).")
@@ -17,7 +17,7 @@ option(DS_DIST "Build the release package (no diagnostics)" OFF)
 option(DS_CLEAN "Clean version: no test hooks, no DEVELOPER page, no TEST ON THIS PC" OFF)
 # With DS_CLEAN, for automatic tests only: the clean version, but steerable by the DS_... variables and able to run hidden. Not for a release.
 option(DS_CLEANTEST "Clean version that tests can steer" OFF)
-set(DS_MOD_VERSION "0.3.3")
+set(DS_MOD_VERSION "0.4.0")
 
 # Lua 5.4.7 (MIT, third_party/lua): mission scripts (src/features/scripthost.cpp). Library sources only.
 file(GLOB LUA_SOURCES CONFIGURE_DEPENDS third_party/lua/*.c)
@@ -49,7 +49,11 @@ add_library(dinput8 SHARED
     src/core/gamepad.cpp
     src/features/widescreen.cpp
     src/features/hud.cpp
+    src/features/hdpack.cpp
     src/features/turret.cpp
+    src/features/grenadearc.cpp
+    src/features/menuback.cpp
+    src/features/paint.cpp
     src/features/saves.cpp
     src/features/netprobe.cpp
     src/features/netdiag.cpp
@@ -67,6 +71,7 @@ add_library(dinput8 SHARED
     src/features/translate.cpp
     src/features/launcher.cpp
     src/features/launcher_pad.cpp
+    src/features/launcher_skin.cpp
     src/features/ingame_input.cpp
     src/features/splitscreen.cpp
     src/features/dev.cpp
@@ -93,7 +98,9 @@ add_library(dinput8 SHARED
     src/features/pausemenu.cpp
     src/features/stats.cpp
     src/features/keep.cpp
+    src/features/fov.cpp
     src/features/followers.cpp
+    src/features/enemypace.cpp
     src/features/marksman.cpp
     src/features/minimap.cpp
     src/features/tooltips.cpp

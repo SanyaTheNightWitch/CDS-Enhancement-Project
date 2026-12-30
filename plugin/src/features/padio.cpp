@@ -673,6 +673,11 @@ void HealthColour(float f, uint8_t& r, uint8_t& g, uint8_t& b) {
 constexpr uint8_t kPlayerLeds[4] = {0x04, 0x0A, 0x15, 0x1B};
 }  // namespace
 
+bool padio::IsXInput(int joystick) {
+    const Pad* p = PadFor(joystick);
+    return p && p->kind == Kind::XInput;
+}
+
 bool padio::Fill(int joystick, JoyState& s) {
     if (!settings::Get().controller) return false;
     Pad* p = PadFor(joystick);

@@ -13,11 +13,11 @@
 //   state 0x3E  FUN_00480930 returns our screen for it: a main-menu-class object with its own vtable (create / set up
 //               / update ours, back prompt + back handling from the MULTIPLAYER screen)
 // Joining: every frame on the screen, the game's own DirectInput joysticks (0x754BC8[], count 0x754BE8 - the devices
-// the players will use in the mission, joystick index = block+0x3c8) are read raw (Poll + GetDeviceState, before our
-// button remap) and typed by vendor id (Sony = PlayStation, Microsoft = Xbox). Cross / A joins, Circle / B leaves,
+// the players will use in the mission, joystick index = block+0x3c8) are read like for every other menu
+// (ReadJoystick). Cross / A joins, Circle / B leaves,
 // left / right changes that player's prompt icons, Options / Start begins (2+ players). Keyboard: Space joins,
 // Backspace leaves, Left / Right, Enter begins; Esc (or Circle / B on a pad that has not joined) goes back to the
-// main menu - the game's own menu Back (Triangle) is not used here. Players are numbered in join order.
+// menu before, the right mouse button too - the game's own menu Back (Triangle) is not used here. Players are numbered in join order.
 // The rows and the prompt line show the real buttons (overlay.cpp icons): each text leaves a gap of spaces where
 // the icons go, measured with the game's own font, and our prompts replace the game's (getters +0x34/+0x44 = 0).
 // Begin: a co-op session starts - the split flag 0x606410 / player count 0x606414 are set (the PC kept the Xbox
@@ -25,13 +25,8 @@
 // the campaign's first level is copied to the next-level slot like DESERT STORM CAMPAIGN does (FUN_0048ce40), and
 // the Difficulty screen (state 5) opens -> Select Uniform (6) -> the level. splitscreen.cpp takes the player count
 // and each player's device from the session. The session ends when the main menu is shown again.
-// No SELECT UNIFORM screen (uniforms are picked per soldier on the Squad Loadout screen): the Difficulty screen's
-// update (FUN_00413670, vtable slot 0x5D85F8) went to state 6 with `push 6; call 0x47EF20` at 0x4136CB - that call
-// now runs the uniform screen's accept instead (0x49BC8D..0x49BD08: the 3-4 player "mission3.dll" rule, the new
-// campaign FUN_004576c0 / FUN_00457750 on [0x60EDC0], FUN_004475b0(1)) with the uniform fixed to SAS through the
-// game's setter FUN_0040a320(0) (global [0x60ED1C], also the English speech language - Training had set American),
-// and the wrapped update returns 3 = start the level. The uniform also chose the starting skill sets and the rank /
-// medal names (UK vs US): those are the SAS ones now.
+// SELECT UNIFORM (state 6) follows the Difficulty screen as in the original; between 2026-10 and 0.3.3 it was left out and the squad
+// always SAS. The missions start with that side's own kits (features::NewCampaignKits); the loadout screen changes them.
 // Mission list: in a session the uniform screen (update, vtable slot 0x5D9610) opens the game's hidden MISSION LIST
 // (state 8, normally behind the CHEATS menu) instead of starting the campaign. Co-op has its own progress (registry
 // value CoopProgress, one bit per mission): only the starting mission is open (Mission 1 with 2 players, Mission 3
@@ -48,6 +43,7 @@
 #include <cstring>
 #include <string>
 
+#include "core/env.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "features/click.h"
@@ -237,47 +233,33 @@ void Describe(int j, PadType& type, std::string& name) {
     } else if (vid == 0x045E) {
         type = PadType::Xbox;
         name = "XBOX CONTROLLER";
+    } else if (features::JoystickType(j) == PadType::Xbox) {   // others that speak XInput: Steam's (Steam Deck), Logitech, 8BitDo ...
+        type = PadType::Xbox;
+        name = vid == 0x28DE ? "STEAM CONTROLLER" : "XBOX CONTROLLER";
     } else if (info.productName[0]) {
         name = info.productName;
         for (char& c : name) c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
     }
 }
 
-// Raw DIJOYSTATE2 (range +-128 set by the game): lX +0, POV +32, buttons +48.
+// The pad as every other menu reads it (controller.cpp): the game's own button numbers, whatever the pad. Until 0.4.0 this screen read the
+// pad itself and knew Sony's and Microsoft's only: with any other, a Steam Deck's too, nothing went back and nobody got out.
+Slot* SlotOf(int device);
 uint32_t JoystickActions(int j, PadType type) {
-    void* dev = Joystick(j);
-    if (!dev) return 0;
-    uint8_t state[0x110] = {};
-    using Method = HRESULT(__stdcall*)(void*);
-    using GetState = HRESULT(__stdcall*)(void*, DWORD, void*);
-    void** vt = *reinterpret_cast<void***>(dev);
-    reinterpret_cast<Method>(vt[25])(dev);  // Poll
-    if (FAILED(reinterpret_cast<GetState>(vt[9])(dev, sizeof state, state))) return 0;
-    const LONG x = *reinterpret_cast<LONG*>(state);
-    const DWORD pov = *reinterpret_cast<DWORD*>(state + 32);
-    auto button = [&](int b) { return (state[48 + b] & 0x80) != 0; };
+    const uint32_t down = features::ReadJoystick(j);
+    const auto on = [down](int b) { return (down >> b & 1) != 0; };
     uint32_t a = 0;
-    switch (type) {
-        case PadType::PlayStation:  // DirectInput: 0 Square 1 Cross 2 Circle 3 Triangle ... 9 Options
-            if (button(1)) a |= kJoin;
-            if (button(2)) a |= kLeave;
-            if (button(9)) a |= kStart;
-            if (button(5) || button(7)) a |= kCycle;  // R1, R2
-            break;
-        case PadType::Xbox:  // 0 A 1 B ... 5 RB, 7 Start; triggers on Z (LT +, RT -)
-            if (button(0)) a |= kJoin;
-            if (button(1)) a |= kLeave;
-            if (button(7)) a |= kStart;
-            if (button(5) || *reinterpret_cast<LONG*>(state + 8) < -64) a |= kCycle;
-            break;
-        default:
-            if (button(0) || button(1)) a |= kJoin;
-            if (button(7) || button(9)) a |= kStart;
-            break;
+    if (on(2)) a |= kJoin;             // Cross / A
+    if (on(1)) a |= kLeave;            // Circle / B: joined: leaves, else back
+    if (on(8) && !SlotOf(j)) a |= kBack;   // Select / View (a Sony touchpad's click, too: so not for one who has joined)
+    if (type == PadType::Generic) {    // neither Sony's, Microsoft's nor XInput: it may number its buttons like an Xbox pad
+        if (on(3)) a |= kJoin;
+        if (on(5) && !g_versus) a |= kStart;
     }
-    const bool povSet = LOWORD(pov) != 0xFFFF;
-    if (x < -64 || (povSet && pov > 22500 && pov < 31500)) a |= kLeft;
-    if (x > 64 || (povSet && pov > 4500 && pov < 13500)) a |= kRight;
+    if (on(11)) a |= kStart;
+    if (on(5) || on(7)) a |= kCycle;   // R2, R1
+    if (on(15) || on(19)) a |= kLeft;
+    if (on(13) || on(17)) a |= kRight;
     return a;
 }
 
@@ -286,7 +268,7 @@ uint32_t KeyboardActions() {
     uint32_t a = 0;
     if (down(VK_SPACE)) a |= kJoin;
     if (down(VK_BACK)) a |= kLeave;
-    if (down(VK_ESCAPE)) a |= kBack;
+    if (down(VK_ESCAPE) || reinterpret_cast<int(__cdecl*)(int)>(0x539840)(1)) a |= kBack;   // the right mouse button, as in every menu
     if (down(VK_RETURN)) a |= kStart;
     if (down(VK_LEFT)) a |= kLeft;
     if (down(VK_RIGHT)) a |= kRight;
@@ -404,7 +386,17 @@ void Handle(int device, uint32_t actions, PadType type, const std::string& name)
 
 void PollDevices() {
     if (!features::GameFocused()) return;
-    const int count = std::min(*reinterpret_cast<int*>(kJoystickCount), kKeyboard);
+    int count = std::min(*reinterpret_cast<int*>(kJoystickCount), kKeyboard);
+#ifndef DS_DIST
+    static const bool pretend = testenv("DS_PAD") || testenv("DS_STEPS");
+    if (pretend) count = std::max(count, 1);
+#endif
+    static DWORD here[kKeyboard];
+    for (Slot& s : g_slots) {          // a joined pad that was unplugged gives its place back
+        if (s.device < 0 || s.device >= kKeyboard) continue;
+        if (s.device < count && (count > *reinterpret_cast<int*>(kJoystickCount) || Joystick(s.device))) { here[s.device] = GetTickCount(); continue; }
+        if (GetTickCount() - here[s.device] > 3000) { Leave(s.device); break; }
+    }
     for (int j = 0; j < count; ++j) {
         PadType type;
         std::string name;
@@ -709,7 +701,7 @@ bool BuildScreen() {
     g_vtable[5] = reinterpret_cast<void*>(&CoopDraw);
     g_vtable[13] = reinterpret_cast<void*>(&NoPrompt);
     g_vtable[17] = reinterpret_cast<void*>(&NoPrompt);
-    g_vtable[9] = mp[9];    // back handling
+    g_vtable[9] = mp[9];    // leaving this screen has a transition (no screen's update runs meanwhile)
     At<void**>(g_screen, 0) = g_vtable;
     return CoopCreate(g_screen, nullptr);
 }
@@ -744,38 +736,46 @@ bool CoopMissionList() {
     return g_session.players && *reinterpret_cast<uint32_t*>(kFrontEndState) == kStateMissionList;
 }
 
-// Difficulty picked: what SELECT UNIFORM's accept did, then the level (or the co-op mission list).
+// Difficulty picked: the game's SELECT UNIFORM (SAS or US Delta Force).
 constexpr uint32_t kDifficultyUpdateSlot = 0x5D85F8, kDifficultyUpdate = 0x413670, kDifficultyNextCall = 0x4136CD;
-constexpr uint32_t kSetUniform = 0x40A320, kNewCampaign1 = 0x4576C0, kNewCampaign2 = 0x457750;
-constexpr uint32_t kCampaignStart = 0x4475B0, kNextLevelSlot = 0x5E7028;
-bool g_difficultyPicked = false;
+constexpr uint32_t kSetUniform = 0x40A320;
+constexpr uint32_t kNextLevelSlot = 0x5E7028;
 
+constexpr uint32_t kStateUniform = 6;
 void __cdecl DifficultyPicked(uint32_t /*state 6*/) {
-    reinterpret_cast<void(__cdecl*)(int)>(kSetUniform)(0);
-    const uint32_t players = *reinterpret_cast<uint32_t*>(0x606414);
-    if (*reinterpret_cast<uint32_t*>(0x606410) && !*reinterpret_cast<uint32_t*>(0x606424) && players >= 3 && players <= 4)
-        strcpy_s(*reinterpret_cast<char**>(kNextLevelSlot), 13, "mission3.dll");   // Connors and Jones join in Mission 3
-    void* campaign = *reinterpret_cast<void**>(kCampaign);
-    reinterpret_cast<void(__thiscall*)(void*)>(kNewCampaign1)(campaign);
-    reinterpret_cast<void(__thiscall*)(void*)>(kNewCampaign2)(campaign);
-    reinterpret_cast<void(__cdecl*)(int)>(kCampaignStart)(1);
-    if (g_session.players) SetState(kStateMissionList);   // co-op: pick the mission first
-    else g_difficultyPicked = true;
+    dslog::Write("Difficulty: %d (0 easy, 1 normal, 2 hard)", *reinterpret_cast<const int*>(*reinterpret_cast<uint8_t* const*>(0x63C9E0) + 4));
+    SetState(kStateUniform);
 }
 
 using UpdateFn = int(__thiscall*)(void*);
 
+#ifndef DS_DIST
+// Test runs: DS_PICK = "<file of the mission>,<0..2>": from the main menu to the game's own difficulty screen, picks that row there, and says
+// during the mission what the game goes by.
+short __fastcall PickRow(void* list, void*) {
+    static const char* pick = testenv("DS_PICK");
+    static int frames = 0;
+    const char* comma = pick ? strrchr(pick, ',') : nullptr;
+    if (comma && ++frames == 60) return static_cast<short>(0x803 + atoi(comma + 1));
+    return reinterpret_cast<short(__thiscall*)(void*)>(kListSelected)(list);
+}
+#endif
 int __fastcall DifficultyUpdate(void* screen, void*) {
-    g_difficultyPicked = false;
-    const int r = reinterpret_cast<UpdateFn>(kDifficultyUpdate)(screen);
-    return g_difficultyPicked ? 3 : r;
+    return reinterpret_cast<UpdateFn>(kDifficultyUpdate)(screen);
 }
 
-// Uniform screen: in a session its "start the level" (3) opens the mission list instead (no longer reached in play).
+// Uniform screen: a campaign starts with its answer 3. In a session that opens the mission list instead.
 UpdateFn g_uniformUpdate = nullptr, g_missionListUpdate = nullptr;
 
 int __fastcall UniformUpdate(void* screen, void*) {
     const int r = g_uniformUpdate(screen);
+    if (r == 3) {
+        const int uniform = *reinterpret_cast<const int*>(0x60ED1C);
+        reinterpret_cast<void(__cdecl*)(int)>(kSetUniform)(uniform);   // the voices with it (language.cpp)
+        features::NewCampaignKits(true);
+        features::SavedWithRover(true);   // (nothing of a save loaded before)
+        dslog::Write("Uniform: %d (0 SAS, 1 US Delta Force)", uniform);
+    }
     if (r == 3 && g_session.players) {
         SetState(kStateMissionList);
         return 0;
@@ -802,7 +802,8 @@ int __fastcall MissionListUpdate(void* screen, void*) {
             }
     }
     const int r = g_missionListUpdate(screen);
-    if (g_session.players && *reinterpret_cast<uint32_t*>(kFrontEndState) == 7) SetState(kStateDifficulty);
+    if (r == 3) features::SavedWithRover(true);
+    if (g_session.players && *reinterpret_cast<uint32_t*>(kFrontEndState) == 7) SetState(kStateDifficulty), features::NewCampaignKits(false);   // back: no new campaign after all
     return r;
 }
 
@@ -962,6 +963,26 @@ bool InstallMissionList() {
            patch::HookCall(kMissionIndexCall, reinterpret_cast<const void*>(&MissionIndex), kItemIndex);
 }
 }  // namespace
+
+#ifndef DS_DIST
+void features::TestPick() {
+    static const char* pick = testenv("DS_PICK");
+    const char* comma = pick ? strrchr(pick, ',') : nullptr;
+    if (!comma) return;
+    static int menu = 0, played = 0;
+    const uint32_t state = *reinterpret_cast<uint32_t*>(kFrontEndState);
+    if (state == 1 && ++menu == 60) {
+        patch::HookCall(0x413674, reinterpret_cast<const void*>(&PickRow), kListSelected);
+        strncpy_s(*reinterpret_cast<char**>(kNextLevelSlot), 256, pick, comma - pick);
+        SetState(5);
+    }
+    if (state == 0xE && ++played % 300 == 0) {
+        const float* d = *reinterpret_cast<float**>(0x63C9E0);
+        const int row = *reinterpret_cast<const int*>(d + 1);
+        dslog::Write("Pick: difficulty %d, damage x %.2f x %.2f", row, d[2 + row], d[5]);
+    }
+}
+#endif
 
 // Texts of our own string hashes (the game's lookup is hooked in ingame_input.cpp); nullptr = not ours.
 const char* features::CoopText(uint32_t hash) {

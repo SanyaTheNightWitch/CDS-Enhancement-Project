@@ -27,14 +27,16 @@ constexpr uint32_t kPollPads = 0x539340;
 constexpr uint32_t kClockUpdate = 0x4BA5B0;
 constexpr uint32_t kClock = 0x63C958;        // object*, +0x10 = time in ms
 constexpr uint32_t kPads = 0x754BC8;         // IDirectInputDevice8A*[8]
-constexpr uint32_t kPadButtons = 0x7541B8;   // uint32 per button, 0x15 per pad; bit 2 = pressed this poll
+constexpr uint32_t kPadButtons = 0x7541B8;   // uint32 per button, 0x54 per pad; bit 2 = pressed this poll
 
 using PollFn = void(__cdecl*)();
 using ClockFn = void(__thiscall*)(void*);
 
 // The window lost the focus: the game has code to let go of every key (WM_KILLFOCUS in FUN_005393f0), but its window
 // procedure never hands it that message, so Alt stayed down after Alt + Tab, like any key held while leaving.
+uint32_t g_focusLosses = 0;
 void __cdecl FocusLost() {
+    ++g_focusLosses;
     reinterpret_cast<void(__cdecl*)(UINT, WPARAM, LPARAM)>(0x5393F0)(WM_KILLFOCUS, 0, 0);
     reinterpret_cast<void(__cdecl*)()>(0x411300)();
 }
@@ -47,7 +49,7 @@ bool PadPressed() {
     for (int p = 0; p < 8; ++p) {
         if (!pads[p]) continue;
         for (int b = 0; b < 16; ++b)
-            if (buttons[p * 0x15 + b] & 2) return true;
+            if (buttons[p * 0x54 + b] & 2) return true;
     }
     return false;
 }
@@ -136,3 +138,8 @@ void ApplyAnyKey() {
     dslog::Write("[ok]   Press any key: briefing wait takes keys under DirectInput, window keeps answering");
 }
 }  // namespace features
+
+uint32_t features::FocusLosses() {
+    if (testenv("DS_LOSE")) return static_cast<uint32_t>(GetTickCount64() / 3300);   // tests: the window loses the focus every 3.3 s
+    return g_focusLosses;
+}

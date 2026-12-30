@@ -6,8 +6,13 @@
 
 #include <cstdio>
 #include <timeapi.h>
+#ifndef DS_DIST
+#include <dbghelp.h>
+#pragma comment(lib, "dbghelp")
+#endif
 
 #include <algorithm>
+#include <utility>
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -60,21 +65,24 @@ uint32_t g_vsyncSeen = 0xFFFFFFFF;  // (VsyncFps, VsyncProbeFps) the target was 
 
 void UpdateTarget() {
     const auto& s = settings::Get();
-    uint32_t fps = features::ProbeFps() ? features::ProbeFps() : s.fpsCap;
-    if (s.fpsCapToRefresh) {
+    // Online every frame is a sixtieth of a second on every PC: neither this player's limit nor the screen changes that (below).
+    const uint32_t online = features::ProbeFps();
+    uint32_t fps = online ? online : s.fpsCap;
+    if (!online && s.fpsCapToRefresh) {
         const uint32_t hz = g_monitorHz;
         if (hz >= 30) fps = fps ? std::min(fps, hz) : hz;
     }
     // While V-Sync is being checked: twice the synced rate - clearly too fast if the driver ignores the interval,
     // but never uncapped.
-    if (const uint32_t probe = features::VsyncProbeFps()) fps = probe;
+    const uint32_t probe = online ? 0 : features::VsyncProbeFps();
+    if (probe) fps = probe;
     // "No limit" still stops at 500 fps: the game clock counts whole milliseconds, so near 1000 fps frames get
     // dt = 0 and the frame timer reuses the previous frame's dt (early return at 0x4BA5C4) - the game speeds up.
     const bool unlimited = fps == 0;
-    fps = unlimited ? kMaxFps : std::min(fps, features::VsyncProbeFps() ? 500u : kMaxFps);
+    fps = unlimited ? kMaxFps : std::min(fps, probe ? 500u : kMaxFps);
     // V-Sync paces frames itself (every n-th refresh, never above 240 or the limit): a software cap would only fight
     // it with uneven waits.
-    const uint32_t synced = features::VsyncFps();
+    const uint32_t synced = online ? 0 : features::VsyncFps();
     const bool byVsync = synced >= 20;
     if (fps != g_targetFps || byVsync != g_byVsync) {
         g_targetFps = fps;
@@ -82,7 +90,7 @@ void UpdateTarget() {
         g_period = byVsync ? 0 : g_freq / fps;
         g_next = 0;
         if (byVsync) dslog::Write("Frame cap: off - V-Sync paces frames at %u fps", synced);
-        else dslog::Write("Frame cap: %u fps%s", fps, features::VsyncProbeFps() ? " (while checking V-Sync)" : "");
+        else dslog::Write("Frame cap: %u fps%s", fps, probe ? " (while checking V-Sync)" : "");
     }
 }
 
@@ -97,6 +105,51 @@ void Start() {
 }
 
 LONGLONG g_frameStart = 0;  // QPC when this frame's update + render began (after the cap wait)
+
+#ifndef DS_DIST
+// Tests: DS_STALL=<ms>: where the game stands still for longer than that: the calls on its stack, a few times.
+void WatchStalls() {
+    static const int least = testenv("DS_STALL") ? atoi(testenv("DS_STALL")) : 0;
+    static HANDLE game = nullptr;
+    if (least <= 0 || game) return;
+    DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &game, 0, FALSE, DUPLICATE_SAME_ACCESS);
+    CloseHandle(CreateThread(nullptr, 0, [](void*) -> DWORD {
+        for (LONGLONG told = 0;; Sleep(15)) {
+            const LONGLONG start = g_frameStart, now = Now();
+            static int n = 0;
+            if (!start || (now - start) * 1000 / g_freq < least) continue;
+            if (told != start) told = start, n = 0;
+            if (++n > 6 || SuspendThread(game) == DWORD(-1)) continue;
+            CONTEXT c{};
+            c.ContextFlags = CONTEXT_CONTROL;
+            uint32_t found[14], count = 0, own[10], owns = 0;
+            static const auto us = reinterpret_cast<uint32_t>(&WatchStalls) & ~0xFFFFFu;   // (near enough: this file's part of the plugin)
+            if (GetThreadContext(game, &c)) {
+                const auto* s = reinterpret_cast<const uint32_t*>(c.Esp);
+                for (int i = 0; i < 900; ++i) {
+                    MEMORY_BASIC_INFORMATION m;
+                    if (i % 256 == 0 && (!VirtualQuery(s + i + 256, &m, sizeof m) || m.State != MEM_COMMIT)) break;
+                    if (owns < 10 && s[i] > us - 0x300000 && s[i] < us + 0x300000 && VirtualQuery(reinterpret_cast<void*>(s[i]), &m, sizeof m) && m.Protect == PAGE_EXECUTE_READ &&
+                        *reinterpret_cast<const uint8_t*>(s[i] - 5) == 0xE8) own[owns++] = s[i];
+                    if (count < 14 && s[i] > 0x401005 && s[i] < 0x5D8000 && *reinterpret_cast<const uint8_t*>(s[i] - 5) == 0xE8) found[count++] = s[i];
+                }
+            }
+            ResumeThread(game);
+            char line[256];
+            int at = snprintf(line, sizeof line, "Stall: %lld ms, at %08lX, calls", (now - start) * 1000 / g_freq, c.Eip);
+            for (uint32_t i = 0; i < count; ++i) at += snprintf(line + at, sizeof line - at, " %X", found[i]);
+            dslog::Write("%s", line);
+            static const bool names = SymInitialize(GetCurrentProcess(), nullptr, TRUE);
+            for (uint32_t i = 0; names && i < owns; ++i) {
+                char room[sizeof(SYMBOL_INFO) + 200];
+                auto* info = reinterpret_cast<SYMBOL_INFO*>(room);
+                info->SizeOfStruct = sizeof *info, info->MaxNameLen = 200;
+                if (DWORD64 by = 0; SymFromAddr(GetCurrentProcess(), own[i], &by, info)) dslog::Write("Stall:    in %s +%llX", info->Name, by);
+            }
+        }
+    }, nullptr, 0, nullptr));
+}
+#endif
 
 // Sleeps for most of the remaining time, then spins for the last ~1 ms for accuracy.
 void WaitUntil(LONGLONG deadline) {
@@ -130,6 +183,76 @@ void WaitUntil(LONGLONG deadline) {
 // old as the wait was long. Online, where every bit of delay counts, the wait comes first.
 constexpr uint32_t kPollSite = 0x4116F6, kPoll = 0x538520;
 bool g_waited = false;
+// Online everybody waits for the slowest PC, and a frame is a sixtieth of a second however long it took: one PC that needs longer slowed the game
+// down for all. Most of that time goes into the picture (a weak graphics chip, a screen or somebody's limiter below 60). So a PC that falls
+// behind leaves out a picture now and then, every second one if need be: the game goes on at its speed for everybody, only this screen shows
+// fewer. More in a row only when that isn't enough, and none where the picture isn't what takes so long.
+LONGLONG g_behind = 0;                                      // how late this frame begins, by this PC's own doing
+LONGLONG g_begun = 0;
+LONGLONG g_costShown = 0, g_costLeftOut = 0;                // what a frame takes with and without its picture, on average
+bool g_leftOut = false;
+int g_leftOutInRow = 0, g_sinceTried = 0;
+uint32_t g_leftOutCount = 0;
+// V-Sync at about 60: a picture goes out with a turn of the screen, so the next one has to begin right after a turn, or it misses its own and one
+// late picture makes every second one late. So whole turns are made up, not parts, and when a picture is left out the rest of that turn goes
+// without one too: then the next begins with the screen again. Where a picture takes longer than a turn anyway, that doesn't help: one is enough.
+int g_notTwice = 0;
+bool g_afterTwo = false;
+bool Synced60() {
+#ifndef DS_DIST
+    static const bool old = testenv("DS_VSYNCOLD") != nullptr;
+    if (old) return false;
+#endif
+    const uint32_t fps = features::VsyncFps();
+    return fps >= 59 && fps <= 61;
+}
+bool LeaveOutSynced() {
+    if (g_notTwice > 0) --g_notTwice;
+    const bool after = g_afterTwo;                          // the picture before this frame began with the screen
+    g_afterTwo = g_leftOutInRow == 2;
+    if (after && g_behind > g_period / 2) g_notTwice = 600;
+    if (!features::NetInStep()) return false;
+    if (g_leftOutInRow == 1 && !g_notTwice) return g_behind > g_period / 20;
+    if (g_leftOutInRow >= (g_behind > g_period * 5 / 2 ? 3 : g_behind > g_period * 3 / 2 ? 2 : 1) || g_behind < g_period * 9 / 10) return false;
+    return g_costShown - g_costLeftOut > g_freq * 3 / 1000 || (++g_sinceTried > 300 && !(g_sinceTried = 0));
+}
+bool LeaveOut() {
+    if (Synced60()) return LeaveOutSynced();
+    if (!features::NetInStep() || g_behind <= g_period * 3 / 10) return false;
+    if (g_leftOutInRow >= (g_behind > g_period * 5 / 2 ? 3 : g_behind > g_period * 3 / 2 ? 2 : 1)) return false;
+    if (g_costShown - g_costLeftOut > g_freq * 3 / 1000) return true;
+    return ++g_sinceTried > 300 ? g_sinceTried = 0, true : false;   // (it may have changed)
+}
+void WaitOnline() {
+    const LONGLONG others = static_cast<LONGLONG>(features::NetWaitedMs() * g_freq / 1000.0), before = g_behind, now = Now();
+    if (const LONGLONG took = now - g_begun - others; g_begun && took > 0 && took < g_freq / 10) {
+        LONGLONG& cost = g_leftOut ? g_costLeftOut : g_costShown;
+        cost += (took - cost) / 8;
+    }
+    g_behind = 0, g_leftOut = false;
+    if (!g_period || features::NetFast()) return void(g_next = g_begun = 0);
+    if (g_next) g_next += static_cast<LONGLONG>(features::NetPaceMs() * g_freq / 1000.0);
+    if (!g_next) {
+        g_next = now + g_period;
+    } else if (now < g_next) {
+        WaitUntil(g_next);
+        g_next += g_period;
+    } else {
+        // Time spent waiting for the others is nothing to make up for: this PC was the faster one then. Nor is a standstill (something loading).
+        const LONGLONG late = now - g_next;
+        if (late < g_freq / 4) g_behind = std::clamp<LONGLONG>(late - others - (others > g_freq / 2000 ? before : 0), 0, g_period * 3);
+        if (Synced60()) g_behind = std::max<LONGLONG>(0, g_behind - g_freq / 10000);   // 59.94 is a little late every time
+        g_next = now - g_behind + g_period;
+    }
+#ifndef DS_DIST
+    static const bool never = testenv("DS_ALLPICTURES") != nullptr;   // tests: as it was
+    if (never) g_next += g_behind, g_behind = 0;
+#endif
+    g_leftOut = LeaveOut();
+    g_begun = Now();
+    g_leftOutInRow = g_leftOut ? g_leftOutInRow + 1 : 0;
+    g_leftOutCount += g_leftOut;
+}
 void WaitForNext(LONGLONG now) {
     if (!g_period || features::NetFast()) return;
     if (g_next == 0 || now >= g_next) {
@@ -141,8 +264,7 @@ void WaitForNext(LONGLONG now) {
 }
 void __cdecl Poll() {
     if (features::NetPlayers() && g_started) {
-        if (g_next) g_next += static_cast<LONGLONG>(features::NetPaceMs() * g_freq / 1000.0);
-        WaitForNext(Now());
+        WaitOnline();
         g_waited = true;
     }
     reinterpret_cast<void(__cdecl*)()>(kPoll)();
@@ -150,6 +272,9 @@ void __cdecl Poll() {
 
 void __cdecl Frame() {
     if (!g_started) Start();
+#ifndef DS_DIST
+    WatchStalls();
+#endif
     LONGLONG now = Now();
     const uint32_t vsyncState = features::VsyncFps() << 16 | features::VsyncProbeFps();
     if (g_lastRefreshCheck == 0 || now - g_lastRefreshCheck > g_freq * 2) {  // monitor / mode can change (alt-tab, window moved)
@@ -166,7 +291,7 @@ void __cdecl Frame() {
         UpdateTarget();
     }
     g_vsyncSeen = vsyncState;
-    if (!g_waited) WaitForNext(now);
+    if (!g_waited) g_leftOut = false, WaitForNext(now);
     g_waited = false;
     g_frameStart = Now();
     framerec::BeginFrame(double(g_frameStart - now) * 1000.0 / double(g_freq));
@@ -174,8 +299,9 @@ void __cdecl Frame() {
     features::ProbeFrame();
     g_dispatch();
 #ifndef DS_DIST
-    if (static const bool tell = testenv("DS_BLIND") != nullptr; tell) {   // tests: the processor's time for a frame
+    if (static const bool tell = testenv("DS_BLIND") || testenv("DS_SPEED"); tell) {   // tests: the processor's time for a frame; DS_SPEED=<n>: frame recording from frame n on
         static int n = 0;
+        if (static const int from = testenv("DS_SPEED") ? atoi(testenv("DS_SPEED")) : 0; from && n + 1 == from) framerec::Toggle();
         static uint64_t last = 0;
         if (++n % 600 == 0) {
             FILETIME a, b, k, u;
@@ -200,3 +326,5 @@ void features::ApplyFrameCap() {
 }
 
 long long features::FrameStartQpc() { return g_frameStart; }
+bool features::PictureLeftOut() { return g_leftOut; }
+uint32_t features::PicturesLeftOut() { return std::exchange(g_leftOutCount, 0u); }

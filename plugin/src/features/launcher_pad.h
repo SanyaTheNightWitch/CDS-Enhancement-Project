@@ -18,5 +18,9 @@ enum class Kind { Launcher, DetailSettings };
 // units; the dialog grows to fit them the first time a pad is seen.
 void Attach(HWND dlg, Kind kind, int hintX, int hintY, int hintW, int hintH);
 // Call first in the dialog proc; returns true when the message was fully handled (result in *result).
+// For the skin (launcher_skin.cpp): a tick box or button pressed, a list moved on, as a user would; what he holds (0 keyboard, 1 PlayStation, 2 Xbox).
+void Press(HWND dlg, HWND button);
+void ChangeCombo(HWND dlg, HWND combo, int delta, bool wrap);
+int InputOf(HWND dlg);
 bool OnMessage(HWND dlg, UINT msg, WPARAM wp, LPARAM lp, INT_PTR* result);
 }  // namespace launcherpad

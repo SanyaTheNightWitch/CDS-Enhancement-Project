@@ -120,7 +120,8 @@ SOLDIERS = {
 -- Vehicle Spawner for Conflict: Desert Storm (needs DesertStormFix 3.0+)
 --
 -- The mission's scene holds a hidden, empty pool of vehicles (POOL, written above by build_spawner.py).
--- F5 opens the trainer menu: Left / Right change page (vehicles, cheats, tank, missions), Up / Down choose, Enter does it, F5 or
+-- F5 opens the trainer menu: Left / Right on the top line change page (vehicles, cheats, tank, missions), Up / Down choose, on a vehicle
+-- Left / Right change its paint, Enter does it, F5 or
 -- Backspace closes it. You can keep walking with the menu open.
 -- Online both players have this menu, each his own (who): it shows only on the screen of the one who opened it.
 -- Both PCs run all of it alike; only drawing and pop-ups may ask whose PC this is (game.local_player).
@@ -143,6 +144,41 @@ end
 local SOLDIERS = SOLDIERS or {}
 local in_pool = {}
 for i, v in ipairs(ALL) do in_pool[v.id] = i end
+
+-- The paints of a vehicle: name, colours of the patch in the menu, the plugin's set (game.paint, paint.cpp; none = as the game has it).
+-- The Abrams, Bradley, T-62 and Ural have a second one in the game's own files; the Humvee's green is worked out by the plugin.
+local SAND, TAN = {"Sand", 0xFFC3AF80}, {"Tan", 0xFF8C8166}
+local PAINTS = {["M1 Abrams"] = {SAND, {"Woodland", 0xFF464C36, 0xFF6E6A4C, set = 1}}, ["M2 Bradley"] = {SAND, {"Green", 0xFF5A6840, set = 2}},
+                ["T-62"] = {SAND, {"Training green", 0xFF78903F, 0xFFC8B430, set = 3}}, ["Ural Truck"] = {SAND, {"Civilian blue", 0xFF4A7274, set = 4}},
+                ["Humvee"] = {TAN, {"Green", 0xFF5A6840, set = 5}}, ["Humvee TOW"] = {TAN, {"Green", 0xFF5A6840, set = 5}},
+                ["US Truck"] = {{"Green", 0xFF3E4428}}}
+if not game.paint then PAINTS = {["US Truck"] = PAINTS["US Truck"]} end   -- (older plugin)
+local function paints_of(name) return PAINTS[name] or {SAND} end
+-- Which one each vehicle has: game.state is kept in saved games, and every PC online holds the same. painted: what the plugin was told.
+local painted = {}
+local function paint_of(v)
+    local all = game.state and game.state.paint
+    return all and all[v.id] or 1
+end
+local function set_paint(v, i)
+    if not game.paint or not game.state then return end
+    game.state.paint = game.state.paint or {}
+    game.state.paint[v.id] = i > 1 and i or nil
+end
+local function keep_painted()                           -- every frame: also after a saved game was loaded
+    if not game.paint then return end
+    for _, v in ipairs(ALL) do
+        local i = paint_of(v)
+        if (painted[v.id] or 1) ~= i and game.paint(v.id, (paints_of(v.name)[i] or {}).set or 0) then painted[v.id] = i end
+    end
+end
+local function next_paint(name, i, side) return (i - 1 + side) % #paints_of(name) + 1 end
+local function patch(paint, x, y, size)                 -- its colours, a small square
+    game.box(x - size * 0.08, y - size * 0.08, x + size * 1.08, y + size * 1.08, 0xFF000000)
+    game.box(x, y, x + size, y + size, paint[2])
+    if paint[3] then game.box(x + size * 0.45, y, x + size, y + size * 0.55, paint[3]) end
+end
+
 local function flying() return #SOLDIERS > 0 and game.place_at and game.free_camera(who) end   -- (the player whose turn it is)
 
 local function say(key, text, seconds)
@@ -658,6 +694,8 @@ local CHEATS = {{"invulnerable", "Invulnerable"}, {"infinite_health", "Infinite 
 local TANK = {{"turret_speed", "Turret speed"}, {"turret_weight", "Turret weight"}, {"aim_speed", "Mouse speed"}, {"stick_speed", "Controller speed"},
               {"camera_follow", "Camera follow speed"}, {"camera_distance", "Camera distance"}, {"scope_zoom", "Scope zoom"},
               {"mouse_aim", "Mouse aim", switch = true}}    -- off: the game's own tank controls
+-- each player's own switch, on the CHEATS page: hold fire to aim a grenade, let go to throw (an older plugin doesn't know it)
+local ARCS = game.tank_setting and pcall(game.tank_setting, "grenade_arcs") and "grenade_arcs"
 local PAGES = {"VEHICLES", "CHEATS", "TANK", "MISSIONS"}
 local SHOWN = 12                                        -- missions on the screen at once
 local function new_menu()
@@ -665,7 +703,11 @@ local function new_menu()
 end
 local menus = {[0] = new_menu(), new_menu(), new_menu(), new_menu()}   -- up to four players
 local menu = menus[0]
-local function pages() return game.vehicle_hud and 4 or game.tank_setting and 3 or 2 end   -- older plugin: fewer
+-- Online the cheats, vehicles and missions are the host's, until he lets everyone have them. A player's own settings always are his.
+local function may_cheat(p) return not game.may_cheat or game.may_cheat(p) end
+local GUEST_PAGES = {2, 3}
+local ALL_PAGES = game.vehicle_hud and {1, 2, 3, 4} or game.tank_setting and {1, 2, 3} or {1, 2}   -- older plugin: fewer
+local function pages(p) return may_cheat(p) and ALL_PAGES or GUEST_PAGES end
 
 -- Goes to another mission the way the game does it at the end of one: the next level is named, then the mission is won.
 local function go_to_mission(m)
@@ -704,6 +746,9 @@ local function refresh_states()
 end
 
 local function can_edit() return game.edit_loadout end
+local ARC_ROW, EDIT_ROW = #CHEATS + (ARCS and 1 or 0), #CHEATS + (ARCS and 2 or 1)   -- (without ARCS: the last cheat's, never asked)
+local FOR_ROW = EDIT_ROW + 1                            -- who may use the cheats: only shown online
+local function last_row() return game.cheats_for_all and can_edit() and players() > 1 and FOR_ROW or EDIT_ROW - (can_edit() and 0 or 1) end
 
 local draw_box                                          -- the sandbox's, below
 local function draw_menu()                              -- (changes nothing: each PC draws only its own player's)
@@ -714,9 +759,13 @@ local function draw_menu()                              -- (changes nothing: eac
     local cap = game.label_width("M")                    -- about the height of a capital letter
     if cap <= 0 then return end
     local row, pad = cap * 2.3, cap * 1.2
-    local rows = {}
+    local rows = {}                                      -- {text, right side, chosen, paint =, arrows =, head =}
     if menu.page == 1 then
-        for i, v in ipairs(POOL) do rows[i] = {v.name, menu.state[i] or "", i == selected} end
+        for i, v in ipairs(POOL) do
+            if i == 1 or i == 7 then rows[#rows + 1] = {i == 1 and "COALITION" or "IRAQI", "", false, head = true} end
+            local all = paints_of(v.name)
+            rows[#rows + 1] = {v.name, menu.state[i] or "", i == selected, paint = all[paint_of(v)] or all[1], arrows = #all > 1}
+        end
     elseif menu.page == 3 then
         for i, t in ipairs(TANK) do local now = game.tank_setting(t[1], nil, mine)
             rows[i] = {t[2], t.switch and (now ~= 0 and "ON" or "OFF") or now .. " %", i == menu.tank}
@@ -730,20 +779,35 @@ local function draw_menu()                              -- (changes nothing: eac
                 or i == first + SHOWN - 1 and i < #MISSIONS and "..." or "", sel}
         end
     else
-        for i, c in ipairs(CHEATS) do rows[i] = {c[2], game.cheat(c[1]) and "ON" or "OFF", i == menu.cheat} end
-        if can_edit() then rows[#rows + 1] = {"Change loadout", key("loadout", ""), menu.cheat == #CHEATS + 1} end
+        for i, c in ipairs(CHEATS) do rows[i] = {c[2], game.cheat(c[1]) and "ON" or "OFF", i == menu.cheat, dim = not may_cheat(mine)} end
+        if ARCS then rows[#rows + 1] = {"Grenade arcs", game.tank_setting(ARCS, nil, mine) ~= 0 and "ON" or "OFF", menu.cheat == ARC_ROW} end
+        if can_edit() then rows[#rows + 1] = {"Change loadout", key("loadout", ""), menu.cheat == EDIT_ROW} end
+        if last_row() == FOR_ROW then
+            rows[#rows + 1] = {"Cheats for", game.cheats_for_all() and "EVERYONE" or "HOST ONLY", menu.cheat == FOR_ROW, dim = not game.is_host(mine)}
+        end
     end
     local enter, pages_close = key("enter", "Enter"), "Left / Right page   " .. key("close", "F5") .. " close"
-    local help = menu.page == 1 and {enter .. " call   " .. key("away", "Delete") .. " send away", pages_close}
-        or menu.page == 2 and {enter .. (menu.cheat > #CHEATS and " open the squad screen" or " switch on / off"), pages_close}
+    local help = menu.page == 1 and selected == 0 and {"Down to choose", pages_close}
+        or menu.page == 1 and {enter .. " call   " .. key("away", "Delete") .. " send away",
+            (#paints_of(POOL[selected].name) > 1 and "Left / Right paint   " or "") .. "Up to the top for pages"}
+        or menu.page == 2 and ARCS and menu.cheat == ARC_ROW and {"Hold fire to aim a grenade, let go to throw", pages_close}
+        or menu.page == 2 and rows[menu.cheat] and rows[menu.cheat].dim and {"Only the host can change this", pages_close}
+        or menu.page == 2 and menu.cheat == FOR_ROW and {"Cheats, vehicles, missions, free camera", pages_close}
+        or menu.page == 2 and {enter .. (menu.cheat == EDIT_ROW and " open the squad screen" or " switch on / off"), pages_close}
         or menu.page == 4 and {enter .. (menu.sure and " again to leave this mission" or " go to this mission"), pages_close}
         or menu.tank == 0 and {"Down to choose", pages_close}
         or menu.tank > #TANK and {enter .. " all back to normal", "Up to the top for pages"}
         or TANK[menu.tank].switch and {enter .. " ON / OFF   OFF: the original tank controls", "Up to the top for pages"}
         or {"Left / Right change", "Up to the top for pages"}
     local w = -cap * 2                                    -- wide enough for the page names too
-    for i = 1, pages() do w = w + game.label_width(PAGES[i]) + cap * 2 end
-    for _, e in ipairs(rows) do w = math.max(w, game.label_width(e[1]) + cap * 3 + game.label_width("0000 m")) end
+    for _, i in ipairs(pages(mine)) do w = w + game.label_width(PAGES[i]) + cap * 2 end
+    local names, looks = 0, 0                             -- the vehicles' columns: name, paint, how far away
+    for _, e in ipairs(rows) do
+        if e.paint then names, looks = math.max(names, game.label_width(e[1])), math.max(looks, game.label_width(e.paint[1])) end
+    end
+    local paint_x = names + cap * 2.5
+    if looks > 0 then w = math.max(w, paint_x + cap * 6 + looks + cap * 2 + math.max(game.label_width("0000 m"), game.label_width("destroyed"))) end
+    for _, e in ipairs(rows) do if not e.paint then w = math.max(w, game.label_width(e[1]) + cap * 3 + math.max(game.label_width("0000 m"), game.label_width(e[2]))) end end
     for _, h in ipairs(help) do w = math.max(w, game.label_width(h)) end
     local half = game.screen()
     local x0, y0 = -half + 0.04, 0.12
@@ -753,7 +817,7 @@ local function draw_menu()                              -- (changes nothing: eac
     game.box(x0, y0, x1, y0 + row + pad * 0.5, 0xE0303820)
     local y = y0 + pad * 0.25 + row * 0.5 + cap * 0.5     -- baseline that centres capitals in a row
     local x = x0 + pad
-    for i = 1, pages() do
+    for _, i in ipairs(pages(mine)) do
         local name = PAGES[i]
         game.label(name, x, y, i == menu.page and GOLD or DIM)
         x = x + game.label_width(name) + cap * 2
@@ -761,7 +825,17 @@ local function draw_menu()                              -- (changes nothing: eac
     y = y + row + pad * 0.5
     for _, e in ipairs(rows) do
         if e[3] then game.box(x0, y - row * 0.5 - cap * 0.5, x1, y + row * 0.5 - cap * 0.5, 0x60FFC840) end
-        game.label(e[1], x0 + pad, y, e[3] and GOLD or WHITE)
+        game.label(e[1], x0 + pad, y, (e[3] or e.head) and GOLD or e.dim and DIM or WHITE)
+        if e.head then game.box(x0 + pad, y + cap * 0.45, x1 - pad, y + cap * 0.55, 0x80FFC840) end
+        if e.paint then
+            local px, colour = x0 + pad + paint_x, e[3] and GOLD or DIM
+            if e.arrows then
+                game.label("<", px, y, colour)
+                game.label(">", px + cap * 4.4 + looks, y, colour)
+            end
+            patch(e.paint, px + cap * 1.5, y - cap * 1.05, cap * 1.1)
+            game.label(e.paint[1], px + cap * 3.4, y, colour)
+        end
         if e[2] ~= "" then game.label(e[2], x1 - pad - game.label_width(e[2]), y, e[3] and GOLD or DIM) end
         y = y + row
     end
@@ -778,7 +852,7 @@ local function draw_hint()
     if cap <= 0 then return end
     local lines, w = {}, 0
     for _, e in ipairs({{"open", "Trainer"}, {"camera", "Free camera"}, {"loadout", "Loadout"}}) do
-        local k = game.key_name(e[1])
+        local k = (e[1] ~= "camera" or may_cheat(game.local_player and game.local_player() or 0)) and game.key_name(e[1])
         if k then
             lines[#lines + 1] = k .. "   " .. e[2]
             w = math.max(w, game.label_width(lines[#lines]))
@@ -817,6 +891,7 @@ local function update_menu()
         hit[name] = down and not vk_held[name]
         vk_held[name] = down
     end
+    if not may_cheat(who) and menu.page ~= 2 and menu.page ~= 3 then menu.page = 2 end
     if hit.open then menu_open(not menu.on) return end
     if not menu.on then return end
     if hit.close then menu_open(false) return end
@@ -837,7 +912,17 @@ local function update_menu()
         if menu.tank == #TANK + 1 and hit.enter then game.tank_setting("", nil, who) end
         return
     end
-    if side ~= 0 then menu.page = (menu.page - 1 + side) % pages() + 1 end
+    if menu.page == 1 and selected > 0 then               -- on a vehicle: its paint; the pages are changed on the top line
+        local v = POOL[selected]
+        if side ~= 0 and #paints_of(v.name) > 1 then set_paint(v, next_paint(v.name, paint_of(v), side)) end
+        side = 0
+    end
+    if side ~= 0 then
+        local all, at = pages(who), 1
+        for i, page in ipairs(all) do if page == menu.page then at = i end end
+        menu.page = all[(at - 1 + side) % #all + 1]
+        if menu.page == 1 then selected = 0 end
+    end
     if side ~= 0 or step ~= 0 then menu.sure = false end
     if menu.page == 3 then
         menu.tank = step % (#TANK + 2)
@@ -845,9 +930,9 @@ local function update_menu()
     end
     if menu.page == 1 then
         if #POOL == 0 then return end
-        if hit.away then send_away(POOL[selected]) end
-        selected = (selected - 1 + step) % #POOL + 1
-        if hit.enter then
+        if hit.away and selected > 0 then send_away(POOL[selected]) end
+        selected = (selected + step) % (#POOL + 1)
+        if hit.enter and selected > 0 then
             call_vehicle(POOL[selected])
             menu_open(false)                             -- closed: a second call would land on top of the first
         end
@@ -862,11 +947,15 @@ local function update_menu()
             end
         end
     else
-        menu.cheat = (menu.cheat - 1 + step) % (#CHEATS + (can_edit() and 1 or 0)) + 1
-        if hit.enter and menu.cheat > #CHEATS then
+        menu.cheat = (menu.cheat - 1 + step) % last_row() + 1
+        if hit.enter and ARCS and menu.cheat == ARC_ROW then
+            game.tank_setting(ARCS, 1 - game.tank_setting(ARCS, nil, who), who)
+        elseif hit.enter and menu.cheat == EDIT_ROW then
             menu_open(false)
             game.edit_loadout(who)                          -- the squad screen (F7 opens it too)
-        elseif hit.enter then
+        elseif hit.enter and menu.cheat == FOR_ROW then
+            if game.is_host(who) then game.cheats_for_all(not game.cheats_for_all()) end
+        elseif hit.enter and may_cheat(who) then
             local name = CHEATS[menu.cheat][1]
             game.cheat(name, not game.cheat(name))
         end
@@ -883,7 +972,7 @@ local ENEMY, OURS = 1, 0
 local CREW = {["M1 Abrams"] = {1, 2}, ["M2 Bradley"] = {1, 2}, ["T-72"] = {1, 2}, ["T-62"] = {1, 2}, ["BMP-1"] = {1}, ["BMP-2"] = {1},
               ["ZSU-23-4 (fixed gun)"] = {1}, ["Humvee"] = {1}, ["Humvee TOW"] = {1, 2}, ["Land Rover"] = {1, 2}}
 -- Each player has his own; what is on the map (gone, tick, jobs, moving) is everybody's.
-local function new_box() return {on = false, row = 1, crew = true, note = "", note_left = 0, was_flying = false, held = {}} end
+local function new_box() return {on = false, row = 1, crew = true, note = "", note_left = 0, was_flying = false, held = {}, paint = {}} end
 boxes = {[0] = new_box(), new_box(), new_box(), new_box()}
 local box = boxes[0]
 local gone, tick = {}, 0                                -- since when somebody lies dead
@@ -998,12 +1087,13 @@ local function crew_up(v, yaw, zone)
 end
 
 local moving = nil                                      -- the vehicle being put down (who: by whom)
-local function put_vehicle(name, x, y, z, yaw, zone, crew)
+local function put_vehicle(name, x, y, z, yaw, zone, crew, paint)
     local v = free(ALL, name)
     if not v then return nil end
     if occupied(v, x, z) or game.vehicle_near and game.vehicle_near(v.id, x, z) then return nil, "Another vehicle is in the way there" end   -- (one inside the other can end the game: MathEngine)
     local o = game.object(v.id)
     gone[v.id .. "x"] = nil
+    if paint then set_paint(v, paint) end
     game.call(API_SET_TEAM, v.id, OURS)
     spawn_point(o, x, y + 60.0, z, yaw, zone)
     if game.mend then game.mend(v.id) end
@@ -1093,6 +1183,7 @@ end
 local BOX_ROWS = {}                                     -- {kind, name}
 for _, list in ipairs({SOLDIERS, POOL}) do
     local seen = {}
+    if list == POOL then BOX_ROWS[#BOX_ROWS + 1] = {"crew", "Vehicle crew"} end
     for _, e in ipairs(list) do
         if not seen[e.name] then BOX_ROWS[#BOX_ROWS + 1] = {list == POOL and "vehicle" or "soldier", e.name} end
         seen[e.name] = true
@@ -1103,13 +1194,14 @@ BOX_ROWS[#BOX_ROWS + 1] = {"clear", "Remove everything"}
 local function place_chosen()
     local row = BOX_ROWS[box.row]
     if row[1] == "clear" then clear_all() return end
+    if row[1] == "crew" then box.crew = not box.crew return end
     if moving then return end
     local x, y, z, yaw, zone = game.camera_aim(who)
     if not x then note("Point at the ground") return end
     if row[1] == "soldier" then
         note(put_soldier(row[2], x, y, z, yaw, zone) and row[2] .. " placed" or "All of those are on the map already")
     else
-        local v, why = put_vehicle(row[2], x, y, z, yaw, zone, box.crew and CREW[row[2]] ~= nil)
+        local v, why = put_vehicle(row[2], x, y, z, yaw, zone, box.crew and CREW[row[2]] ~= nil, box.paint[row[2]] or 1)
         note(v and row[2] .. " placed" or why or "All of those are on the map already")
     end
 end
@@ -1129,18 +1221,30 @@ function draw_box()
     local rows = {}
     local first = math.max(1, math.min(box.row - SHOWN // 2, #BOX_ROWS - SHOWN + 1))
     for i = first, math.min(first + SHOWN - 1, #BOX_ROWS) do
-        local e, right = BOX_ROWS[i], ""
-        if e[1] ~= "clear" then
+        local e, right, paint = BOX_ROWS[i], "", nil
+        if e[1] == "crew" then right = box.crew and "ENEMY" or "NONE"
+        elseif e[1] ~= "clear" then
             local _, n = free(e[1] == "soldier" and SOLDIERS or ALL, e[2])
             right = tostring(n)
+            if e[1] == "vehicle" then
+                local all = paints_of(e[2])
+                paint = {all[box.paint[e[2]] or 1] or all[1], #all > 1}
+            end
         end
-        rows[#rows + 1] = {e[2], right, i == box.row}
+        rows[#rows + 1] = {e[2], right, i == box.row, paint}
     end
     local place_help = key("enter", "Enter") .. (key("enter", "Enter") == "Enter" and " or click place   " or " place   ") .. key("remove", "Delete") .. " remove"
-    local help = {"Vehicle crew: " .. (box.crew and "ENEMY" or "NONE") .. "   (Left / Right)", place_help,
+    local chosen = BOX_ROWS[box.row]
+    local help = {(chosen[1] == "crew" and "Left / Right change" or chosen[1] == "vehicle" and #paints_of(chosen[2]) > 1 and "Left / Right paint") or "Up / Down choose", place_help,
                   box.note_left > 0 and box.note or key("close", "F5") .. " close"}
     local w = game.label_width(place_help)
-    for _, e in ipairs(rows) do w = math.max(w, game.label_width(e[1]) + cap * 6) end
+    local names, looks = 0, 0                             -- (of all rows: the box stays as wide while it is scrolled)
+    for _, e in ipairs(BOX_ROWS) do
+        names = math.max(names, game.label_width(e[2]))
+        if e[1] == "vehicle" then for _, p in ipairs(paints_of(e[2])) do looks = math.max(looks, game.label_width(p[1])) end end
+    end
+    local paint_x = names + cap * 2.5
+    w = math.max(w, paint_x + cap * 6 + looks + cap * 2 + game.label_width("00"))
     for _, h in ipairs(help) do w = math.max(w, game.label_width(h)) end
     local x1 = x0 + w + pad * 2
     local y = y0 + pad * 0.25 + row * 0.5 + cap * 0.5
@@ -1151,6 +1255,15 @@ function draw_box()
     for _, e in ipairs(rows) do
         if e[3] then game.box(x0, y - row * 0.5 - cap * 0.5, x1, y + row * 0.5 - cap * 0.5, 0x60FFC840) end
         game.label(e[1], x0 + pad, y, e[3] and GOLD or WHITE)
+        if e[4] then
+            local px, colour = x0 + pad + paint_x, e[3] and GOLD or DIM
+            if e[4][2] then
+                game.label("<", px, y, colour)
+                game.label(">", px + cap * 4.4 + looks, y, colour)
+            end
+            patch(e[4][1], px + cap * 1.5, y - cap * 1.05, cap * 1.1)
+            game.label(e[4][1][1], px + cap * 3.4, y, colour)
+        end
         if e[2] ~= "" then game.label(e[2], x1 - pad - game.label_width(e[2]), y, e[3] and GOLD or DIM) end
         y = y + row
     end
@@ -1217,11 +1330,15 @@ local function update_box()
         return true
     end
     box.row = (box.row - 1 + (hit.down and 1 or 0) - (hit.up and 1 or 0)) % #BOX_ROWS + 1
-    if hit.left or hit.right then box.crew = not box.crew end
+    if hit.left or hit.right then
+        local e = BOX_ROWS[box.row]
+        if e[1] == "crew" then box.crew = not box.crew
+        elseif e[1] == "vehicle" then box.paint[e[2]] = next_paint(e[2], box.paint[e[2]] or 1, hit.right and 1 or -1) end
+    end
     if hit.remove then
         local x, y, z = game.camera_aim(who)
         if x then remove_at(x, y, z) end
-    elseif hit.enter or hit.click and BOX_ROWS[box.row][1] ~= "clear" then
+    elseif hit.enter or hit.click and BOX_ROWS[box.row][1] ~= "clear" and BOX_ROWS[box.row][1] ~= "crew" then
         place_chosen()
     end
     return true
@@ -1229,6 +1346,7 @@ end
 
 function update()
     turn_of(0)
+    keep_painted()
     if hint > 0 and not game.cutscene() then
         hint = hint - 1
         if hint == 0 then show_menus() end

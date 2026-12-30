@@ -407,7 +407,7 @@ bool features::MouseFree() {
     if (old) return false;
 #endif
     const auto* state = *reinterpret_cast<const uint8_t* const*>(0x63C948);
-    return *reinterpret_cast<const uint32_t*>(0x617C18) != 0xE || CustomiseMine() || pausemenu::Shown() || (state && (state[0x1B8C] & 1));   // (a film)
+    return *reinterpret_cast<const uint32_t*>(0x617C18) != 0xE || CustomiseMine() || pausemenu::Shown() || (NetPlayers() && pausemenu::Peeking()) || (state && (state[0x1B8C] & 1));   // (a film)
 }
 void features::KeepPlace() {
     HWND wnd = At<HWND>(Renderer(), 0x14);

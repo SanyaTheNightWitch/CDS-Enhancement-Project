@@ -1,18 +1,76 @@
-CDS ONLINE CO-OP - a mod for Conflict: Desert Storm
-Version 0.3.3 beta. Up to four players. Unfinished. Unofficial fan mod.
+CDS ENHANCEMENT PROJECT - a mod for Conflict: Desert Storm
+Online co-op for up to four, new vehicles, sharper graphics. Formerly
+CDS Online Co-op.
+Version 0.4.0 beta. Unfinished. Unofficial fan mod.
 =====================================================================
 
 THIS IS A BETA
-0.3.3 is the current version and takes the place of 0.26. Versions have three
-numbers now, so 0.3.3 is the newer one. Two people have finished 5 missions with
-older versions, and two players over the internet by Steam work, also on a Steam
-Deck. Three and four players have only been tried by automatic players, not by
-real people yet. Expect problems, and please tell us about them (part 9).
+0.4.0 is the current version and takes the place of 0.3.3. Versions have three
+numbers now, so 0.4.0 is newer than 0.26. Two people have finished 5 missions
+with older versions, and two players over the internet by Steam work, also on a
+Steam Deck. Three and four players have only been tried by automatic players,
+not by real people yet. Expect problems, and please tell us about them (part 9).
 
-- Everybody who plays together needs 0.3.3. It doesn't connect to 0.26 or any
-  other version. "0.3.3 test" was the old name of this same version: the two can
-  play together.
+- Everybody who plays together needs 0.4.0. It doesn't connect to 0.3.3 or any
+  other version.
 - It takes the place of the version you have. Your settings and saved games stay.
+
+NEW IN 0.4.0
+- Field of view: OPTIONS > CONTROLS > FIELD OF VIEW has a slider for your
+  soldiers and one for vehicles, from 50 to 100 (the game's own is 70). In co-op
+  they are in the pause menu's OPTIONS too. They stay as you set them.
+- The view no longer stays narrow after leaving a tank's gun while zoomed in.
+- Online, looking at the objectives doesn't stop the game any more. Only your
+  own soldier stands still meanwhile, and nobody else notices.
+- The music plays on in the co-op pause.
+- A PC that can't keep up, a frame rate limiter or a slow screen no longer slows
+  the game down for everybody online: only that player sees fewer pictures.
+- Loading no longer waits for the screen (Steam Deck, V-Sync, limiters).
+- On a Steam Deck the mod draws through Vulkan, which is easier on the Deck.
+- Enemies are equally dangerous at any frame rate. In the original game they
+  aimed better at 30 frames a second than at 60, and the machine guns of tanks
+  shot faster the higher it was. Now they always think and shoot as at 60, on
+  foot and in vehicles, in every campaign and in co-op. They move as smoothly
+  as your frame rate allows, as before.
+- Enemy hits in co-op do the original game's full damage, as in single player.
+- Grenade arcs, if you like: F5 > CHEATS > Grenade arcs. Hold fire with a grenade
+  in hand to see where it will land, let go to throw it there. Off to begin with.
+- The LOCAL CO-OP screen can be left with every controller (B / Circle). On a Steam
+  Deck there was no way back.
+- The Land Rover you can call with F5 has a .50 cal machine gun at the front and
+  the Milan at the back, each with its own seat. The Milan has 10 missiles. The
+  driver sits on the right. The Milan does the same damage as the Humvee's TOW.
+- Vehicles have paints: F5, choose a vehicle, left and right change it, also on
+  one that is standing there already. M1 Abrams sand or woodland, M2 Bradley sand
+  or green, T-62 sand or training green, Ural truck sand or civilian blue, all
+  from the original game; Humvee tan or green (the green one is made by the mod).
+  To change the page of that menu go up to the top line first. In the sandbox
+  "Vehicle crew" is a line of its own now.
+- Mission 8: the SAS get their Land Rover, US Delta Force the Humvee with the TOW.
+- Online the cheats are the host's: the F5 menu's cheats, vehicles and missions,
+  the free camera and the sandbox. The host can let everyone use them (HOST A
+  GAME > settings > CHEATS, or F5 > CHEATS > Cheats for). Grenade arcs, tank
+  settings and Change loadout are always each player's own.
+- A new launcher, for mouse, keyboard and controller.
+- One button to go on, one to go back: A / Cross (keyboard: Enter or Space) skips
+  films and briefings, B / Circle (Esc) only goes back. Every menu can be left
+  with the controller, the KEY ASSIGNMENT page too.
+- A new campaign asks for the side again, SAS or US Delta Force, also the custom
+  campaign. It begins with the mission's own weapons. The loadout you saved is one
+  press away on the loadout screen: SAVED LOADOUT (Y / Triangle, R).
+- The free camera teleports with A / Cross in single player too.
+- Looking through a scope shows for a moment which button zooms in.
+- The custom campaign's briefings show the mission's name.
+- Fixed a crash when a vehicle was called near the middle of a map, for example
+  an M1 Abrams at the start of mission 2.
+- HD Pack: an optional add-on, not in this download (the link is on the mod's
+  GitHub page). It has HD Textures and HD
+  Models + Enhancements. The second has a new M1A1 Abrams with a loader's seat
+  and M240B, and a new .50 cal (part 8).
+- The project has a new name: CDS Enhancement Project. It was called CDS Online
+  Co-op until 0.3.3.
+- The main menu shows this mod's version at the bottom left.
+- What comes from the other players' PCs is checked more strictly.
 
 NEW IN 0.3.3
 - The loadout screen has two special slots, SPECIAL 1 and SPECIAL 2: C4 (comes
@@ -61,7 +119,7 @@ IN SHORT
 - Runs in widescreen on current Windows and on the Steam Deck.
 
 You need your own copy of Conflict: Desert Storm, the Steam or GOG version.
-This mod is played on Windows 11 and on a Steam Deck, 0.3.3 too.
+This mod is played on Windows 11 and on a Steam Deck.
 The GOG version works for a player who used an older version of the mod with it.
 We don't have it ourselves. Steam invites may not work without the game on
 Steam; joining by address (part 7) doesn't need Steam.
@@ -120,8 +178,9 @@ Two to four players: MULTIPLAYER > ONLINE CO-OP in the main menu, see part 7.
 3 KEYS
 ------
 F5           Trainer menu: call vehicles, cheats, tank settings, missions
-             Arrow keys choose, Enter does it, F5 closes it, Delete sends
-             the chosen vehicle away
+             Up and down choose, Enter does it, left and right change a
+             vehicle's paint (on the top line: the page), F5 closes it,
+             Delete sends the chosen vehicle away
 F6           Free camera on and off
 F6, then F5  Sandbox
 X (hold)     Hold your breath in a sniper scope: the sway almost stops
@@ -140,6 +199,7 @@ Right click  Gun sight        Q            Next weapon
 Free camera:
 W A S D      Move             Q / E        Down and up
 Shift        Faster           Space        Puts your soldier where you look
+                              (controller: A / Cross)
 
 CONTROLLER (CONTROLS > CONTROLLER in the game's menu)
 
@@ -190,6 +250,12 @@ Vehicles you can call with F5:
 You can get into them like into any vehicle of the game.
 A destroyed one is marked "destroyed" in the menu: call it again and it comes
 back whole.
+The Land Rover's driver sits on the right. The .50 cal machine gun is at the
+front, the Milan (10 missiles) at the back.
+Grenade arcs (F5 > CHEATS): hold fire with a grenade or smoke grenade in hand. A
+dashed line shows its way and a ring where it lands; red means it goes off in the
+air. Let go to throw. Changing the weapon calls it off. Each player chooses for
+themselves, also in co-op; it isn't there in split screen.
 Weapons: choose them in the briefing before a mission, or with F7 during one.
 
 
@@ -225,7 +291,8 @@ F6 for the free camera, then F5: place enemy soldiers and vehicles.
 Two, three or four players, one PC each, the 15 missions of the Spawner Campaign
 (not the boot camp). Missions 1 and 2 are for two players only.
 One player is the host. The others connect to the host's PC. Everybody needs this
-same version and the same mods switched on.
+same version and the same mods switched on. HD Textures doesn't count.
+HD Models + Enhancements does: on for everybody or for nobody (part 8).
 
 Playing together through Steam
 1. Everybody starts the game from Steam.
@@ -251,6 +318,8 @@ LAN, IP address or VPN
   "what is my IP" on the host's PC), not the home address the game shows. Some
   internet providers don't allow this; use a VPN program then.
 - Friends by Steam and friends by address can play in the same game.
+- Only join games of people you trust, over Steam as well: the host's PC has a
+  say in what happens in your game.
 - Only give your address to people you trust. The VPN programs are made by
   others, and we haven't tested the mod with each of them.
 
@@ -304,6 +373,8 @@ Pause
 - Esc (Menu on a pad) pauses the game for everybody. Each player has their own
   menu: objectives, statistics, options, leaving. The game goes on when nobody's
   menu is open any more.
+- The objectives key only opens a panel on your own screen: the game goes on,
+  and your soldier stands still until you close it (the same key, Esc or B).
 - A pause can last as long as you like. So pause before you go away or put a
   Steam Deck to sleep: without a pause you are out of the game after 10 seconds
   without a connection.
@@ -312,22 +383,24 @@ Pause
   There is no saving in co-op: see part 9.
 
 Team, briefing, cutscenes
-- Cutscenes play for everybody. To skip one, everybody presses Esc, Space or
-  Enter (pad: A, B or Menu) once. The vote is shown at the bottom right.
+- Cutscenes play for everybody. To skip one, everybody presses Enter, Space or
+  Enter (pad: A / Cross) once. The vote is shown at the bottom right.
 - The briefing comes up for everybody. Each player looks through it and changes
   their own soldiers; the mission starts when all have pressed READY.
   All weapons the mission can load are there to choose.
 - F7 (or "Change loadout" in the F5 menu) changes your soldiers' weapons during
   a mission. The game stands still for everybody until you are done.
-- Every player has the F5 menu, each on their own screen, can call vehicles and
-  aim a tank's turret with the mouse, with their own tank settings. Cheats and
-  going to another mission count for everybody.
-- F6, the free camera, with teleport and the F5 sandbox: each player has their
-  own. What one places is there for all. (Cheats must be on, as alone.)
+- Every player has the F5 menu on their own screen, with their own tank settings
+  and grenade arcs, and can aim a tank's turret with the mouse.
+- Cheats, calling vehicles, going to another mission, the free camera (F6) and
+  its sandbox: only the host, unless they allow it for everyone (settings of HOST
+  A GAME, row CHEATS, or during a mission F5 > CHEATS > Cheats for). What one
+  player switches on or places is there for all.
 
 Difficulty
-- Enemy hits do half the damage of single player, and one bullet takes a
-  quarter of full health at most. Explosions have no such limit.
+- Enemy hits do the original game's damage, the same as in single player.
+  EASY, NORMAL and HARD make a big difference: a bullet on HARD does almost
+  twice as much as on NORMAL, on EASY less than a third.
 - The co-op screen remembers the last difficulty you hosted with.
 
 Delay
@@ -356,8 +429,18 @@ are welcome to try it, but we haven't tested it with this mod.
   can use their own language.
 - Load a saved game with the same version of the mod you saved it with, and
   don't load saves from the Spawner Campaign without the mod.
+- HD Pack: an optional add-on with HD Textures and HD Models + Enhancements. It
+  is a download of its own; the mod works without it. Unzip it into the game's
+  folder. It needs about 1 GB of space there. Switch them on and off in MAIN
+  MENU > MODS, then APPLY (Tab, on a pad Square / X).
+  HD TEXTURES: sharper pictures of the world, soldiers, vehicles, menus and text.
+  In co-op each player can choose; the others don't need it.
+  HD MODELS + ENHANCEMENTS: new vehicle models, and changes to the game that go
+  with them. So far the M1A1 Abrams and the .50 cal. In the new Abrams the fourth
+  seat is the loader's, with an M240B machine gun. In co-op it
+  has to be on for everybody or for nobody, otherwise the game doesn't connect.
 - If Discord is running, your status shows the mission you are playing. You can
-  turn that off in the launcher's Detail Settings.
+  turn that off in the launcher: Settings > Game.
 
 
 9 KNOWN PROBLEMS
@@ -393,6 +476,11 @@ If the setup fails: it says why and saves CDS-setup-log.txt next to itself. Send
 that file. It holds the reason, your Windows version and the list of files in
 the game's folder, without your Windows user name.
 
+Frame rate online: the game always runs at 60 there, whatever limit you set. A
+PC that manages less shows fewer pictures, so the others hardly ever wait for
+it.
+Wrong picture on a Steam Deck or on Linux: PROTON_DXVK_D3D8=0 %command% as a
+launch option goes back to the way of drawing used until 0.3.3.
 Low frame rate or stutter: the log notes single hitches. If it keeps happening,
 add a frame recording as well:
 1. Where it runs badly, press Ctrl + F11. A line with REC shows it is recording.
@@ -419,6 +507,8 @@ for this; if you don't feel comfortable running it, that is completely fine.
 Run DesertStormModSetup.exe again and press Remove the mod (Steam Deck: "Remove
 from Steam Deck"). The game goes back
 to how it was. Saved games and your settings in Windows are kept.
+The HD Pack, if you added it, stays: delete the folders Mods\HD Textures and
+Mods\HD Models + Enhancements.
 
 On a Steam Deck D3D8.dll and dgVoodoo.conf are left out; Proton does that part.
 What the mod changes: it adds dinput8.dll, D3D8.dll, dgVoodoo.conf and the Mods

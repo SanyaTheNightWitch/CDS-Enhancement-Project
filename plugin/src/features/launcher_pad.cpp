@@ -5,6 +5,8 @@
 
 #include "core/gamepad.h"
 #include "core/log.h"
+#include "features/features.h"
+#include "features/launcher_skin.h"
 #include "features/translate.h"
 #include "generated/prompt_icons.h"
 
@@ -68,6 +70,7 @@ bool IsClass(HWND w, const char* cls) {
 // Presses a button the way a real click ends up: auto checkboxes toggle, then the dialog gets BN_CLICKED.
 // (BM_CLICK fakes mouse down/up and silently does nothing when triggered from the pad timer.) Posted, so a
 // button that opens a modal dialog (Settings) does not run it inside our timer callback.
+}  // namespace
 void Press(HWND dlg, HWND button) {
     if (!button || !IsWindowEnabled(button)) return;
     switch (GetWindowLongA(button, GWL_STYLE) & BS_TYPEMASK) {
@@ -81,6 +84,7 @@ void Press(HWND dlg, HWND button) {
     PostMessageA(dlg, WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(button), BN_CLICKED), reinterpret_cast<LPARAM>(button));
 }
 
+namespace {
 void Click(HWND dlg, int id) { Press(dlg, GetDlgItem(dlg, id)); }
 
 // ---- spatial focus movement ----
@@ -137,6 +141,7 @@ void Move(HWND dlg, HWND from, Dir dir) {
 }
 
 // Moves a dropdown list by delta; notifies the dialog exactly like a user selection (CBN_SELCHANGE).
+}  // namespace
 void ChangeCombo(HWND dlg, HWND combo, int delta, bool wrap) {
     int count = static_cast<int>(SendMessageA(combo, CB_GETCOUNT, 0, 0));
     if (count <= 0) return;
@@ -148,6 +153,7 @@ void ChangeCombo(HWND dlg, HWND combo, int delta, bool wrap) {
     SendMessageA(dlg, WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(combo), CBN_SELCHANGE), reinterpret_cast<LPARAM>(combo));
 }
 
+namespace {
 // ---- button hints: rows of (icon, label); Kenney input prompts baked into generated/prompt_icons.h ----
 using gen::PromptIcon;
 struct HintItem {
@@ -255,7 +261,8 @@ void SetInput(Nav& n, Input input) {
     if (input == n.input) return;
     n.input = input;
     dslog::Write("Launcher: input -> %s", input == Input::Keyboard ? "keyboard/mouse" : input == Input::Xbox ? "Xbox" : "PlayStation");
-    InvalidateRect(n.hint, nullptr, FALSE);
+    if (n.hint) InvalidateRect(n.hint, nullptr, FALSE);
+    launcherskin::Refresh(n.dlg);
     if (input == Input::Keyboard && n.active) {  // mouse/keyboard took over: drop the pad highlight
         n.active = false;
         RedrawAround(n.dlg, n.focused);
@@ -273,6 +280,7 @@ DWORD LastKeyboardMouseInput() {
 
 void Act(Nav& n, uint32_t pressed) {
     HWND dlg = n.dlg;
+    if (launcherskin::Pad(dlg, pressed)) return;
     HWND focus = GetFocus();
     if (focus && !IsChild(dlg, focus)) focus = nullptr;
     bool combo = focus && IsClass(focus, "ComboBox");
@@ -320,7 +328,7 @@ void Tick(Nav& n) {
 
     // Only the dialog the user is looking at reacts (the launcher is disabled while Settings is open). When a
     // dialog becomes current, the button that got us here (e.g. OK in Settings) may still be held.
-    bool current = IsWindowEnabled(n.dlg) && GetForegroundWindow() == n.dlg;
+    bool current = IsWindowEnabled(n.dlg) && (GetForegroundWindow() == n.dlg || features::DevBackground());
     if (current != n.current) {
         n.current = current;
         n.waitRelease = true;
@@ -375,6 +383,7 @@ void Attach(HWND dlg, Kind kind, int hintX, int hintY, int hintW, int hintH) {
     n->input = s.type == gamepad::Type::None ? Input::Keyboard : PadInput(s.type);
     n->lastInputTime = LastKeyboardMouseInput();
 
+    if (hintW <= 0) return void(SetTimer(dlg, kTimerId, kPollMs, nullptr));   // the skin has its own
     // Hint line; grow the dialog if it lies below the client area.
     RECT r{hintX, hintY, hintX + hintW, hintY + hintH};
     MapDialogRect(dlg, &r);
@@ -389,6 +398,11 @@ void Attach(HWND dlg, Kind kind, int hintX, int hintY, int hintW, int hintH) {
     n->hint = CreateWindowExA(0, "STATIC", "", WS_CHILD | WS_VISIBLE | WS_GROUP | SS_OWNERDRAW, r.left, r.top, r.right - r.left,
                               r.bottom - r.top, dlg, nullptr, GetModuleHandleA(nullptr), nullptr);
     SetTimer(dlg, kTimerId, kPollMs, nullptr);
+}
+
+int InputOf(HWND dlg) {
+    const Nav* n = Find(dlg);
+    return n ? static_cast<int>(n->input) : 0;
 }
 
 bool OnMessage(HWND dlg, UINT msg, WPARAM wp, LPARAM lp, INT_PTR* result) {

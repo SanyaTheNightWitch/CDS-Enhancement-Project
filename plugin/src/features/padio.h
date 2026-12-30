@@ -20,6 +20,8 @@ struct JoyState {
 // directly (XInput / HID); false = use the DirectInput state.
 bool Fill(int joystick, JoyState& s);
 
+bool IsXInput(int joystick);   // an Xbox-type pad, whoever made it
+
 // Once per frame (game thread): the game's rumble table, players and layouts -> the pads' outputs.
 void Update();
 

@@ -32,6 +32,7 @@ bool TestPointer(int& x, int& y);   // click.cpp: test runs
 void TestPointerCentre();
 void ApplyMenus();       // menu lists: the pointer selects only when moved; overwrite question defaults to YES
 void ApplyFollowers();   // the Emir / Franklin: player-controllable followers with a pistol (followers.cpp)
+void ApplyEnemyPace();   // enemies think, aim and shoot as at 60 fps (enemypace.cpp)
 void OnFrameFollowers();
 void* GiveSpawnedWeapon(void* soldier, const char* weapon, int mags);  // loadout.cpp: weapon in his hands, no unlock
 struct ObjectiveMark { int number; std::string title; float x, z; bool tracked; };
@@ -81,6 +82,25 @@ bool TimeContinues();                   // this linked level continues the previ
 void RuleTimeOfDay();                   // apply the setting now (the briefing screen opened)
 const char* TimeOfDayLabel(int i);
 const char* TimeFlowLabel(int i);
+// menuback.cpp
+void ApplyMenuBack();
+bool KeyWaitLeft();                           // B while the game waits for a new key: it doesn't any more
+bool SkipHeld();                              // Cross / A, Enter, Space: past a cutscene
+void SwallowSkipKeys();                       // ... and the game doesn't see them until they are let go
+int PadCount();                               // controller.cpp
+uint32_t PadSwallowed(int joystick, uint32_t held);
+void OnFrameSwallow();
+bool GameFile(const char* name, std::string& out);                   // mods.cpp: a file out of the game's archives
+bool GameFile(uint32_t hash, std::string& out);                      // by the hash of its name
+bool FileOfMod(const char* name, std::string& out);                    // a mod's own file; the name in capitals
+void ApplyPaint();                                                   // paint.cpp: another paint for a vehicle
+void RegisterPaintFunctions(::lua_State* L);
+void ForgetPaints();
+void DrawScopeHint();                                                // marksman.cpp
+void LauncherSplitPreview(struct HWND__* dlg, const struct tagDRAWITEMSTRUCT& di);      // launcher.cpp
+struct KeysAway { bool on; uint32_t was[4]; KeysAway(); ~KeysAway(); };   // while the game reads its keys
+void OnFrameFilm();                           // cinematics.cpp
+void NewCampaignKits(bool begins);            // customise.cpp: the next level begins a campaign: the missions' own kits until somebody changes his
 std::string LevelTitleText(const char* level);    // discord.cpp: the level's title text ("RESCUE"), "" if unknown
 std::string LevelDisplayName(const char* level);  // discord.cpp: "Mission4.env" -> "Mission 4"
 // Squad voices (voices.cpp): VOICE 0 auto (the uniform's accent, or the skin's own voice), 1 SAS, 2 Delta, 3 the skin's own.
@@ -128,8 +148,26 @@ void ResetTurretDrive();
 void ForgetTurretAim();             // both players' aim starts again from where the guns point
 bool TurretMouse(uint8_t* block);   // true = the mouse is used for the gun, not for steering
 void OnFrameTurret();               // every frame, after the input poll
+// grenadearc.cpp: hold fire with a grenade, see where it goes, let go to throw
+bool InstallGrenadeArcs();
+bool GrenadeArcs(int player);       // turret.cpp: does he want it (the trainer's switch)
+bool OwnGrenadeArcs();              // this PC's player
+int NetArcs(int player);            // netlink.cpp: what his inputs say; -1 = not online
+bool GrenadeHeld(const void* soldier);
+void ForgetGrenades(int player = -1);
+uint32_t FocusLosses();             // anykey.cpp: how often the window lost the focus
+void OnFrameGrenades();
+void NoteGrenade(void* made);       // tests
+bool NetNoThrow(int player);        // netlink.cpp: he looks at his objectives, or somebody pauses: what looks like letting go isn't
+bool WorldToScreen(const float* at, float& x, float& y);   // playertag.cpp: in this player's picture
+bool ViewTaken();                   // is there one of this frame? (asked once a frame)
+uint32_t ViewHeight();
 float TurretZoomFov();              // the gun sight's vertical field of view, 0 = not in use
 void DrawTurretScope(uint8_t* block);
+constexpr int kFovLow = 50, kFovNormal = 70, kFovHigh = 100, kFovStep = 5;
+int Fov(int which);                // fov.cpp: the player's choice, 0 = on foot, 1 = in vehicles
+void StepFov(int which, int step);
+float ViewFov(float fov);          // what the view about to be drawn gets instead of the game's
 void NoteViewFov(float fov);        // the field of view the next view is drawn with
 bool TurretView(float (&eye)[3], float (&angles)[3]);   // true = camera behind it
 void NoteScriptUpdate();    // the mission script ran its update(): its overlay may be drawn
@@ -148,6 +186,7 @@ constexpr int kKitText = 200;      // online: a soldier's uniform and kit as tex
 void OwnKits(char (&kits)[4][kKitText]);
 struct LevelCarry { char kits[4][kKitText], carried[4][kKitText], from[32]; int32_t team, newGame; float hour; int32_t ruled, ticks; };   // what our own code carries into a level
 void LevelCarryNow(LevelCarry& c);
+bool PlainFile(const char* name, size_t room);   // the name of a file alone: no folder, no drive, no other PC (scripthost.cpp)
 void LevelCarryBack(const LevelCarry& c);
 void TimeCarry(float& hour, int32_t& ruled, bool put);   // timeofday.cpp: the hour the last level ended at
 void CloseLoadout(int player);        // online: he is gone
@@ -183,6 +222,8 @@ void ResetWeaponIcons();   // hot reload (mods.cpp)
 bool ReloadMods();         // mods.cpp: rebuild from the Mods folders + the game's tables again (front-end only)
 int ModsGeneration();      // bumped by every reload
 const std::vector<std::string>& LoadedMods();  // folder names of the mods in use
+const std::vector<std::string>& PicturePacks();  // mods.cpp: paths of their .hdpack files
+void* PackPicture(void* texture);  // hdpack.cpp: the larger picture for one of the game's textures, or null
 // VERSUS menu (versus.cpp): LEGACY ONLINE (the game's network screens) / SPLIT SCREEN (local versus, to come).
 void* VersusScreen();                 // screen for front-end state 0x42
 void* VersusSetupScreen();            // MATCH SETUP screen, front-end state 0x44
@@ -254,6 +295,7 @@ void OnFrameHotplug();   // hotplug.cpp: pads plugged in / out while the game ru
 int SplitScreenPlayers();
 int ProbeFps();          // netprobe.cpp
 bool ProbeTest();         // a test run (DS_PROBE), not an online game
+void TestPick();          // tests: DS_PICK (coop.cpp)
 bool ProbeClock();
 void NetSync(bool on);   // clocks and random numbers in step
 void ApplyProbe();
@@ -276,7 +318,13 @@ void MendPacket(int from, const void* packet, int size);
 constexpr int kTankSettings = 8;
 void TankPercents(int player, int* percent);           // turret.cpp: the settings of player 0 to 3 (offline 0)
 void SetTankPercents(int player, const int* percent);  // for now, not remembered
-uint32_t CheatBits();
+uint32_t CheatBits();                        // (0x80: for everyone)
+bool CheatsForAll();                         // online: not the host's alone (in step)
+void SetCheatsForAll(bool on);
+bool IsHost(int player);                     // always, unless there are others (in step)
+bool MayCheat(int player);
+void SavedWithRover(bool yes);               // mods.cpp: Mission 8's vehicle in a saved game
+bool SaveWithRover();
 void SetCheatBits(uint32_t bits);
 void SetTimeForNow(int time, int flow);
 void NetRounding();
@@ -308,6 +356,10 @@ void TagView();                             // this player's view has just been 
 int NetPlayers();
 void EachOfSquad(const std::function<void(uint8_t*)>& f);   // followers.cpp
 bool NetBlind();                      // online: this frame isn't shown
+bool NetInStep();                     // online, in a mission, with nothing to catch up on
+double NetWaitedMs();                 // for the others, since it was last asked
+bool PictureLeftOut();                // framecap.cpp: this PC is too slow for all of them, and the others needn't wait for that
+uint32_t PicturesLeftOut();           // how many, since it was last asked
 void DrawNothing(bool on);            // blind.cpp: the game goes through its drawing, but the graphics card gets nothing
 bool NetShared();   // online with the others still there: the squad is split between them
 int NetPlayer();    // this PC's player, from 0; -1 = not online
@@ -321,10 +373,12 @@ bool NetFast();                         // online: catching up with the others: 
 bool SeatEmpty(int player);             // online: nobody plays there (in step)
 void NetLoading();                      // the next level is about to load
 bool NetKey(int vk, const uint8_t* block = nullptr);   // a key held by that player (null = the host), in step
-enum : uint16_t { kCamToggle = 1, kCamPlace = 2, kCamUp = 4, kCamDown = 8, kCamFast = 16, kLoadoutKey = 32, kSkipFilm = 64, kHoldBreath = 128 };   // the free camera's keys, online
+enum : uint16_t { kCamToggle = 1, kCamPlace = 2, kCamUp = 4, kCamDown = 8, kCamFast = 16, kLoadoutKey = 32, kSkipFilm = 64, kHoldBreath = 128, kNoThrow = 256, kArcs = 512 };   // the free camera's keys, online
 bool NetCam(int player, uint16_t& keys, float& side, float& ahead, float& turn, float& tilt);   // of that player, in step
 void NetAhead(float& turn, float& tilt);
 bool NetHandsOff(int player);      // online: his soldier gets nothing of what he presses (free camera, loadout screen)
+std::string ActionKeys(int action); // pausemenu.cpp: "X / Y" as KEY ASSIGNMENT names them, "-" = none
+bool LoadoutMid();                // the open loadout screen is one during a mission (F7)
 bool LoadoutOf(int player);        // online: that player has the loadout screen open (customise.cpp)
 void ForgetFreeCams();             // a new level
 void ForgetFreeCam(int player);
@@ -401,6 +455,7 @@ void PadTilt(uint8_t* block);             // ... once the player's sticks and mo
 bool InstallPadTilt();                    // padaim.cpp: the view stays up or down when the stick is let go
 void TestSticks(int joystick);
 void TestPad(int joystick);               // test runs: DS_PAD
+uint32_t TestPadDown();    // test runs: the buttons of DS_PAD held now
 int AimPress(const uint8_t* block, uint32_t pad, int pressed);   // action 20's answer; pressed = the game's own
 const char* PadButtonName(int button);
 bool KeyboardInUse();                     // the last menu input came from the keyboard / mouse

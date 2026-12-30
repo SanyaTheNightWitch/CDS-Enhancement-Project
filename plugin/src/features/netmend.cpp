@@ -27,10 +27,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <set>
 #include <unordered_map>
 #include <vector>
 
+uint32_t Script();   // where the mission's own script is loaded
 namespace {
 constexpr uint32_t kUnits = 0x61EA30, kNumber = 0x622A3C;   // the game's table: [4096] chains by +0x74; +4 size, +0xC address, +0x6C number
 constexpr uint32_t kData = 0x5E6000, kDataEnd = 0x773000;   // the game's variables: the first "block"
@@ -40,9 +42,9 @@ constexpr uint32_t kWords = 128, kGroup = 64;               // words in a page, 
 constexpr uint32_t kOwnData[][2] = {
     {0x5F9C30, 0x5F9C38}, {0x5FE854, 0x606000}, {0x606900, 0x606A70}, {0x60EC8C, 0x60EC90}, {0x60ED40, 0x60ED84}, {0x60EE20, 0x60EE34},
     {0x60F238, 0x60F23C}, {0x60F9D8, 0x60F9DC}, {0x60FE50, 0x60FE54} /* the players' heartbeat */, {0x60FD40, 0x60FD44}, {0x617A00, 0x617C10}, {0x618340, 0x6183E0}, {0x61E080, 0x622A60}, {0x63C924, 0x63C928},
-    {0x63CA2C, 0x63CA54}, {0x63CD98, 0x63CDA0}, {0x63CDFC, 0x63D14C}, {0x63EA3C, 0x63ECB8}, {0x64042C, 0x640430}, {0x640ADC, 0x640AEC}, {0x640B48, 0x640FFC},
+    {0x63CA00, 0x63CA10} /* a text just put together */, {0x63CA2C, 0x63CA54}, {0x63CD98, 0x63CDA0}, {0x63CDFC, 0x63D14C}, {0x63EA3C, 0x63ECB8}, {0x64042C, 0x640430}, {0x6406C8, 0x640700} /* a timer just put together */, {0x640ADC, 0x640AEC}, {0x640B48, 0x640FFC},
     {0x641058, 0x6410BC}, {0x641148, 0x641190}, {0x643CA8, 0x643D04}, {0x643D70, 0x643DA4}, {0x643DE8, 0x643DF4}, {0x643ED8, 0x643EE4}, {0x646F60, 0x646F64},
-    {0x646FD0, 0x647014}, {0x647190, 0x6471EC}, {0x753800, 0x754D00}, {0x755028, 0x755030}, {0x75690C, 0x756954}, {0x756AA0, 0x756AE8}, {0x759180, 0x764980},
+    {0x646FD0, 0x647014}, {0x647190, 0x6471EC}, {0x753800, 0x754D00}, {0x755028, 0x755030}, {0x756884, 0x75688C}, {0x75690C, 0x756954}, {0x756AA0, 0x756AE8}, {0x757140, 0x764980} /* texts, too */,
     {0x770898, 0x7708AC}, {0x771900, 0x773000}};
 
 struct Block { uint32_t at, size, number, place; bool own; uint32_t old = ~0u; bool picture = false; };   // old: its place in the level's beginning
@@ -284,6 +286,8 @@ struct Map {
     }
 };
 
+std::unique_ptr<const Map> g_map;                           // of g_now
+
 void Own(std::vector<Block>& blocks, const Map& map) {
     auto block = [&](uint32_t at) { return const_cast<Block*>(at >= 0x10000 && map.used[at >> 16] ? map.Find(at) : nullptr); };
     auto value = [](uint32_t at) { return *reinterpret_cast<const uint32_t*>(at); };
@@ -325,7 +329,8 @@ void Own(std::vector<Block>& blocks, const Map& map) {
 void Capture(uint32_t frame) {
     State& s = g_now;
     s.frame = frame, s.blocks = Blocks();
-    const Map map(s.blocks);
+    g_map = std::make_unique<const Map>(s.blocks);
+    const Map& map = *g_map;
     Own(s.blocks, map);
     const uint32_t total = s.blocks.back().place + s.blocks.back().size / 4 + 1, allPages = (total + kWords - 1) / kWords;
     const auto behind = std::find_if(s.blocks.begin(), s.blocks.end(), [](const Block& b) { return b.picture; });
@@ -426,7 +431,9 @@ uint32_t g_dataHere = 0;
 bool g_noMatch = false;
 bool g_done[net::kMaxPlayers] = {};                         // the host's: this guest won't ask any more
 int g_news = 0;                                             // the host's: how the last one went, 1 done, 2 not possible for somebody
-int g_noMatches = 0;                                        // in this level
+int g_noMatches = 0;                                        // in this level, since one went well: 2 for a memory laid out otherwise (that stays so), 1 for values a guest refused
+bool g_counted = false;                                     // this one is in there: once, however many guests say so
+int g_stage = -1;                                           // (the second player's side) what is asked for: 0 groups, 1 pages, 2 what is in them
 bool AllDone() {
     for (int i = 0; i < net::kMaxPlayers; ++i)
         if (net::Linked(i) && !g_done[i]) return false;
@@ -441,21 +448,45 @@ void Tell(int to, Say say, uint32_t from, uint32_t count, const void* p, size_t 
     net::SendRaw(to, packet, static_cast<int>(sizeof h + size));
 }
 
+const Block* At(uint32_t place);
+#ifndef DS_DIST
+// Tests: DS_MENDBAD=<n>: a host whose values aren't in order. What the program calls by address becomes 1 a number, 2 another place in the
+// program, 3 what stood somewhere else. A few in each repair: the other PC must refuse it all.
+void Spoil(uint32_t page, uint32_t* out) {
+    static const int how = testenv("DS_MENDBAD") && features::ProbeTest() ? atoi(testenv("DS_MENDBAD")) : 0;
+    static int told = 0;
+    for (uint32_t k = 0, done = 0; how && k < kWords && !done; ++k) {
+        const uint32_t at = page * kWords + k, v = g_raw[at];
+        const Block* b = At(at);
+        if (!b || !b->number || at - b->place >= b->size / 4 || v < 0x5D8000 || v >= kData || (v & 3)) continue;
+        out[k / 8] = (out[k / 8] & ~(15u << k % 8 * 4)) | static_cast<uint32_t>((how == 3 ? kForeign : kPlain) | kChanged) << k % 8 * 4;
+        out[kWords / 8 + k] = how == 1 ? 0x41424344 : how == 2 ? 0x401230 : at;
+        if (how == 3) out[kWords / 8 + k] = b->place + (at - b->place ? 0 : 1);
+        done = 1;
+        if (told++ < 5) dslog::Write("Test: block %u +%X spoilt, %X", b->number, (at - b->place) * 4, v);
+    }
+}
+#else
+void Spoil(uint32_t, uint32_t*) {}
+#endif
+
 void Answer(int to, const Head& h, const uint8_t* p, size_t size) {   // the host's side
     const State& s = g_now;
     if (h.frame != s.frame) return;                         // not there yet: they ask again
     if (h.say == Done) {
         g_done[to] = true;
         if (AllDone() && !g_news) g_news = 1;
+        if (AllDone() && !g_counted) g_noMatches = 0;
         return;
     }
     if (h.mark != s.mark) {
-        if (!g_done[to]) ++g_noMatches, g_news = 2;
+        if (!g_done[to]) g_news = 2;
+        if (!g_done[to] && !g_counted) g_counted = true, g_noMatches += h.mark == ~s.mark ? 1 : 2;
         g_done[to] = true;                                      // (nothing more will be asked: the next time has nobody to wait for)
         return Tell(to, NoMatch, 0, 0, nullptr, 0);
     }
     const auto* v = reinterpret_cast<const uint32_t*>(p);
-    if (h.say == AskGroups && size == h.count * 4u && h.count <= kPerAsk && h.from + h.count <= s.groups.size()) {
+    if (h.say == AskGroups && size == h.count * 4u && h.count <= kPerAsk && h.from < s.groups.size() && h.count <= s.groups.size() - h.from) {
         uint8_t differ[kPerAsk] = {};
         for (uint32_t i = 0; i < h.count; ++i) differ[i] = s.groups[h.from + i] != v[i];
         Tell(to, Groups, h.from, h.count, differ, h.count);
@@ -474,6 +505,7 @@ void Answer(int to, const Head& h, const uint8_t* p, size_t size) {   // the hos
                 out[kWords / 8 + k] = s.words[at];
                 if ((s.kinds[at] & 3) == kAddress) out[n++] = g_raw[at];   // an address, or a number that only looks like one
             }
+            Spoil(v[i], out);
             Tell(to, Data, v[i], 0, out, n * 4);
         }
     }
@@ -483,15 +515,15 @@ void Take(const Head& h, const uint8_t* p, size_t size) {     // the second play
     const State& s = g_now;
     if (h.frame != s.frame) return;
     if (h.say == NoMatch) g_noMatch = true;
-    if (h.say == Groups && size == h.count && h.from % kPerAsk == 0 && h.from + h.count <= s.groups.size() && !g_hadGroups[h.from / kPerAsk]) {
+    if (h.say == Groups && g_stage == 0 && size == h.count && h.from % kPerAsk == 0 && h.from < s.groups.size() && h.count == std::min<size_t>(kPerAsk, s.groups.size() - h.from) && !g_hadGroups[h.from / kPerAsk]) {
         g_hadGroups[h.from / kPerAsk] = 1;
         for (uint32_t i = 0; i < h.count; ++i)
             if (p[i]) g_wantGroups.push_back(h.from + i);
-    } else if (h.say == Pages && h.from < s.groups.size() && size == std::min<size_t>(kGroup, s.pages.size() - h.from * kGroup) * 4 && !g_hadPages[h.from]) {
+    } else if (h.say == Pages && g_stage == 1 && h.from < s.groups.size() && std::find(g_wantGroups.begin(), g_wantGroups.end(), h.from) != g_wantGroups.end() && size == std::min<size_t>(kGroup, s.pages.size() - h.from * kGroup) * 4 && !g_hadPages[h.from]) {
         g_hadPages[h.from] = 1;
         for (uint32_t i = 0; i < size / 4; ++i)
             if (reinterpret_cast<const uint32_t*>(p)[i] != s.pages[h.from * kGroup + i]) g_wantPages.push_back(h.from * kGroup + i);
-    } else if (h.say == Data && h.from < g_slot.size() && g_slot[h.from] && size >= (kWords / 8 + kWords) * 4 && size <= (kWords / 8 + 2 * kWords) * 4) {
+    } else if (h.say == Data && g_stage == 2 && h.from < g_slot.size() && g_slot[h.from] && size >= (kWords / 8 + kWords) * 4 && size <= (kWords / 8 + 2 * kWords) * 4) {
         auto& d = g_data[g_slot[h.from] - 1];
         if (d.empty()) d.assign(p, p + size), ++g_dataHere;
     }
@@ -510,8 +542,198 @@ bool Beginning(uint32_t place, uint32_t& value) {   // this PC's value there whe
     value = g_base[b->old + (place - b->place)];
     return true;
 }
+// The host's values are only numbers from a line: what may be written here is this PC's to judge, never the host's word for what it is.
+// All of a repair is looked at first; if one value isn't in order, none is written. A place is known by its block's size and where it is
+// in there: what stands at the same place of all such blocks on this PC, now and at the level's beginning, says what belongs there. What
+// a repair has written before says nothing (g_sent).
+enum From : uint8_t { kAsSent, kTranslated, kElsewhere, kOurs };   // a value as it came; an address of a block here; what stood at another place here; at this one
+struct Write { uint32_t at, put; const Block* block; From from; uint8_t theirs; };
+bool Program(uint32_t v) { return v >= 0x400000 && v < kData; }   // its code and constants: what functions are called, too
+// Such an address the game really uses: it stands somewhere in the program or in its variables as it was built. (5A0200 is as often two numbers.)
+constexpr uint32_t kBuilt = 0x606228;                        // so far the variables have a value from the start
+bool Called(uint32_t v) {
+    static const std::vector<bool> known = [] {
+        std::vector<bool> k(kData - 0x400000);
+        for (uint32_t at = 0x401000; at + 4 <= kBuilt; at += at < kData ? 1 : 4)
+            if (const uint32_t x = *reinterpret_cast<const uint32_t*>(at); Program(x)) k[x - 0x400000] = true;
+        return k;
+    }();
+    return Program(v) && known[v - 0x400000];
+}
+enum Holds : uint8_t { kPrograms = 1, kBlocks = 2, kNumbers = 4, kSmall = 8, kObjects = 16, kOthers = 32 };   // the last two: addresses of what begins with one of the program; of anything else
+std::unordered_map<uint32_t, uint32_t> g_sent;               // by address: what a repair wrote there
+bool Memory(uint32_t v, bool physics) {                     // looks like the address of something here (the physics know only what the level made)
+    return !(v & 3) && g_map->used[v >> 16] && (v < 0x400000 || v >= kData) && (!physics || (v >= kPlaces[0] && v < kPlaces[1] + (96 << 20)));
+}
+// The game cuts one block ([0x63C8B4], 1 MB) into tables of its own: there a place is known by the table and where in an entry it is.
+// What lies in entries that were never used is left from before, and anything.
+struct Table { uint32_t at = 0, size = 0, entry = 1; };
+enum { kTrails, kParticles, kEffects, kTimers, kExplosions, kTables };
+std::array<Table, kTables> Tables() {
+    const auto u = [](uint32_t at) { return *reinterpret_cast<const uint32_t*>(at); };
+    std::array<Table, kTables> t;
+    if (const uint32_t x = u(0x63C9D4)) t[kTrails] = {u(x), u(x + 4) * 0x34C, 0x34C};
+    if (const uint32_t x = u(0x63C9D0)) t[kExplosions] = {u(x), u(x + 4) * 0x30, 0x30};
+    if (const uint32_t x = u(0x63C978); x && !(testenv("DS_OLDTIMERS") && features::ProbeTest())) t[kTimers] = {u(x + 8), u(x + 0x10) * 0x48, 0x48};
+    if (const uint32_t x = u(0x63C974)) t[kParticles] = {u(x + 4), u(x + 0xC) * 200, 200};
+    if (const uint32_t x = u(0x63C9A4)) t[kEffects] = {u(x), u(x + 8) * 0xA0, 0xA0};
+    return t;
+}
+std::array<Table, kTables> g_tables;
+int TableOf(uint32_t at) {
+    for (int i = 0; i < kTables; ++i)
+        if (at - g_tables[i].at < g_tables[i].size) return i;
+    return -1;
+}
+struct Role {
+    uint8_t holds = 0;
+    bool physics = false;
+    std::vector<uint32_t> programs;
+    void See(uint32_t v) {
+        if (Called(v)) {
+            holds |= kPrograms;
+            if (std::find(programs.begin(), programs.end(), v) == programs.end()) programs.push_back(v);
+        } else if (v > 0xFFFF && v != ~0u) {
+            if (!Memory(v, physics)) holds |= kNumbers;
+            else if (holds |= kBlocks; const Block* b = g_map->Find(v)) holds |= v - b->at < b->size / 4 * 4 && Called(g_raw[b->place + (v - b->at) / 4]) ? kObjects : kOthers;
+            else holds |= kOthers;
+        } else if (v && v != ~0u) holds |= kSmall;
+    }
+};
+// Seen in honest repairs, too: what the host's own memory leads to outside of the level; a variable used for this and that. This PC keeps
+// its own address then.
+const char* const kNumberForAddress = "a number instead of an address", *const kNoObject = "something else instead of an object", *const kUnknown = "an address nobody knows here";
+constexpr uint32_t kMostKept = 256;
+// The program writes this address of its own at this place of a thing somewhere (mov [reg+place], address), or hands on a function to be
+// called later (push address).
+bool Written(uint32_t place, uint32_t v) {
+    for (uint32_t at = 0x401000; at + 12 <= 0x5D8000; ++at) {
+        const auto* p = reinterpret_cast<const uint8_t*>(at);
+        if (*p == 0x68 && v < 0x5D8000 && !(v & 15) && *reinterpret_cast<const uint32_t*>(p + 1) == v) return true;
+        if (*p != 0xC7 || (p[1] & 0x38)) continue;
+        const uint32_t long_ = (p[1] & 7) == 4 ? 3 : 2;      // (one byte more with esp)
+        if (p[1] >> 6 == 2 && *reinterpret_cast<const uint32_t*>(p + long_) == place && *reinterpret_cast<const uint32_t*>(p + long_ + 4) == v) return true;
+        if (p[1] >> 6 == 1 && p[long_] == place && *reinterpret_cast<const uint32_t*>(p + long_ + 1) == v) return true;
+    }
+    return false;
+}
+// What a timer calls: one of the game's few, or a function of the mission's own script that the script itself names.
+bool TimerCall(uint32_t v) {
+    for (const uint32_t own : {0x401F10u, 0x4181C0u, 0x485A40u, 0x487210u, 0x487BC0u, 0x488F00u, 0x4F1D10u, 0x4F1E30u})
+        if (v == own) return true;
+    const uint32_t script = Script();
+    if (!script) return false;
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(script + reinterpret_cast<const IMAGE_DOS_HEADER*>(script)->e_lfanew);
+    const auto* s = IMAGE_FIRST_SECTION(nt);
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; ++i) {
+        const uint32_t from = script + s[i].VirtualAddress, size = s[i].Misc.VirtualSize;
+        if (!(s[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) || v - from >= size) continue;
+        for (uint32_t at = from; at + 4 <= from + size; ++at)
+            if (*reinterpret_cast<const uint32_t*>(at) == v) return true;
+    }
+    return false;
+}
+using Puts = std::unordered_map<uint32_t, uint32_t>;        // by place: what this repair writes
+const char* Wrong(Write& w, const Role& r, const Puts& puts) {   // null: may be written
+    const uint32_t now = g_raw[w.at];
+    if (w.from == kOurs) return nullptr;
+    const uint32_t address = w.block->at + (w.at - w.block->place) * 4;
+    const int table = TableOf(address);
+    const uint32_t field = table < 0 ? 0 : (address - g_tables[table].at) % g_tables[table].entry;
+    if (table == kTrails && ((field == 0x30C && (!w.put || w.put > 64)) || (field == 0x308 && w.put > 64))) w.put = now, w.from = kOurs;   // how many points it has: there is room for 64, and the game divides by it
+    if (w.from == kOurs || !w.put) return nullptr;
+    if (table == kTimers && field == 0x40) return w.from == kAsSent && TimerCall(w.put) ? nullptr : "a new address of the program";
+    if (table == kParticles) {                              // all numbers, but for what a particle belongs to
+        if (field == 0xC4 && w.from != kTranslated) w.put = 0;   // (nothing)
+        if (field == 0xAC && w.put >= 80) w.put = 0;        // its kind, of 80 (0x5EBE60)
+        return nullptr;
+    }
+    if (table == kEffects && (field == 0x84 || field == 0x88) && Program(w.put)) {   // what is called each frame and at its end: one of the game's list
+        const auto* list = reinterpret_cast<const uint32_t*>(0x5E8D18);
+        return std::find(list, list + 12, w.put) != list + 12 ? nullptr : "a new address of the program";
+    }
+    const bool program = Called(now) || (r.holds & kPrograms && !(r.holds & (kNumbers | kBlocks | kSmall)));   // the program's own addresses belong here
+    if (Called(w.put) || (Program(w.put) && program)) return w.from != kElsewhere && (std::find(r.programs.begin(), r.programs.end(), w.put) != r.programs.end() || (!now && w.block->number && Written((w.at - w.block->place) * 4, w.put))) ? nullptr : "a new address of the program";
+    const bool blocks = r.holds & kBlocks && !(r.holds & (kNumbers | kSmall));   // only addresses belong here
+    if (w.from == kTranslated || (w.from == kElsewhere && blocks && Memory(w.put, false))) {
+        if (program) return "a block instead of the program";
+        if (!blocks || (r.holds & (kObjects | kOthers)) != kObjects) return nullptr;
+        const Block* b = g_map->Find(w.put);                // what it has always been here: an object, which begins with an address of the program
+        if (!b || (w.put & 3) || w.put - b->at >= b->size / 4 * 4) return kNoObject;
+        const uint32_t to = b->place + (w.put - b->at) / 4;
+        const auto it = puts.find(to);
+        return Called(it != puts.end() ? it->second : g_raw[to]) ? nullptr : kNoObject;
+    }
+    if (w.put <= 0xFFFF || w.put == ~0u) return Called(now) ? "a small number instead of the program" : nullptr;
+    if (program) return "a number instead of the program";
+    if (blocks && (g_map->used[w.put >> 16] || Program(w.put))) return kNumberForAddress;   // (one that leads nowhere does no harm)
+    if (!r.holds && (Memory(w.put, r.physics) || Program(w.put))) return kUnknown;
+    return nullptr;
+}
+using Where = std::pair<uint32_t, uint32_t>;                // block's size, place in it (in the game's variables: that one place); or the table's
+uint32_t Kin(const Block& b) { return b.size | (b.number >= kKarmaNumber ? 0x80000000 : 0); }
+Where WhereOf(const Write& w) {
+    const uint32_t i = w.at - w.block->place, address = w.block->at + i * 4;
+    const int table = TableOf(address);
+    return table < 0 ? Where(Kin(*w.block), i) : Where(0x40000000 | table, (address - g_tables[table].at) % g_tables[table].entry / 4);
+}
+uint32_t Refused(std::vector<Write>& writes) {
+    g_tables = Tables();
+    std::map<Where, Role> roles;
+    std::unordered_map<uint32_t, std::vector<std::pair<uint32_t, Role*>>> sizes;
+    for (const Write& w : writes) roles[WhereOf(w)].physics = w.block->number >= kKarmaNumber;
+    for (auto& [key, role] : roles) sizes[key.first].push_back({key.second, &role});
+    const auto see = [](Role& role, const Block& b, uint32_t i) {
+        const uint32_t now = g_raw[b.place + i];
+        if (const auto sent = g_sent.find(b.at + i * 4); sent == g_sent.end() || sent->second != now) role.See(now);
+        if (b.old != ~0u) role.See(g_base[b.old + i]);
+    };
+    for (int t = 0; t < kTables; ++t)
+        if (const auto it = sizes.find(0x40000000 | t); it != sizes.end())
+            if (const Block* b = g_map->Find(g_tables[t].at); b && g_tables[t].at + g_tables[t].size <= b->at + b->size)
+                for (uint32_t at = (g_tables[t].at - b->at) / 4, end = at + g_tables[t].size / 4; at < end; at += g_tables[t].entry / 4)
+                    for (auto& [i, role] : it->second) see(*role, *b, at + i);
+    for (const Block& b : g_now.blocks)
+        if (const auto it = sizes.find(Kin(b)); it != sizes.end())
+            for (auto& [i, role] : it->second) see(*role, b, i);
+    Puts puts;
+    for (const Write& w : writes) puts[w.at] = w.put;
+    uint32_t refused = 0, kept = 0;
+    std::map<std::string, uint32_t> counts;
+    for (Write& w : writes) {
+        const Role& r = roles[WhereOf(w)];
+        const char* why = Wrong(w, r, puts);
+        if (!why) continue;
+        if (++counts[why]; (why == kNumberForAddress || why == kNoObject || why == kUnknown) && ++kept <= kMostKept) w.put = g_raw[w.at], w.from = kOurs;
+        else ++refused;
+        if (refused + kept <= (Tests() ? 40u : 3u))
+            dslog::Write("Mend: %s, %s: block %u (%X bytes) +%X: %X -> %X, theirs %d, ours %d, there %d", w.from == kOurs ? "kept" : "refused", why, w.block->number, w.block->size, (w.at - w.block->place) * 4, g_raw[w.at], w.put, w.theirs, g_now.kinds[w.at], r.holds);
+    }
+    for (const auto& [why, n] : counts) dslog::Write("Mend: %u times %s", n, why.c_str());
+    return refused;
+}
+// Names of files the game loads later: never from another PC (they are the same in the same level anyway).
+bool Name(uint32_t at) {
+    const uint32_t campaign = *reinterpret_cast<const uint32_t*>(0x60EDC0), next = *reinterpret_cast<const uint32_t*>(0x5E7028);
+    return at == 0x5E7028 || at == 0x60EDC0 || at - next < 256 || at - 0x606880 < 256 || (campaign && at - (campaign + 0x14) < 0x46);
+}
+// The game's own tables are made with the level: where they are and how many entries they have stays this PC's. The place where the next entry
+// goes is looked up unchecked: only one there is.
+bool Fixed(uint32_t at, uint32_t put) {
+    struct Shape { uint32_t root, base, count, next; };
+    static constexpr Shape kShapes[] = {{0x63C974, 4, 0xC, 0}, {0x63C978, 8, 0x10, 0xC}, {0x63C9A4, 0, 8, 4}, {0x63C9D0, 0, 4, 8}, {0x63C9D4, 0, 4, 8}};
+    for (const Shape& s : kShapes) {
+        const uint32_t x = *reinterpret_cast<const uint32_t*>(s.root);
+        if (at == s.root || (x && (at == x + s.base || at == x + s.count || (s.root == 0x63C974 && at == x + 8)))) return true;
+        if (x && s.next && at == x + s.next) return put >= *reinterpret_cast<const uint32_t*>(x + s.count);
+    }
+    return false;
+}
+bool g_refused = false;
 uint32_t Apply(uint32_t& changedBlocks) {
     const State& s = g_now;
+    std::vector<Write> writes;
+    g_refused = false;
     uint32_t changed = 0;
     const Block* last = nullptr;
     int told = 0;
@@ -525,7 +747,7 @@ uint32_t Apply(uint32_t& changedBlocks) {
             const uint32_t v = in[kWords / 8 + k];
             uint32_t put = v;
             if ((theirs & 3) == kAddress) {
-                if (raws >= end) return changed;
+                if (raws >= end) return g_refused = true, 0;
                 put = *raws++;                               // in case it's a number
             }
             if (theirs == kOwn || ours == kOwn || !((theirs | ours) & kChanged) || (theirs == ours && v == s.words[at])) continue;
@@ -533,24 +755,27 @@ uint32_t Apply(uint32_t& changedBlocks) {
             if (!b || at - b->place >= b->size / 4) continue;
             uint32_t mine = 0;
             const bool had = Beginning(at, mine);
+            From from = kAsSent;
             if (!(theirs & kChanged) && ((theirs & 3) == kForeign || b->number <= g_first)) {
                 if (!had) continue;                          // the host still has the beginning's: so does this PC then
-                put = mine;
+                put = mine, from = kOurs;
             } else if (had && mine == put && (theirs & 3) != kForeign) {
-                                                             // the same on both at the beginning: a number, whatever it looks like
+                from = kOurs;                                // the same on both at the beginning: a number, whatever it looks like
             } else if (theirs & kNamed) {
+                from = kTranslated;
                 if (const auto it = g_textures.find(v); it != g_textures.end()) put = it->second;
                 else if (!g_raw[at] && !g_textures.empty()) put = g_textures.begin()->second;   // a texture this PC hasn't: any is better than none
                 else continue;
             } else if ((theirs & 3) == kForeign) {
                 if (!Beginning(v, put)) continue;
+                from = kElsewhere;
             } else if ((theirs & 3) == kAddress && !((v & 3) && (ours & 3) == kPlain)) {   // (odd, and ours is a number: so is theirs)
                 const Block* t = At(v / 4);
                 if (!t || v - t->place * 4 > t->size) continue;
-                put = t->at + (v - t->place * 4);
+                put = t->at + (v - t->place * 4), from = kTranslated;
             }
-            if (put == g_raw[at]) continue;
-            reinterpret_cast<uint32_t*>(b->at)[at - b->place] = put;
+            if (put == g_raw[at] || Name(b->at + (at - b->place) * 4) || Fixed(b->at + (at - b->place) * 4, put)) continue;
+            writes.push_back({at, put, b, from, theirs});
             ++changed;
             if (b != last) ++changedBlocks, last = b;
             if (Tests() && told++ < 40000) {
@@ -559,6 +784,13 @@ uint32_t Apply(uint32_t& changedBlocks) {
                              x ? s.words[at] - x->place * 4 : 0, y ? y->number : 0, y ? v - y->place * 4 : 0);
             }
         }
+    }
+    static const bool judged = !(testenv("DS_MENDALL") && features::ProbeTest());   // tests: written in spite of it
+    if (Refused(writes) && judged) return g_refused = true, changedBlocks = 0, 0;
+    for (const Write& w : writes) {
+        const uint32_t at = w.block->at + (w.at - w.block->place) * 4;
+        *reinterpret_cast<uint32_t*>(at) = w.put;
+        if (w.from != kOurs) g_sent[at] = w.put;
     }
     return changed;
 }
@@ -641,11 +873,13 @@ void features::MendPlace(bool on) {   // a level of an online game begins to loa
     dslog::Write("Mend: the level's memory is place %d, %u and %u blocks left there, most %u KB", last, static_cast<unsigned>(g_places[0].Blocks()), static_cast<unsigned>(g_places[1].Blocks()), std::max(g_places[0].Most(), g_places[1].Most()) >> 10);
 }
 int features::MendNews() { const int news = g_news; g_news = 0; return news; }
-bool features::MendHopeless() { return g_noMatches >= 3; }
+bool features::MendHopeless() { return g_noMatches >= 6; }
 void features::MendLevelStart() { g_noMatches = 0, g_news = 0, memset(g_done, 0, sizeof g_done), g_first = *reinterpret_cast<uint32_t*>(kNumber), g_now.frame = 0, g_baseBlocks.clear(); }
 void features::MendBegin() {   // the level's first frames, while the two are still the same
     const double t = Ms();
     g_baseBlocks = Blocks();
+    g_sent.clear();
+    Called(0);                                               // before anything comes from a host
     if (Tests() || (testenv("DS_BLOCKS") && features::ProbeTest()))
         if (FILE* f = fopen("blocks.txt", "w")) {
             for (int i = 0; i < 4096; ++i)
@@ -724,7 +958,7 @@ bool features::Mend(uint32_t frame) {
     const double begun = Ms();
     if (features::NetPlayer() == net::Host() && g_now.frame)   // the other PCs may still be asking about the last time
         while (!AllDone() && !net::Alone() && Ms() - begun < 2000) net::Poll();
-    memset(g_done, 0, sizeof g_done);
+    memset(g_done, 0, sizeof g_done), g_counted = false, g_stage = -1;
     Capture(frame);
     const double noted = Ms();
     if (features::NetPlayer() == net::Host()) {
@@ -736,7 +970,8 @@ bool features::Mend(uint32_t frame) {
     const uint32_t asks = (static_cast<uint32_t>(s.groups.size()) + kPerAsk - 1) / kPerAsk;
     g_hadGroups.assign(asks, 0), g_hadPages.assign(s.groups.size(), 0), g_wantGroups.clear(), g_wantPages.clear();
     g_data.clear(), g_slot.assign(s.pages.size(), 0), g_dataHere = 0, g_noMatch = false;
-    int stage = 0, rounds = 0;
+    int& stage = g_stage = 0;
+    int rounds = 0;
     double asked = 0;
     uint32_t cursor = 0, before = 0, start = 0, sentNow = 0;
     while (!net::Alone() && !g_noMatch && Ms() - noted < 8000) {
@@ -780,6 +1015,12 @@ bool features::Mend(uint32_t frame) {
     uint32_t blocks = 0;
     const double got = Ms();
     const uint32_t changed = complete ? Apply(blocks) : 0;
+    if (complete && g_refused) {                             // the host hears that it wasn't possible (a mark that isn't its own)
+        g_now.mark = ~g_now.mark;
+        for (int i = 0; i < 3; ++i) Tell(net::Host(), AskPages, 0, 0, nullptr, 0);
+        dslog::Write("Mend: frame %u NOT DONE: what the host sent isn't in order here, nothing was written", frame);
+        return false;
+    }
     if (complete || g_noMatch) Dump(frame);
     if (complete)
         for (int i = 0; i < 3; ++i) Tell(net::Host(), Done, 0, 0, nullptr, 0);

@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #include "core/log.h"
 #include "features/features.h"
@@ -160,6 +161,16 @@ padlayout::Context padlayout::ContextOf(int a) {
 
 // Hold breath is on the left stick's press, where that is free (not in CLASSIC); also in a player's own layout from before 0.22.
 void GiveBreathTo(padlayout::Layout& l) {
+    // In the menus Circle / B always goes back and Cross / A on, in the classic layout too.
+    for (const auto& [action, button] : {std::pair{65, 1}, std::pair{66, 2}}) {
+        for (int32_t& e : l.entry[action])
+            if (Type(e) == kButton) e = -1;
+        for (int32_t& e : l.entry[action])
+            if (e < 0) {
+                e = kButton << 16 | button;
+                break;
+            }
+    }
     constexpr int kLeftStick = 9;
     if (padlayout::ButtonOf(l, padlayout::kBreath) >= 0) return;
     for (int a = 0; a < padlayout::kActions; ++a)

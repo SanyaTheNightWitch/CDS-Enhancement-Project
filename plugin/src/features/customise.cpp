@@ -576,6 +576,7 @@ void SetChoiceString(HKEY key, bool fallback, const std::string& name, const std
     if (!fallback) RegDeleteKeyValueA(HKEY_CURRENT_USER, kRegKey, name.c_str());  // no stale HKCU copy
 }
 bool GetChoiceString(const std::string& name, char* buf, DWORD size) {
+    if (const char* t = features::ProbeTest() && name.starts_with("LoadoutSP") ? testenv("DS_SAVED") : nullptr) return strcpy_s(buf, size, t), true;   // tests: what was saved
     DWORD n = size;
     if (RegGetValueA(HKEY_CURRENT_USER, kRegKey, name.c_str(), RRF_RT_REG_SZ, nullptr, buf, &n) == ERROR_SUCCESS)
         return true;
@@ -682,14 +683,16 @@ bool Prisoner(uint8_t* soldier) {
     return (*reinterpret_cast<uint32_t*>(soldier + 0x284) & 0x200) || (!g_mid && RoleOf(soldier) == 1);
 }
 
-// What is remembered of him for the next mission: a prisoner's empty hands aren't a choice, his weapons stay as they were.
+int Own();
+// What is remembered of him for the next mission: a prisoner's empty hands aren't a choice, his weapons stay as they were. The same for one of
+// whom only the looks were chosen (LooksOnly): the mission's weapons he carries aren't a choice either.
 std::string KeptChoice(const Member& m, const std::string& before) {
     const std::string now = CurrentChoice(m);
-    if (!Prisoner(m.soldier)) return now;
+    if (!Prisoner(m.soldier) && (Own() >> m.role & 17) != 16) return now;
     size_t a = now.find(';'), b = before.find(';');
     if (a != std::string::npos) a = now.find(';', a + 1);
     if (b != std::string::npos) b = before.find(';', b + 1);
-    return a == std::string::npos || b == std::string::npos ? before : now.substr(0, a) + before.substr(b);
+    return a == std::string::npos ? before : now.substr(0, a) + (b == std::string::npos ? "" : before.substr(b));
 }
 
 // Applies a kit string where it still fits (weapons found in this mode and loadable in this level).
@@ -701,12 +704,13 @@ void ApplyChoice(const Member& m, const std::string& value) {
         part.push_back(value.substr(a, b - a));
         a = b + 1;
     }
-    if (part.size() < 5) return;
+    if (part.size() < 2) return;
     const int uniform = atoi(part[0].c_str()), index = atoi(part[1].c_str());
     if (uniform >= 0 && uniform < kSides && index >= 0 && index < SkinCount(uniform, m.role) && Selectable(uniform, m.role, index))
         if (uint8_t* entry = SkinEntry(uniform, m.role, index))
             if (entry != *reinterpret_cast<uint8_t**>(m.soldier + 0x2A68)) ApplySkin(m.soldier, entry);
     if (Prisoner(m.soldier)) return dslog::Write("Customise: %s is a prisoner - no weapons until he is free", kRoleNames[m.role]);
+    if (part.size() < 5) return;   // looks only
     const Slot slots[3] = {Slot::Main, Slot::Sidearm, Slot::Launcher};
     for (int k = 0; k < 3; ++k) {
         const std::string& want = part[2 + k];
@@ -760,13 +764,46 @@ std::vector<std::string> SplitChoice(const std::string& value) {
     return part;
 }
 
+// A new campaign starts with each mission's own kit. Whose kit is his own choice in it (changed on the screen, or the saved one taken):
+// only that goes on to the next missions. Bits by role; registry LoadoutOwn<SP|Coop>, none yet = all, as before there was this.
+int g_own[2] = {-1, -1};
+uint8_t g_netOwn = 0;   // online: the same on every PC. By role: bit 0-3 his whole kit was chosen, bit 4-7 only his looks (a prisoner's)
+bool g_newCampaign = false;   // the next level begins one: nobody's kit is chosen yet
+std::string OwnValue() { return *reinterpret_cast<int*>(0x606410) ? "LoadoutOwnCoop" : "LoadoutOwnSP"; }
+int Own() {
+    if (Linked()) return g_netOwn;
+    int& own = g_own[*reinterpret_cast<int*>(0x606410) ? 1 : 0];
+    char buf[16] = {};
+    if (own < 0) own = !features::ProbeTest() && GetChoiceString(OwnValue(), buf, sizeof buf) ? atoi(buf) & 255 : 15;
+    return own;
+}
+void SetOwn(int own) {
+    if (Linked()) return void(g_netOwn = static_cast<uint8_t>(own));
+    if (own == Own()) return;
+    g_own[*reinterpret_cast<int*>(0x606410) ? 1 : 0] = own;
+    HKEY key;
+    bool fallback;
+    if (features::ProbeTest() || !OpenChoiceKey(&key, &fallback)) return;
+    SetChoiceString(key, fallback, OwnValue(), std::to_string(own));
+    RegCloseKey(key);
+}
+// By role, as the screen opened: what he had, and what he saved last (offered: Triangle / Y / R).
+std::string g_atOpen[4], g_saved[4];
+bool g_savedOn[4] = {};
+void NoteOwn() {   // as it closes: who has something else now
+    int own = Own();
+    for (int i = 0; i < g_squadCount; ++i)
+        if (const int role = g_squad[i].role; role >= 0 && role < 4 && CurrentChoice(g_squad[i]) != g_atOpen[role]) own |= (Prisoner(g_squad[i].soldier) ? 16 : 1) << role;
+    SetOwn(own);
+}
+
 void SaveChoices() {
     if (features::ProbeTest()) return;   // test runs leave the user's choices alone
     HKEY key;
     bool fallback;
     if (!OpenChoiceKey(&key, &fallback)) return;
     for (int i = 0; i < g_squadCount; ++i)
-        if (!Linked() || OwnerOf(g_squad[i].soldier) == features::NetPlayer()) {
+        if ((!Linked() || OwnerOf(g_squad[i].soldier) == features::NetPlayer()) && (Own() >> g_squad[i].role & 17)) {
             char before[512] = {};
             GetChoiceString(ChoiceValue(g_squad[i].role), before, sizeof before);
             const std::string keep = KeptChoice(g_squad[i], before);
@@ -780,14 +817,24 @@ void SaveChoices() {
 char g_netKits[4][features::kKitText] = {};
 int g_team = 0;
 bool g_newGame = true;
+// Without the uniform, if it is the other side's.
+std::string ForSide(std::string kit, int side) {
+    const int uniform = atoi(kit.c_str());
+    size_t cut = kit.find(';');
+    if ((uniform == 0 || uniform == 1) && uniform != side && cut != std::string::npos && (cut = kit.find(';', cut + 1)) != std::string::npos)
+        kit = "-1;-1" + kit.substr(cut);
+    return kit;
+}
+std::string Looks(const std::string& kit) {   // "uniform;face" of it
+    const size_t a = kit.find(';'), b = a == std::string::npos ? a : kit.find(';', a + 1);
+    return kit.substr(0, b);
+}
 void ApplyNetKits() {
     for (int i = 0; i < g_squadCount; ++i) {
         std::string kit = g_netKits[g_squad[i].role];
-        if (kit.empty()) continue;
-        const int uniform = atoi(kit.c_str());
-        size_t cut = kit.find(';');
-        if (g_newGame && (uniform == 0 || uniform == 1) && uniform != g_team && cut != std::string::npos && (cut = kit.find(';', cut + 1)) != std::string::npos)
-            kit = "-1;-1" + kit.substr(cut);
+        if (kit.empty() || !(Own() >> g_squad[i].role & 17)) continue;
+        if (!(Own() >> g_squad[i].role & 1)) kit = Looks(kit);
+        if (g_newGame) kit = ForSide(kit, g_team);
         ApplyChoice(g_squad[i], kit);
         dslog::Write("Customise: %s - %s", kRoleNames[g_squad[i].role], kit.c_str());
         dslog::Write("Customise: %s now %s", kRoleNames[g_squad[i].role], CurrentChoice(g_squad[i]).c_str());
@@ -797,11 +844,24 @@ void ApplyNetKits() {
 void ApplyChoices() {
     for (auto& r : g_special) r[0].clear(), r[1].clear();   // (a new level: on every PC alike)
     if (Linked()) return ApplyNetKits();
+    if (g_newCampaign) g_newCampaign = false, SetOwn(0);
     for (int i = 0; i < g_squadCount; ++i) {
         char buf[512] = {};
-        if (!GetChoiceString(ChoiceValue(g_squad[i].role), buf, sizeof buf)) continue;
-        ApplyChoice(g_squad[i], buf);
+        if (!(Own() >> g_squad[i].role & 17) || !GetChoiceString(ChoiceValue(g_squad[i].role), buf, sizeof buf)) continue;
+        ApplyChoice(g_squad[i], Own() >> g_squad[i].role & 1 ? std::string(buf) : Looks(buf));
         dslog::Write("Customise: %s - last choices applied", kRoleNames[g_squad[i].role]);
+    }
+}
+
+void NoteOpening() {
+    for (int i = 0; i < 4; ++i) g_atOpen[i].clear(), g_saved[i].clear(), g_savedOn[i] = false;
+    for (int i = 0; i < g_squadCount; ++i) {
+        const int role = g_squad[i].role;
+        if (role < 0 || role > 3) continue;
+        char buf[512] = {};
+        g_atOpen[role] = CurrentChoice(g_squad[i]);
+        if (Linked()) g_saved[role] = ForSide(g_netKits[role], g_team);
+        else if (GetChoiceString(ChoiceValue(role), buf, sizeof buf)) g_saved[role] = ForSide(buf, *reinterpret_cast<const int*>(0x60ED1C));
     }
 }
 
@@ -1027,6 +1087,7 @@ void Open(bool linked = false) {
     if (!OwnKits() && !BootCamp() && !linked) ApplyChoices();   // a linked level has the carried kit (ApplyCarry) instead
     ApplyScriptKits();   // a Lua mission's own kits win over the remembered choices
     for (int i = 0; i < g_squadCount; ++i) HoldMain(g_squad[i].soldier);
+    NoteOpening();
     Settle();
     Freeze();
     if (Linked()) features::SetSceneFog(true, kFogColour, kFogStart, kFogEnd);
@@ -1070,6 +1131,7 @@ void OpenMidOnline(int p) {
         g_squadCount = n;
         for (Screen& s : g_screens) s = Screen{};
         g_mid = true, g_phase = Phase::Open, g_settleUntil = 0;
+        NoteOpening();
         Freeze();
     }
     Turn(p);
@@ -1108,15 +1170,18 @@ void OpenMid() {
     for (int i = 0; i < g_squadCount; ++i)
         if (g_squad[i].soldier == player) S->sel = i;
     g_settleUntil = 0;   // frozen from the first frame: there may be a fight going on
+    NoteOpening();
     Freeze();
     dslog::Write("Customise: opened during %s, %d soldiers", g_level, g_squadCount);
 }
 
 void Close(bool gone = false) {   // gone: the level was replaced under the open screen, its soldiers are freed memory
     if (gone) g_squadCount = 0;
+    if (!gone && (Linked() || (!g_mid && !g_linkedLevel)) && !OwnKits() && !BootCamp()) NoteOwn();
     if (!gone && !g_mid && !g_linkedLevel && !OwnKits() && !BootCamp()) SaveChoices();   // (carried / mission kits aren't choices)
     if (Linked()) {
         for (int i = 0; i < g_squadCount; ++i) {   // for the next mission
+            if (!(Own() >> g_squad[i].role & 17)) continue;   // the mission's own: the next has its own, too
             const std::string kit = KeptChoice(g_squad[i], g_netKits[g_squad[i].role]);
             strcpy_s(g_netKits[g_squad[i].role], kit.size() < features::kKitText ? kit.c_str() : "");
             dslog::Write("Customise: %s ends with %s", kRoleNames[g_squad[i].role], kit.c_str());
@@ -1137,16 +1202,16 @@ void Close(bool gone = false) {   // gone: the level was replaced under the open
 
 // ---- input ----
 enum : uint32_t { kUp = 1, kDown = 2, kLeft = 4, kRight = 8, kAccept = 16, kPrev = 32, kNext = 64, kTabPrev = 128, kTabNext = 256,
-                  kPlay = 512 };
+                  kPlay = 512, kSaved = 1024 };
 uint32_t g_prevPad[8] = {}, g_prevKeys = 0;
 bool MouseHere() { return Linked() || !Players() || features::CoopJoystick(g_turn) < 0; }   // whoever is choosing now has the keyboard and the mouse
-enum Spot { kSpotRow = 0, kSpotSoldier = 20, kSpotTab = 40, kSpotPage = 60, kSpotObjective = 80, kSpotTime = 100, kSpotPlay = 110, kSpotAccept = 111 };   // what a click may land on
+enum Spot { kSpotRow = 0, kSpotSoldier = 20, kSpotTab = 40, kSpotPage = 60, kSpotObjective = 80, kSpotTime = 100, kSpotPlay = 110, kSpotAccept = 111, kSpotSaved = 112 };   // what a click may land on
 struct Area { int id; float x, y, w, h; };
 std::vector<Area> g_areas;   // as drawn last
 void Clickable(int id, float x, float y, float w, float h) { g_areas.push_back({id, x, y, w, h}); }
 
 uint32_t ReadInput() {
-    const int count = std::min(*reinterpret_cast<int*>(kJoystickCount), 8);
+    const int count = features::PadCount();
     int onlyPad = Players() && !Linked() ? features::CoopJoystick(g_turn) : -2;   // -1 = keyboard player, -2 = anyone
     if (onlyPad >= 8) onlyPad = -2;  // no game joystick (dev CoopFakeJoin test players): anyone
     uint32_t in = 0;
@@ -1158,21 +1223,23 @@ uint32_t ReadInput() {
         if (edge & (1u << 14 | 1u << 18)) in |= kDown;
         if (edge & (1u << 15 | 1u << 19)) in |= kLeft;
         if (edge & (1u << 13 | 1u << 17)) in |= kRight;
-        if (edge & (1u << 2)) in |= kAccept;
+        if (edge & (1u << 2) || (g_mid && edge & (1u << 1))) in |= kAccept;   // (during a mission Circle / B closes it, too)
         if (edge & (1u << 6)) in |= kPrev;      // L1
         if (edge & (1u << 7)) in |= kNext;      // R1
         if (edge & (1u << 4)) in |= kTabPrev;   // L2
         if (edge & (1u << 5)) in |= kTabNext;   // R2
         if (edge & (1u << 3)) in |= kPlay;      // Square / X: play the overview
+        if (edge & (1u << 0)) in |= kSaved;     // Triangle / Y: the saved loadout, and back
     }
     static const int map[][2] = {{VK_UP, kUp},       {VK_DOWN, kDown}, {VK_LEFT, kLeft},  {VK_RIGHT, kRight},
                                  {VK_RETURN, kAccept}, {'Q', kPrev},    {'E', kNext},      {VK_PRIOR, kPrev},
-                                 {VK_NEXT, kNext},     {VK_SPACE, kPlay}, {'W', kUp},      {'S', kDown},
+                                 {VK_NEXT, kNext},     {VK_SPACE, kPlay}, {'R', kSaved}, {'W', kUp},      {'S', kDown},
                                  {'A', kLeft},         {'D', kRight}};
     uint32_t keys = 0;
     if (onlyPad < 0) {
         for (auto& k : map)
             if (features::KeyHeld(k[0])) keys |= k[1];
+        if (g_mid && features::KeyHeld(VK_ESCAPE)) keys |= kAccept, features::SwallowSkipKeys();
         if (features::KeyHeld(VK_TAB)) keys |= features::KeyHeld(VK_SHIFT) ? kTabPrev : kTabNext;   // Shift+Tab: back
     }
     if (g_primed) in |= keys & ~g_prevKeys;
@@ -1488,10 +1555,33 @@ uint32_t Click(int id, int arrow) {
     else if (id >= kSpotTime && id < kSpotPlay) S->mrow = static_cast<int>(g_objectives.size()) + id - kSpotTime;
     else if (id == kSpotPlay) return kPlay;
     else if (id == kSpotAccept) return kAccept;
+    else if (id == kSpotSaved) return kSaved;
     if (id == kSpotPage && arrow) { S->textPage = std::max(0, std::min(S->textPages - 1, S->textPage + arrow)); return 0; }
     return arrow < 0 ? kLeft : arrow > 0 ? kRight : 0;
 }
 
+// The saved loadout for this player's soldiers, or back to what they had when the screen opened.
+bool SavedFits(int i) {
+    const int role = g_squad[i].role;
+    return Mine(i) && role >= 0 && role < 4 && !g_saved[role].empty() && g_saved[role] != g_atOpen[role] && !KitRule(g_squad[i].soldier) && !Prisoner(g_squad[i].soldier);
+}
+int SavedState() {   // 0 nothing to offer, 1 the saved one, 2 back
+    int state = 0;
+    for (int i = 0; i < g_squadCount; ++i)
+        if (SavedFits(i)) state = std::max(state, g_savedOn[g_squad[i].role] ? 2 : 1);
+    return state;
+}
+void TakeSaved() {
+    const int state = SavedState();
+    for (int i = 0; state && i < g_squadCount; ++i) {
+        if (!SavedFits(i)) continue;
+        const int role = g_squad[i].role;
+        g_savedOn[role] = state == 1;
+        ApplyChoice(g_squad[i], state == 1 ? g_saved[role] : g_atOpen[role]);
+        HoldMain(g_squad[i].soldier);
+        dslog::Write("Customise: %s - %s, now %s", kRoleNames[role], state == 1 ? "saved loadout" : "as it was", CurrentChoice(g_squad[i]).c_str());
+    }
+}
 void Work(uint32_t in);
 void Update() {
     if (Linked()) {
@@ -1541,6 +1631,7 @@ void Work(uint32_t in) {
     }
     if (MapTab()) ReadObjectives();
     if (S->tab == kTabOverview && (in & kPlay)) features::StartOverview();
+    if (S->tab == kTabSquad && (in & kSaved)) TakeSaved();
     if (S->tab == kTabSquad && (in & kPlay)) S->amounts = !S->amounts;   // Square / X / Space: what or how many
     if (S->tab == kTabBriefing) {
         if (in & kUp) S->textPage = std::max(0, S->textPage - 1);
@@ -1695,7 +1786,7 @@ void MissionLateDraw(float W, float H) {
         Text("NIGHT-VISION OVERVIEW", x, y, kGoldText);
         y += H * 0.05f;
         for (const std::string& l : Wrap(overlay::MenuFont(), "A fly-over of the mission area in night vision, showing each objective, with the "
-                                                              "radio briefing. Skip it any time with Esc, Enter, Cross or Circle.", maxW)) {
+                                                              "radio briefing. Enter, Space or Cross / A skips it.", maxW)) {
             Text(l.c_str(), x, y, kWhite);
             y += H * 0.032f;
         }
@@ -1869,6 +1960,13 @@ void DrawScreen(float W, float H) {
         Text(name, W * 0.06f, y + rowH * 0.45f, i == S->sel ? kWhite : Mine(i) ? kDim : 0xFF606870, true);
         Text(sub, W * 0.06f, y + rowH * 0.80f, Mine(i) ? kDim : 0xFF606870);
     }
+    if (const int saved = SavedState()) {   // what this player saved last, one press away
+        int style = Players() && !Linked() ? features::CoopPromptStyle(g_turn) : -1;
+        if (style < 0) style = features::KeyboardInUse() ? 0 : features::PadStyleXbox() ? 2 : 1;
+        const std::string key = !overlay::GlyphsReady() ? (style ? "TRIANGLE" : "R") : !style ? overlay::IconChar(overlay::Icon::KbR) : overlay::IconChar(style == 2 ? overlay::Icon::XbTriangle : overlay::Icon::PsTriangle);
+        Text((key + "  " + (saved == 1 ? "SAVED LOADOUT" : "UNDO")).c_str(), W * 0.06f, H * 0.83f, kGoldText);
+        Clickable(kSpotSaved, W * 0.04f, H * 0.79f, W * 0.30f, H * 0.06f);
+    }
     const Member& m = g_squad[S->sel];
     const float optH = H * kOptH;
     for (int r = 0; r < kRowCount; ++r) {
@@ -1948,25 +2046,34 @@ void features::OwnKits(char (&kits)[4][kKitText]) {
         if (GetChoiceString(name, buf, sizeof buf) && strlen(buf) < kKitText) strcpy_s(kits[role], buf);
     }
 }
+namespace {
+void KitFrom(char (&to)[features::kKitText], const char (&from)[features::kKitText]) {   // from another PC: names, or nothing
+    memcpy(to, from, sizeof to), to[sizeof to - 1] = 0;
+    for (const char* c = to; *c; ++c)
+        if (static_cast<unsigned char>(*c) < ' ' || strchr("\\/:", *c)) return void(to[0] = 0);
+}
+}  // namespace
 void features::UseKits(const char (&kits)[4][kKitText], int team) {
-    memcpy(g_netKits, kits, sizeof g_netKits);
-    for (auto& k : g_netKits) k[kKitText - 1] = 0;
-    g_team = team, g_newGame = true;
+    for (int i = 0; i < 4; ++i) KitFrom(g_netKits[i], kits[i]);
+    g_team = team != 0, g_newGame = true, g_netOwn = 0;
     memset(g_carried, 0, sizeof g_carried), g_carriedFrom[0] = 0;
 }
 void features::LevelCarryNow(LevelCarry& c) {
     memcpy(c.kits, g_netKits, sizeof c.kits), memcpy(c.carried, g_carried, sizeof c.carried), memcpy(c.from, g_carriedFrom, sizeof c.from);
-    c.team = g_team, c.newGame = g_newGame, c.ticks = g_ticks;
+    c.team = g_team, c.newGame = (g_newGame ? 1 : 0) | g_netOwn << 8, c.ticks = g_ticks;
     TimeCarry(c.hour, c.ruled, false);
 }
 void features::LevelCarryBack(const LevelCarry& c) {
-    memcpy(g_netKits, c.kits, sizeof c.kits), memcpy(g_carried, c.carried, sizeof c.carried), memcpy(g_carriedFrom, c.from, sizeof c.from);
-    for (int i = 0; i < 4; ++i) g_netKits[i][kKitText - 1] = g_carried[i][kKitText - 1] = 0;
+    for (int i = 0; i < 4; ++i) KitFrom(g_netKits[i], c.kits[i]), KitFrom(g_carried[i], c.carried[i]);
+    memcpy(g_carriedFrom, c.from, sizeof c.from);
     g_carriedFrom[sizeof g_carriedFrom - 1] = 0;
-    g_team = c.team, g_newGame = c.newGame != 0, g_ticks = c.ticks;
+    g_team = c.team != 0, g_newGame = c.newGame & 1, g_netOwn = static_cast<uint8_t>(c.newGame >> 8 & 255), g_ticks = std::max(c.ticks, 0);
     LevelCarry t = c;
+    if (!(t.hour >= -24.0f && t.hour <= 48.0f)) t.hour = -1.0f;
     TimeCarry(t.hour, t.ruled, true);
 }
+void features::NewCampaignKits(bool begins) { g_newCampaign = begins; }
+bool features::LoadoutMid() { return g_mid; }
 void features::CloseLoadout(int player) { g_screens[player].open = false; }
 std::vector<features::ObjectiveLine> features::Objectives() {
     ReadObjectives();

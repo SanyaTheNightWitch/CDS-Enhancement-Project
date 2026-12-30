@@ -145,6 +145,7 @@ __declspec(naked) void PadStub() {
 
 uint32_t features::PadMenuButtons(int j, uint32_t held) {
     if (j < 0 || j >= kMaxJoysticks) return held;
+    held = PadSwallowed(j, held);
     PadMenu& p = g_padMenu[j];
     if (*reinterpret_cast<const uint32_t*>(0x617C18) != 0xE || features::CustomiseOpen()) {   // the game's menus and the squad screen have them all
         p = {}, p.eaten = held;
@@ -261,10 +262,22 @@ features::PadType features::JoystickType(int joystick) {
     if (!dev) return PadType::Generic;
     Known& k = g_known[joystick];
     if (k.device != dev) k = {dev, TypeOf(dev)};
+    if (k.type == PadType::Generic && padio::IsXInput(joystick)) k.type = PadType::Xbox, dslog::Write("Pad: joystick %d speaks XInput -> Xbox layout", joystick);
     return k.type;
 }
 
+int features::PadCount() {   // the game's joysticks, 8 at most
+    const int count = std::min(*reinterpret_cast<int*>(kJoystickCount), kMaxJoysticks);
+#ifndef DS_DIST
+    static const bool pretend = testenv("DS_PAD") || testenv("DS_STEPS");
+    if (pretend) return std::max(count, 1);
+#endif
+    return count;
+}
 uint32_t features::ReadJoystick(int joystick) {
+#ifndef DS_DIST
+    if (!joystick && TestPadDown()) return TestPadDown();
+#endif
     if (joystick < 0 || joystick >= kMaxJoysticks) return 0;
     void* dev = reinterpret_cast<void**>(kJoysticks)[joystick];
     if (!dev) return 0;

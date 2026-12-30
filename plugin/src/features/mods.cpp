@@ -78,6 +78,7 @@ std::vector<ModFile> g_weaponFiles;                               // .weapon: re
 std::vector<std::string> g_bankPacks;                             // .sch files: sound banks added to every level
 // Game data a mod uses without shipping it (built from the player's own install at start-up, BuildReferences):
 // .uses lists, .envpatch / .rmdpatch = a scene / route network as changes against the game's own file.
+std::vector<std::string> g_picturePacks;                           // .hdpack: larger pictures (hdpack.cpp)
 std::vector<ModFile> g_usesFiles, g_envPatches, g_rmdPatches, g_binPatches;
 // .sch files named like a game level cache (MISSION1.SCH ...): their samples replace that level's samples with the
 // same language + id (e.g. ModKit cli/ds_gc_audio.py: the GameCube's higher-rate sound effects). Upper-case name ->
@@ -218,6 +219,11 @@ void ScanFolder(const std::string& dir, int mod, int& count) {
             ++count;
             continue;
         }
+        if (key.size() > 7 && key.compare(key.size() - 7, 7, ".HDPACK") == 0) {
+            g_picturePacks.push_back(path);
+            ++count;
+            continue;
+        }
         if (key.size() > 4 && key.compare(key.size() - 4, 4, ".SCH") == 0) {
             if (GetFileAttributesA((GameDir() + "\\" + fd.cFileName).c_str()) != INVALID_FILE_ATTRIBUTES)
                 g_levelSounds[key].push_back(path);   // named like a level cache: replaces its samples
@@ -308,8 +314,7 @@ bool WriteAll(const std::string& path, const std::string& data) {
 }
 
 // The game's own copy of `name` from the archives in the game folder (catalog.dat first: it holds the tables).
-bool ReadGameFile(const std::string& name, std::string& out) {
-    const uint32_t hash = ArchiveHash(name);
+bool ReadGameHash(uint32_t hash, std::string& out) {
     std::vector<std::string> dats = {"catalog.dat"};
     WIN32_FIND_DATAA fd;
     HANDLE h = FindFirstFileA((GameDir() + "\\*.dat").c_str(), &fd);
@@ -341,6 +346,7 @@ bool ReadGameFile(const std::string& name, std::string& out) {
     }
     return false;
 }
+bool ReadGameFile(const std::string& name, std::string& out) { return ReadGameHash(ArchiveHash(name), out); }
 
 std::string TempDir() {
     char tmp[MAX_PATH] = {};
@@ -1591,7 +1597,29 @@ const ModFile* Find(const char* name) {
     return it == g_files.end() ? nullptr : &it->second;
 }
 
+// Mission 8 gives the squad a TOW Humvee, whichever side they are on. The SAS get their Land Rover instead: another copy of the scene with
+// that vehicle in both places (the one they drive and the one of the opening film), handed out while the side is SAS. Same seats in the same
+// order; its files are those the vehicle spawner takes from the game anyway. A game saved by an older version keeps its Humvee.
+constexpr const char* kRoverScenes[2] = {"MISSION8.ENV", "VS_MISSION8.ENV"};
+std::string g_rover[2];
+bool g_oldSave = false;
+const std::string* RoverScene(const char* name) {
+    const size_t n = name ? strlen(name) : 0;
+    if (n < 4 || _stricmp(name + n - 4, ".env")) return nullptr;
+    const char* base = name;
+    for (const char* p = name; *p; ++p)
+        if (*p == '\\' || *p == '/') base = p + 1;
+    for (int i = 0; i < 2; ++i)
+        if (!_stricmp(base, kRoverScenes[i])) return *reinterpret_cast<const int*>(0x60ED1C) == 0 && !g_oldSave && !g_rover[i].empty() ? &g_rover[i] : nullptr;
+    if (strstr(Upper(base).c_str(), "MISSION")) g_oldSave = false;
+    return nullptr;
+}
+
 char* __cdecl Resolve(const char* name, void* paths, int flags) {
+    if (const std::string* scene = RoverScene(name); scene && scene->size() < kPathBufferSize) {
+        features::ModLog("Mods: %s with the Land Rover", name);
+        return static_cast<char*>(memcpy(reinterpret_cast<char*>(kPathBuffer), scene->c_str(), scene->size() + 1));
+    }
     if (name && !strchr(name, ':') && !strpbrk(name, "\\/")) {   // level sound caches: voices + mod banks
         const size_t len = strlen(name);
         if (len > 4 && _stricmp(name + len - 4, ".sch") == 0) {
@@ -1903,6 +1931,37 @@ void BuildReferences() {
         }
 }
 
+void BuildRover() {
+    for (std::string& r : g_rover) r.clear();
+    for (const char* f : {"SAS_LANDROVER_WITH_MILAN_SAW.EVO", "SAS_LANDROVER_WITH_MILAN_SAW.DYN", "SAS_LANDROVER_MILAN_ANTI-TANK.EVO", "SAS_LAND_ROVER_DESTROYED.EVO",
+                          "SAS_LAND_ROVER_LEFT_WHEEL1.EVO", "SAS_LAND_ROVER_RIGHT_WHEEL1.EVO", "SAS_LAND_ROVER_1.DDS"})
+        if (!Find(f)) return;   // (the vehicle spawner is off)
+    if (!g_tableReplace.count("VEHICLE.TXT") || !g_tableReplace.count("WEAPS.TXT")) return;
+    const auto swap = [](std::string& line, const std::string& from, const std::string& to) {
+        const size_t at = line.find(from);
+        if (at == std::string::npos) return 0;
+        line.replace(at, from.size(), to);
+        return 1;
+    };
+    for (int i = 0; i < 2; ++i) {
+        std::string text, out;
+        const ModFile* built = Find(kRoverScenes[i]);
+        if (!(built ? ReadAll(built->path, text) : i == 0 && ReadGameFile(kRoverScenes[i], text))) continue;
+        const char* end = text.find("\r\n") != std::string::npos ? "\r\n" : "\n";
+        int vehicles = 0;
+        for (std::string line : SplitLines(text)) {
+            if (line.compare(0, 5, "HLOI ") == 0 && (line.find("\"US_VEH_Hum_Vee_TOWMG\" 2 1 \"HumveeTOW\"") != std::string::npos ||
+                                                     line.find("\"US_VEH_Hum_Vee_TOWMG\" 2 90 \"CS_HumveeTOW\"") != std::string::npos))
+                vehicles += swap(line, "\"HUMVEETOWMG\"", "\"SAS_LANDROVER_WITH_MILAN_SAW\"") & swap(line, "US_VEH_Hum_Vee_TOWMG", "UK_VEH_SAS_LandRover_Milan_LMG_SAW");
+            swap(line, "\"HUMVEETOWMG90\"", "\"SAS_LANDROVER_WITH_MILAN_SAW90\"");   // what two of the film's cameras follow
+            out += line + end;
+        }
+        const std::string path = GameDataDir() + "\\SAS_" + kRoverScenes[i];
+        if (vehicles == 2 && WriteAll(path, out)) g_rover[i] = path;
+        else features::ModLog("[fail] Mods: %s: no Land Rover (%d)", kRoverScenes[i], vehicles);
+    }
+}
+
 void BuildAll() {
     BeginReport(GameDir() + "\\Mods");
     BuildIndex();
@@ -1911,6 +1970,7 @@ void BuildAll() {
     BuildSkins();
     MergeTables();
     BorrowKitBanks();
+    BuildRover();
 }
 
 void ResetState() {
@@ -1936,6 +1996,7 @@ void ResetState() {
     g_skinVoices.clear();
     g_weaponRows.clear();
     g_borrowed.clear();
+    g_picturePacks.clear();
     g_usesFiles.clear();
     g_envPatches.clear();
     g_rmdPatches.clear();
@@ -2206,6 +2267,7 @@ void features::ModLog(const char* fmt, ...) {
 }
 
 const std::vector<std::string>& features::LoadedMods() { return g_mods; }
+const std::vector<std::string>& features::PicturePacks() { return g_picturePacks; }
 
 // A game table as the game sees it: the merged / mod copy if there is one, else the archive's.
 bool features::ReadGameTable(const char* name, std::string& out) {
@@ -2271,3 +2333,14 @@ int features::WeaponFactions(const char* id) {
     }
     return _strnicmp(cur.c_str(), "IR_", 3) == 0 ? kFactionRussian | kFactionIraqi : kFactionSas | kFactionDelta;
 }
+
+bool features::GameFile(const char* name, std::string& out) { return ReadGameFile(name, out); }
+bool features::GameFile(uint32_t hash, std::string& out) { return ReadGameHash(hash, out); }
+bool features::FileOfMod(const char* name, std::string& out) {
+    const auto it = g_files.find(name);
+    return it != g_files.end() && ReadAll(it->second.path, out);
+}
+
+// The saved game being loaded: made since Mission 8 has the Land Rover? (cheats.cpp keeps it in the header)
+void features::SavedWithRover(bool yes) { g_oldSave = !yes; }
+bool features::SaveWithRover() { return !g_oldSave; }

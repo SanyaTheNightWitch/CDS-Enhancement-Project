@@ -61,6 +61,11 @@ bool g_started = false;
 volatile bool g_enabled = false;
 
 // "Mission4.env" -> "Mission 4", "Mission5a.env" -> "Mission 5A", "MP_MISSION2.env" -> "Multiplayer mission 2".
+// A custom campaign's mission that runs on a game mission has that one's title ("VS_MISSION1.ENV" on Mission1.dll). Game thread only.
+const char* TitledAs(const char* level) {
+    const char* base = _stricmp(level, reinterpret_cast<const char*>(0x606880)) == 0 ? features::ScriptBase() : "";
+    return base[0] ? base : level;
+}
 std::string LevelTitle(const char* dll) {
     std::string name(dll);
     if (auto dot = name.find('.'); dot != std::string::npos) name.resize(dot);
@@ -276,9 +281,10 @@ void features::OnFrameDiscord() {
         static std::string title;
         if (strcmp(titledLevel, s.level) != 0) {
             strcpy_s(titledLevel, s.level);
-            std::string name = GameTitle(s.level);
-            std::string prefix = LevelTitle(s.level);
-            const bool training = _strnicmp(s.level, "training", 8) == 0;
+            const char* level = TitledAs(s.level);
+            std::string name = GameTitle(level);
+            std::string prefix = LevelTitle(level);
+            const bool training = _strnicmp(level, "training", 8) == 0;
             title = name.empty() ? prefix : training ? name : prefix + ": " + name;
         }
         strncpy_s(s.title, title.c_str(), _TRUNCATE);
@@ -292,6 +298,7 @@ void features::OnFrameDiscord() {
 
 // The level's title as the game shows it (e.g. "RESCUE"), "" if unknown - for the mission screen.
 std::string features::LevelTitleText(const char* level) {
+    level = TitledAs(level);
     uint32_t hash = 0;
     for (const auto& t : kTitles)
         if (_strnicmp(level, t.prefix, strlen(t.prefix)) == 0) {
@@ -304,4 +311,4 @@ std::string features::LevelTitleText(const char* level) {
     return text ? text : "";
 }
 
-std::string features::LevelDisplayName(const char* level) { return LevelTitle(level); }
+std::string features::LevelDisplayName(const char* level) { return LevelTitle(TitledAs(level)); }

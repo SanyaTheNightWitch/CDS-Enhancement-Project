@@ -216,7 +216,7 @@ uint32_t Held() {
     for (int k : {VK_LEFT, VK_RIGHT, static_cast<int>('A'), static_cast<int>('D'), VK_TAB, VK_RETURN, VK_SPACE})
         if (features::KeyHeld(k)) in |= kSide;
     if (features::KeyHeld(VK_ESCAPE)) in |= kBack;
-    for (int j = 0; j < std::min(*reinterpret_cast<int*>(0x754BE8), 8); ++j) {
+    for (int j = 0; j < features::PadCount(); ++j) {
         const uint32_t b = features::ReadJoystick(j);
         if (b & (1u << 13 | 1u << 15 | 1u << 17 | 1u << 19 | 1u << 2 | 1u << 6 | 1u << 7)) in |= kSide;
         if (b & (1u << 1)) in |= kBack;

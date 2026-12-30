@@ -602,7 +602,7 @@ private:
 
 namespace {
 overlay::LateDraw g_lateDraw = nullptr;
-overlay::LateDraw g_lateDraws[10] = {};  // AddLateDraw: drawn every frame after g_lateDraw
+overlay::LateDraw g_lateDraws[16] = {};  // AddLateDraw: drawn every frame after g_lateDraw
 
 void DrawQueue(void* dev) {
     if (g_queue.empty()) return;

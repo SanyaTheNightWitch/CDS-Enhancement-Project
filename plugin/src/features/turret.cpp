@@ -969,6 +969,20 @@ void Install() {
         {0x4A12C0, 5, {0x53, 0x56, 0x8B, 0xF1, 0x57}, reinterpret_cast<const void*>(&ReloadLeft), &g_reloadLeft},
         {0x407040, 6, {0x83, 0xEC, 0x08, 0x53, 0x55, 0x56}, reinterpret_cast<const void*>(&Notice), &g_notice},
     };
+    // How far a gun swings (FUN_004413e0: slot, {yaw, pitch}): VSTAT has two sets, the first for slot 0, the second for all others.
+    // A third gun (the loader's on the Abrams) gets the first set: test edx, edx / jne -> shr edx, 1 / jc. No vehicle of the game has more than two.
+    static constexpr uint8_t kTwoSets[] = {0x85, 0xD2, 0x75, 0x4E}, kInTurns[] = {0xD1, 0xEA, 0x72, 0x4E};
+    const bool third = patch::Matches(0x4413F2, kTwoSets, 4) && patch::Write(0x4413F2, kInTurns, 4);
+    // In a tank only the man at the first gun is drawn (FUN_004236e0), he stands in a hatch; the third gun's does too: cmp [esp+8], 1 / je -> test [esp+8], 1 / jne.
+    static constexpr uint8_t kFirstOnly[] = {0x39, 0x5C, 0x24, 0x08, 0x74, 0x08}, kFirstAndThird[] = {0x85, 0x5C, 0x24, 0x08, 0x75, 0x08};
+    const bool seen = patch::Matches(0x423729, kFirstOnly, 6) && patch::Write(0x423729, kFirstAndThird, 6);
+    // ... he stands up and ducks with the stance keys like the commander (FUN_00435aa0: cmp [esp+0xc], 1 / jne -> test byte [esp+0xc], 1 / je)
+    // and can be hit while he is up (FUN_00437190: cmp [esp+0xc], ebp / je -> test [esp+0xc], ebp / jne).
+    static constexpr uint8_t kUp1[] = {0x83, 0x7C, 0x24, 0x0C, 0x01, 0x75, 0x0B}, kUp13[] = {0xF6, 0x44, 0x24, 0x0C, 0x01, 0x74, 0x0B};
+    static constexpr uint8_t kHit1[] = {0x39, 0x6C, 0x24, 0x0C, 0x74, 0x02}, kHit13[] = {0x85, 0x6C, 0x24, 0x0C, 0x75, 0x02};
+    const bool ducks = patch::Matches(0x435AC4, kUp1, 7) && patch::Matches(0x4371CB, kHit1, 6) && patch::Write(0x435AC4, kUp13, 7) && patch::Write(0x4371CB, kHit13, 6);
+    dslog::Write(ducks ? "[ok]   A third gun's gunner stands up and ducks like the first one" : "[fail] A third gun's gunner stands up and ducks like the first one");
+    dslog::Write(third && seen ? "[ok]   A third gun: the first one's limits, its gunner is seen" : "[fail] A third gun: the first one's limits, its gunner is seen");
     const uint32_t pullSlot = 0x5D9760 + 0x3C, pull = 0x4A4A40;
     auto* code = static_cast<uint8_t*>(VirtualAlloc(nullptr, 128, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
     bool ok = code && patch::Matches(pullSlot, &pull, 4);
@@ -1042,13 +1056,36 @@ int LuaVehicleHud(lua_State* L) {
     return 0;
 }
 
+// Grenade arcs (grenadearc.cpp): kept beside the tank settings, but only this PC's own player's.
+int g_arcs = -1;
+void LoadArcs() {
+    if (g_arcs >= 0) return;
+    DWORD v = 0, size = sizeof v;
+    g_arcs = RegGetValueA(HKEY_LOCAL_MACHINE, kSettingsKey, "GrenadeArcs", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS && v == 1;
+    if (features::ProbeTest()) g_arcs = 0;
+}
+void SetArcs(bool on) {
+    g_arcs = on;
+    dslog::Write("Grenade arcs: %s", on ? "on" : "off");
+    HKEY key = nullptr;
+    if (features::ProbeTest() || RegCreateKeyExA(HKEY_LOCAL_MACHINE, kSettingsKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS) return;
+    const DWORD v = on;
+    RegSetValueExA(key, "GrenadeArcs", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&v), sizeof v);
+    RegCloseKey(key);
+}
+
 // game.tank_setting(name [, percent [, player]]) -> percent; name "" = all back to the starting values. Online each player
 // has his own (0 or 1); this PC keeps only its own player's.
 int LuaTankSetting(lua_State* L) {
-    LoadSettings();
+    LoadSettings(), LoadArcs();
     const char* name = luaL_checkstring(L, 1);
     const int player = static_cast<int>(luaL_optinteger(L, 3, 0));
     luaL_argcheck(L, player >= 0 && player < kPlayers, 3, "player 0 to 3 expected");
+    if (std::strcmp(name, "grenade_arcs") == 0 && (features::NetPlayers() >= 2 || features::CoopPlayers() < 2)) {   // (split screen: no such setting)
+        if (!lua_isnoneornil(L, 2) && player == Mine() && !features::NetFast()) SetArcs(luaL_checkinteger(L, 2) != 0);   // the others hear of it by his inputs
+        lua_pushinteger(L, player == Mine() ? g_arcs : features::NetArcs(player) > 0);
+        return 1;
+    }
     const bool all = !name[0], change = all || !lua_isnoneornil(L, 2);
     HKEY key = nullptr;
     if (change && player == Mine() &&
@@ -1098,6 +1135,15 @@ void features::RegisterTurretFunctions(lua_State* L) {
     lua_setfield(L, -2, "tank_setting");
 }
 
+bool features::GrenadeArcs(int player) {   // not in split screen: the arc would need each half's view
+    const int online = NetArcs(player);
+    return online >= 0 ? online > 0 : CoopPlayers() < 2 && OwnGrenadeArcs();
+}
+bool features::OwnGrenadeArcs() {
+    LoadArcs();
+    if (testenv("DS_NOARCS")) return false;
+    return g_arcs > 0 || (testenv("DS_NADE") && atoi(testenv("DS_NADE")) > 0);   // (tests)
+}
 void features::TankPercents(int player, int* percent) {
     LoadSettings();
     for (int i = 0; i < kSettingCount; ++i) percent[i] = g_percent[player][i];
@@ -1126,11 +1172,31 @@ int features::Viewer() {
     return -1;
 }
 
+// Looking through the gun sight in this very picture. (Until 0.3.3: "within the last 100 ms", so a hitch showed the normal field of view
+// for a moment, and who got out while looking through it had the narrow one on foot for as long.)
+bool Sighted(int viewer) {
+    if (!D->zoom) return false;
+    __try {
+        Gun gun;
+        const auto* player = reinterpret_cast<uint8_t*(__cdecl*)(int)>(kPlayer)(viewer);
+        return player && At<int>(const_cast<uint8_t*>(player), 8) == 1 && Find(BlockOf(viewer), gun) && D->view.vehicle == gun.vehicle;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 float features::TurretZoomFov() {
     const int viewer = features::Viewer();
     if (viewer < 0) return 0.0f;
     const For him(viewer);
-    return D->zoom && GetTickCount() - D->seen <= 100 ? ZoomFov() : 0.0f;
+    const bool now = Sighted(viewer);
+#ifndef DS_DIST
+    static const bool tell = testenv("DS_FOVLOG") != nullptr;   // where the rule until 0.3.3 would have shown something else
+    static int was = -1;
+    const bool before = D->zoom && GetTickCount() - D->seen <= 100;
+    if (tell && was != now * 2 + before) was = now * 2 + before, dslog::Write("Sight: %s, the old rule %s%s", now ? "narrow" : "normal", before ? "narrow" : "normal", now != before ? "  DIFFERENT" : "");
+#endif
+    return now ? ZoomFov() : 0.0f;
 }
 
 // The scope a mounted machine gun has (FUN_0048b330: tint, lines, ring, chevron, distance from the block's +0x3A8), set up
@@ -1139,7 +1205,7 @@ void features::DrawTurretScope(uint8_t* block) {
     const int whose = Whose(block);
     if (whose < 0) return;
     const For him(whose);
-    if (!D->zoom || GetTickCount() - D->seen > 100) return;
+    if (!Sighted(whose)) return;
     void* renderer = *reinterpret_cast<void**>(0x63C924);
     auto* world = *reinterpret_cast<uint8_t**>(0x63C948);
     if (!renderer || !world) return;

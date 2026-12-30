@@ -26,7 +26,7 @@ Look OwnLook();
 Look Choice();                        // this PC's player's, also while a session runs; Choose: from now on
 void Choose(const Look& look);
 // What the host has set and the game runs by: the same on both PCs for the session (netsame.cpp).
-struct Rules { uint16_t tank[kMaxPlayers][8], trooper; uint8_t cheats, enemyZero, time, flow; };
+struct Rules { uint16_t tank[kMaxPlayers][features::kTankSettings], trooper; uint8_t cheats, enemyZero, time, flow; };
 Rules OwnRules();
 void UseRules(const Rules* rules, int me = 0, bool host = false);    // null = this PC's own again
 // Who plays with whom. A star: everybody talks to the host alone (at[host]), who passes all inputs on (at[] of each guest).
@@ -45,6 +45,7 @@ void Begin(const Session& session);
 std::string NameOf(int player);       // "PLAYER 3" if there is none
 void End();
 void Waiting(double ms, bool black);  // a picture while this PC waits for the other one, after ms of it (netlobby.cpp)
+void Hint(const char* text);   // a line at the lower edge, for this frame
 bool Active();                        // from Begin to End
 bool Started();                       // a level has started since Begin
 bool Playing();                       // a level runs in step (or on alone)

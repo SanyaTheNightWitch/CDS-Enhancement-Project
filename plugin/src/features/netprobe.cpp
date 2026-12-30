@@ -45,7 +45,12 @@ __declspec(noinline) void MathTest() {
     static const bool p64 = testenv("DS_MATH") && strchr(testenv("DS_MATH"), 'x');
     if (p64) _controlfp(_PC_64, _MCW_PC);
 }
-uint32_t Virtual() { return 10000000u + static_cast<uint32_t>(static_cast<uint64_t>(g_tick) * 1000 / 60) + (++g_calls > 2000000 ? g_calls / 2000000 : 0); }
+// Tests alone: DS_REALSTEP=1 makes a frame as long as the rate asked for (DS_PROBE=30: 1/30 s); otherwise and online always 1/60 s.
+uint32_t TestStep() {
+    static const uint32_t rate = testenv("DS_REALSTEP") && testenv("DS_PROBE") ? static_cast<uint32_t>(std::max(atoi(testenv("DS_PROBE")), 1)) : 60;
+    return rate;
+}
+uint32_t Virtual() { return 10000000u + static_cast<uint32_t>(static_cast<uint64_t>(g_tick) * 1000 / TestStep()) + (++g_calls > 2000000 ? g_calls / 2000000 : 0); }
 uint32_t __cdecl Clock() {
     if (g_level) return Virtual();
     LARGE_INTEGER t, f;

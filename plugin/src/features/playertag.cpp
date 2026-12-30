@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <utility>
 
 #include "core/log.h"
 #include "features/features.h"
@@ -22,7 +23,7 @@ constexpr float kHead = 190.0f, kHeadInVehicle = 300.0f;   // cm over his feet /
 int g_on = -1;                   // -1 = not read yet
 float g_view[16], g_proj[16];    // of this player's picture, as the 3D world was drawn
 uint32_t g_width = 0, g_height = 0;
-bool g_seen = false;             // taken this frame
+bool g_seen = false, g_taken = false;   // taken this frame (for the tag, for others)
 
 template <class T>
 T At(const void* base, uint32_t offset) { return *reinterpret_cast<const T*>(static_cast<const uint8_t*>(base) + offset); }
@@ -90,6 +91,16 @@ void features::SetPlayerTag(bool on) {
 }
 
 // The own player's view was drawn, its HUD comes next.
+bool features::ViewTaken() { return std::exchange(g_taken, false); }
+uint32_t features::ViewHeight() { return g_height; }
+bool features::WorldToScreen(const float* at, float& x, float& y) {
+    const float place[4] = {at[0], at[1], at[2], 1.0f};
+    float eye[4], clip[4];
+    Times(place, g_view, eye), Times(eye, g_proj, clip);
+    if (!(clip[3] > 1.0f)) return false;   // behind
+    x = (clip[0] / clip[3] * 0.5f + 0.5f) * g_width, y = (0.5f - clip[1] / clip[3] * 0.5f) * g_height;
+    return true;
+}
 void features::TagView() {
     static bool added = false;
     if (!added) added = true, overlay::AddLateDraw(&Draw);
@@ -99,5 +110,5 @@ void features::TagView() {
     using Get = long(__stdcall*)(void*, uint32_t, float*);
     const auto get = reinterpret_cast<Get>(reinterpret_cast<uintptr_t*>(*device)[38]);
     g_width = *reinterpret_cast<const uint32_t*>(renderer + 0x40688), g_height = *reinterpret_cast<const uint32_t*>(renderer + 0x4068C);
-    g_seen = get(device, 2, g_view) >= 0 && get(device, 3, g_proj) >= 0;
+    g_taken = g_seen = get(device, 2, g_view) >= 0 && get(device, 3, g_proj) >= 0;
 }

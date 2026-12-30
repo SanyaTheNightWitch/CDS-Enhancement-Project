@@ -154,6 +154,9 @@ uint32_t PollXInput(bool& connected, bool& activity) {
         if (g.wButtons & XINPUT_GAMEPAD_B) out |= kBack;
         if (g.wButtons & XINPUT_GAMEPAD_START) out |= kStart;
         if (g.wButtons & XINPUT_GAMEPAD_Y) out |= kAlt;
+        if (g.wButtons & XINPUT_GAMEPAD_X) out |= kX;
+        if (g.wButtons & XINPUT_GAMEPAD_LEFT_SHOULDER) out |= kL1;
+        if (g.wButtons & XINPUT_GAMEPAD_RIGHT_SHOULDER) out |= kR1;
         const SHORT dz = 8000;
         if (g.wButtons || g.bLeftTrigger > 30 || g.bRightTrigger > 30 || g.sThumbLX > dz || g.sThumbLX < -dz ||
             g.sThumbLY > dz || g.sThumbLY < -dz || g.sThumbRX > dz || g.sThumbRX < -dz || g.sThumbRY > dz ||
@@ -181,6 +184,9 @@ uint32_t PollDirectInput(bool& connected, bool& activity) {
         if (js.rgbButtons[2] & 0x80) out |= kBack;
         if (js.rgbButtons[9] & 0x80) out |= kStart;
         if (js.rgbButtons[3] & 0x80) out |= kAlt;
+        if (js.rgbButtons[0] & 0x80) out |= kX;
+        if (js.rgbButtons[4] & 0x80) out |= kL1;
+        if (js.rgbButtons[5] & 0x80) out |= kR1;
         for (int b = 0; b < 16; ++b)
             if (js.rgbButtons[b] & 0x80) activity = true;
         if (hat || js.lX < -kStickThreshold || js.lX > kStickThreshold || js.lY < -kStickThreshold ||
@@ -231,7 +237,7 @@ State Poll() {
     if (RegGetValueA(HKEY_CURRENT_USER, "Software\\DesertStormFix\\Dev", "PadInject", RRF_RT_REG_DWORD, nullptr,
                      &inject, &size) == ERROR_SUCCESS &&
         inject) {
-        (inject >> 31 ? x : d) |= inject & 0xFF;
+        (inject >> 31 ? x : d) |= inject & 0x7FF;
         (inject >> 31 ? xConnected : dConnected) = true;
     }
 #endif

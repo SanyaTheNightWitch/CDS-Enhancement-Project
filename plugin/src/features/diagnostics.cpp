@@ -391,12 +391,12 @@ void features::ApplyDiagnostics() {
 void features::OnFrameDiagnostics() {
     LARGE_INTEGER now;
     QueryPerformanceCounter(&now);
-    if (g_last) {
+    if (g_last && !features::PictureLeftOut()) {            // (from one shown picture to the next)
         g_times[g_head] = static_cast<float>(double(now.QuadPart - g_last) * 1000.0 / double(g_freq.QuadPart));
         g_head = (g_head + 1) % kHistory;
         g_count = std::min(g_count + 1, kHistory);
     }
-    g_last = now.QuadPart;
+    if (!g_last || !features::PictureLeftOut()) g_last = now.QuadPart;
 #ifndef DS_DIST
     // Dev\FrameLog = 1: in a mission, 480 frames of real frame time vs the game's frame time (main timer [0x63C954]
     // +0xA8, seconds - read before this frame's update, so it is the previous frame's value).

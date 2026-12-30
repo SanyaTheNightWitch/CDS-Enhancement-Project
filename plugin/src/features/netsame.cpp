@@ -78,9 +78,9 @@ int __cdecl PickPhysics() {
 net::Rules net::OwnRules() {
     Rules r{};
     for (int p = 0; p < kMaxPlayers; ++p) {
-        int tank[8];
+        int tank[features::kTankSettings];
         features::TankPercents(p, tank);
-        for (int i = 0; i < 8; ++i) r.tank[p][i] = static_cast<uint16_t>(tank[i]);
+        for (int i = 0; i < features::kTankSettings; ++i) r.tank[p][i] = static_cast<uint16_t>(tank[i]);
     }
     r.cheats = static_cast<uint8_t>(features::CheatBits());
     r.trooper = static_cast<uint16_t>(*reinterpret_cast<int*>(kTrooper)), r.enemyZero = *reinterpret_cast<int*>(kEnemyZero) != 0;
@@ -101,9 +101,9 @@ void net::UseRules(const Rules* rules, int me, bool host) {
     }
     const Rules r = rules ? *rules : own;
     changed = rules != nullptr;
-    int tank[kMaxPlayers][8];
+    int tank[kMaxPlayers][features::kTankSettings];
     for (int p = 0; p < kMaxPlayers; ++p) {
-        for (int i = 0; i < 8; ++i) tank[p][i] = r.tank[p][i];
+        for (int i = 0; i < features::kTankSettings; ++i) tank[p][i] = r.tank[p][i];
         features::SetTankPercents(p, tank[p]);
     }
     features::SetCheatBits(r.cheats);

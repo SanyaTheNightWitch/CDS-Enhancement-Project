@@ -168,6 +168,15 @@ void __fastcall SetListeners(void* sounds, void*, int count, const float* places
         dslog::Write("Ear: %d listeners, %.0f cm from player 1's soldier, %.0f cm from player 2's, this is player %d", count, away(0), away(1), me + 1);
     }
     reinterpret_cast<void(__thiscall*)(void*, int, const float*, const float*)>(kSetListeners)(sounds, count, places, turns);
+#ifndef DS_DIST
+    static const bool music = testenv("DS_MUSICLOG") != nullptr;   // does the music get its next parts, in the game's own pause too?
+    static int parts = 0, was = 0, pictures = 0;
+    if (const auto* s = static_cast<const uint8_t*>(sounds); music && *reinterpret_cast<const uint8_t* const*>(s + 0x34)) {
+        const uint8_t c = **reinterpret_cast<const uint8_t* const*>(s + 0x34);
+        if ((c >> 4 & 3) != was) was = c >> 4 & 3, ++parts;
+        if (++pictures % 120 == 0) dslog::Write("Music: %s, %d parts in 120 pictures, sounds %s, screen %X", c & 1 ? "plays" : "off", parts, *reinterpret_cast<const int*>(s + 4) ? "stopped" : "on", *reinterpret_cast<const uint32_t*>(0x617C18)), parts = 0;
+    }
+#endif
 }
 
 // Shots went missing in a fight. The game asks the sound card how many sounds it can mix; today's Windows answers none, and it

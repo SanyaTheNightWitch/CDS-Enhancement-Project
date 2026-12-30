@@ -83,6 +83,12 @@ void settings::Load() {
 }
 
 bool settings::Save(const Values& v) {
+#ifndef DS_DIST
+    if (testenv("DS_LAUNCHER")) {   // tests: the user's own game shares the key
+        dslog::Write("Settings: not saved (test): cap %u, mode %u, AA %u, AF %u, HUD %d %u, pad %d %u, split %u, discord %d, intro %d, films %d, language %u, perf %d, vsync %d", v.fpsCap, v.displayMode, v.antialiasing, v.anisotropy, v.hudScaling, v.hudScalePercent, v.controller, v.padDeadzone, v.splitScreenLayout, v.discordPresence, v.skipIntro, v.skipCutscenes, v.language, v.perfOverlay, v.vsync);
+        return false;
+    }
+#endif
     HKEY key;
     if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, kKey, 0, nullptr, 0, KEY_WRITE, nullptr, &key, nullptr) != ERROR_SUCCESS) {
         dslog::Write("Settings: cannot open the registry key for writing");

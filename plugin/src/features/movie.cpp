@@ -359,9 +359,27 @@ int LuaCheat(lua_State* L) {
     return 1;
 }
 
+// game.may_cheat(player): online the host's alone, or everyone's. game.cheats_for_all([on]) -> on; game.is_host(player)
+int LuaMayCheat(lua_State* L) {
+    lua_pushboolean(L, features::MayCheat(static_cast<int>(luaL_optinteger(L, 1, 0))));
+    return 1;
+}
+int LuaIsHost(lua_State* L) {
+    lua_pushboolean(L, features::IsHost(static_cast<int>(luaL_optinteger(L, 1, 0))));
+    return 1;
+}
+int LuaCheatsForAll(lua_State* L) {
+    if (!lua_isnoneornil(L, 1)) {
+        features::SetCheatsForAll(lua_toboolean(L, 1) != 0);
+        if (features::NetPlayers() >= 2 && features::NetPlayer() == 0 && !features::ProbeTest()) keep::Set("OnlineCheats", features::CheatsForAll());   // (for his next game)
+    }
+    lua_pushboolean(L, features::CheatsForAll());
+    return 1;
+}
+
 int LuaSkipPressed(lua_State* L) {
-    bool now = features::KeyHeld(VK_ESCAPE) || features::KeyHeld(VK_RETURN) || features::KeyHeld(VK_SPACE);
-    for (int j = 0; j < 8 && !now; ++j) now = (features::ReadJoystick(j) & (1u << 2)) != 0;
+    const bool now = features::SkipHeld();
+    if (now) features::SwallowSkipKeys();
     const bool pressed = now && !g_prevSkip;
     g_prevSkip = now;
     lua_pushboolean(L, pressed);
@@ -372,7 +390,8 @@ const luaL_Reg kFunctions[] = {{"image", LuaImage},   {"draw", LuaDraw},   {"dra
                                {"fill", LuaFill},     {"screen", LuaScreen}, {"music", LuaMusic},
                                {"clock", LuaClock},   {"film", LuaFilm},   {"skip_pressed", LuaSkipPressed},
                                {"overlay", LuaOverlay}, {"box", LuaBox},   {"label", LuaLabel},
-                               {"label_width", LuaLabelWidth}, {"key_down", LuaKeyDown}, {"cheat", LuaCheat}, {"edit_loadout", LuaEditLoadout},
+                               {"label_width", LuaLabelWidth}, {"key_down", LuaKeyDown}, {"cheat", LuaCheat}, {"may_cheat", LuaMayCheat}, {"is_host", LuaIsHost}, {"cheats_for_all", LuaCheatsForAll},
+                               {"edit_loadout", LuaEditLoadout},
                                {"pad_menu", LuaPadMenu}, {"key_name", LuaKeyName}, {"cutscene", LuaCutscene}, {"players", LuaPlayers}, {"local_player", LuaLocalPlayer},
                                {nullptr, nullptr}};
 }  // namespace
@@ -387,8 +406,10 @@ void features::NoteScriptUpdate() { g_lastUpdate = GetTickCount(); }
 // A new level (or the script failed / ended): no film left running.
 void features::ResetScriptFilm() {
     ResetTurretDrive();
+    ForgetGrenades();
     SetPadMenu(false, false);
     ForgetFreeCams();
+    ForgetPaints();
     SetFilm(false);
     g_draw = LUA_NOREF;   // (the Lua state is about to close: no unref)
     g_lua = nullptr;

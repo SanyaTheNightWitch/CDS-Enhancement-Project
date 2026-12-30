@@ -1,8 +1,8 @@
-# CDS Online Co-op
+# CDS Enhancement Project
 
 [![Discord: entra nel server](https://img.shields.io/badge/Discord-entra%20nel%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/nyTPv7aUPQ) per domande e segnalazioni di bug, se preferisci non scrivere su GitHub (in inglese).
 
-**Gioca la campagna di *Conflict: Desert Storm* (2002) online con un massimo di tre amici, ognuno sul proprio PC o Steam Deck.**
+**Miglioramenti e co-op online per *Conflict: Desert Storm* (2002): gioca la campagna online con un massimo di tre amici, ognuno sul proprio PC o Steam Deck, oppure da solo con carri armati, veicoli, sandbox e grafica migliore.** Prima il progetto si chiamava CDS Online Co-op.
 
 Questa pagina è la versione breve in italiano. È stata tradotta da un'IA e nessun madrelingua l'ha ancora controllata: le correzioni sono benvenute. La versione completa è in inglese: [README.md](README.md) e [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
@@ -15,7 +15,7 @@ Questa pagina è la versione breve in italiano. È stata tradotta da un'IA e nes
 La mod è stata provata solo su Windows 11 e su uno Steam Deck. In cooperativa online due giocatori hanno finito finora 5 delle 15 missioni (1, 2, 3, 4 e 5A); nessuno ha ancora finito tutta la campagna. Lo stato di ogni missione è su GitHub, nella [tabella di marcia](ROADMAP.md) (in inglese). La versione GOG funziona per un giocatore, ma noi non l'abbiamo. **Le altre versioni del gioco non sono state provate.** Se il programma di installazione non riconosce la tua copia, lo dice e non cambia niente. Non serve una versione italiana: i testi e le voci delle missioni sono già nella versione Steam.
 
 ## Installare
-La versione attuale è la **0.3.3 beta**, con la scritta "Latest" in [Releases](../../releases). È più nuova della 0.26: ora le versioni hanno tre numeri. Tutti quelli che giocano insieme hanno bisogno della 0.3.3.
+La versione attuale è la **0.4.0 beta**, con la scritta "Latest" in [Releases](../../releases). È più nuova della 0.26: ora le versioni hanno tre numeri. Tutti quelli che giocano insieme hanno bisogno della 0.4.0.
 
 **Windows**
 1. Scarica il file ZIP ed estrailo.
@@ -46,7 +46,7 @@ Prima del gioco si apre una piccola finestra. Premi **Settings** e scegli "Itali
 3. Se Windows chiede del firewall, consenti le reti private.
 4. Ogni amico mette **PRONTO** su **SÌ**, e l'host sceglie **AVVIA LA PARTITA**.
 
-Dai il tuo indirizzo solo a persone di cui ti fidi.
+Dai il tuo indirizzo solo a persone di cui ti fidi. Entra anche solo nelle partite di persone di cui ti fidi, pure tramite Steam: il PC dell'host decide in parte che cosa succede nel tuo gioco.
 
 ## Giocare da solo
 **GIOCATORE SINGOLO > CAMPAGNE PERSONALIZZATE > CAMPAGNA CON VEICOLI** ha tutte le 15 missioni con i veicoli, i carri che si puntano con il mouse e la sandbox.
@@ -65,6 +65,7 @@ Con il controller: tieni premuto View (Share) e premi la croce verso l'alto per 
 ## Da sapere
 - In cooperativa online **non si può salvare**. L'host può però scegliere qualsiasi missione.
 - Fino a quattro giocatori online (missioni 1 e 2: solo due). Si può entrare in una missione in corso, anche dopo una disconnessione. Se qualcuno esce, gli altri continuano. Nessuno l'ha ancora provato con tre o quattro giocatori veri.
+- Novità della 0.4.0: il campo visivo si regola per i soldati e per i veicoli (**OPZIONI > COMANDI > CAMPO VISIVO**). Guardare gli obiettivi online non ferma più la partita per tutti. Un PC lento o un limite di fotogrammi non rallenta più gli altri: solo quel giocatore vede meno immagini. Il Land Rover ha una propria mitragliatrice davanti e il Milan dietro, ognuno con il suo posto. Se vuoi, aggiungi il pacchetto HD (un download a parte con due mod, 620 MB: [Scarica](https://drive.google.com/file/d/1Pv3amrC6LxfE2DWo_HbTwP_-g4iThkoj/view?usp=sharing)): estrailo nella cartella del gioco e attivale o disattivale in **MOD**. **HD Textures** porta immagini più nitide; in co-op ognuno sceglie. **HD Models + Enhancements** porta nuovi modelli, per ora l'M1A1 Abrams e la mitragliatrice calibro .50; in co-op deve essere attiva per tutti o per nessuno. Con **F5 > SEGRETI > Traiettoria granate** una linea mostra dove cadrà la granata finché tieni premuto fuoco; rilascia per lanciarla. I veicoli hanno colori a scelta (F5), il launcher è nuovo e comodo con il controller, A / Croce (Invio) salta, B / Cerchio (Esc) torna solo indietro. Una nuova campagna chiede di nuovo SAS o US Delta Force. Online i trucchi, i veicoli e la camera libera sono solo dell'host, finché non li permette a tutti (**F5 > SEGRETI > Trucchi per**). Nella missione 8 il SAS riceve la sua Land Rover.
 - Prima di una lunga interruzione premi Esc (Start): in pausa il gioco aspetta gli altri quanto serve, anche se uno Steam Deck è in standby. Senza pausa, si esce dalla partita dopo 10 secondi senza connessione.
 - Lo schermo diviso e la modalità versus non sono stati provati con questa mod.
 

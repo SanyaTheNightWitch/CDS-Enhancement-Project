@@ -69,8 +69,9 @@ Two to four players: MULTIPLAYER &gt; ONLINE CO-OP in the main menu, see part 7.
 
 ```text
 F5           Trainer menu: call vehicles, cheats, tank settings, missions
-             Arrow keys choose, Enter does it, F5 closes it, Delete sends
-             the chosen vehicle away
+             Up and down choose, Enter does it, left and right change a
+             vehicle's paint (on the top line: the page), F5 closes it,
+             Delete sends the chosen vehicle away
 F6           Free camera on and off
 F6, then F5  Sandbox
 X (hold)     Hold your breath in a sniper scope: the sway almost stops
@@ -95,6 +96,7 @@ Free camera:
 ```text
 W A S D      Move             Q / E        Down and up
 Shift        Faster           Space        Puts your soldier where you look
+                              (controller: A / Cross)
 ```
 
 CONTROLLER (CONTROLS &gt; CONTROLLER in the game's menu)
@@ -152,6 +154,12 @@ Vehicles you can call with F5:
 You can get into them like into any vehicle of the game.
 A destroyed one is marked "destroyed" in the menu: call it again and it comes
 back whole.
+The Land Rover's driver sits on the right. The .50 cal machine gun is at the
+front, the Milan (10 missiles) at the back.
+Grenade arcs (F5 &gt; CHEATS): hold fire with a grenade or smoke grenade in hand. A
+dashed line shows its way and a ring where it lands; red means it goes off in the
+air. Let go to throw. Changing the weapon calls it off. Each player chooses for
+themselves, also in co-op; it isn't there in split screen.
 Weapons: choose them in the briefing before a mission, or with F7 during one.
 
 ## 5 Tanks
@@ -186,7 +194,8 @@ F6 for the free camera, then F5: place enemy soldiers and vehicles.
 Two, three or four players, one PC each, the 15 missions of the Spawner Campaign
 (not the boot camp). Missions 1 and 2 are for two players only.
 One player is the host. The others connect to the host's PC. Everybody needs this
-same version and the same mods switched on.
+same version and the same mods switched on. HD Textures doesn't count.
+HD Models + Enhancements does: on for everybody or for nobody (part 8).
 
 **Playing together through Steam**
 
@@ -215,6 +224,8 @@ Everybody needs the game in their own Steam account.
   "what is my IP" on the host's PC), not the home address the game shows. Some
   internet providers don't allow this; use a VPN program then.
 - Friends by Steam and friends by address can play in the same game.
+- Only join games of people you trust, over Steam as well: the host's PC has a
+  say in what happens in your game.
 - Only give your address to people you trust. The VPN programs are made by
   others, and we haven't tested the mod with each of them.
 
@@ -273,6 +284,8 @@ Everybody needs the game in their own Steam account.
 - Esc (Menu on a pad) pauses the game for everybody. Each player has their own
   menu: objectives, statistics, options, leaving. The game goes on when nobody's
   menu is open any more.
+- The objectives key only opens a panel on your own screen: the game goes on,
+  and your soldier stands still until you close it (the same key, Esc or B).
 - A pause can last as long as you like. So pause before you go away or put a
   Steam Deck to sleep: without a pause you are out of the game after 10 seconds
   without a connection.
@@ -282,23 +295,25 @@ Everybody needs the game in their own Steam account.
 
 **Team, briefing, cutscenes**
 
-- Cutscenes play for everybody. To skip one, everybody presses Esc, Space or
-  Enter (pad: A, B or Menu) once. The vote is shown at the bottom right.
+- Cutscenes play for everybody. To skip one, everybody presses Enter, Space or
+  Enter (pad: A / Cross) once. The vote is shown at the bottom right.
 - The briefing comes up for everybody. Each player looks through it and changes
   their own soldiers; the mission starts when all have pressed READY.
   All weapons the mission can load are there to choose.
 - F7 (or "Change loadout" in the F5 menu) changes your soldiers' weapons during
   a mission. The game stands still for everybody until you are done.
-- Every player has the F5 menu, each on their own screen, can call vehicles and
-  aim a tank's turret with the mouse, with their own tank settings. Cheats and
-  going to another mission count for everybody.
-- F6, the free camera, with teleport and the F5 sandbox: each player has their
-  own. What one places is there for all. (Cheats must be on, as alone.)
+- Every player has the F5 menu on their own screen, with their own tank settings
+  and grenade arcs, and can aim a tank's turret with the mouse.
+- Cheats, calling vehicles, going to another mission, the free camera (F6) and
+  its sandbox: only the host, unless they allow it for everyone (settings of HOST
+  A GAME, row CHEATS, or during a mission F5 &gt; CHEATS &gt; Cheats for). What one
+  player switches on or places is there for all.
 
 **Difficulty**
 
-- Enemy hits do half the damage of single player, and one bullet takes a
-  quarter of full health at most. Explosions have no such limit.
+- Enemy hits do the original game's damage, the same as in single player.
+  EASY, NORMAL and HARD make a big difference: a bullet on HARD does almost
+  twice as much as on NORMAL, on EASY less than a third.
 - The co-op screen remembers the last difficulty you hosted with.
 
 **Delay**
@@ -327,8 +342,18 @@ are welcome to try it, but we haven't tested it with this mod.
   can use their own language.
 - Load a saved game with the same version of the mod you saved it with, and
   don't load saves from the Spawner Campaign without the mod.
+- HD Pack: an optional add-on with HD Textures and HD Models + Enhancements. It
+  is a download of its own; the mod works without it. Unzip it into the game's
+  folder. It needs about 1 GB of space there. Switch them on and off in MAIN
+  MENU &gt; MODS, then APPLY (Tab, on a pad Square / X).
+  HD TEXTURES: sharper pictures of the world, soldiers, vehicles, menus and text.
+  In co-op each player can choose; the others don't need it.
+  HD MODELS + ENHANCEMENTS: new vehicle models, and changes to the game that go
+  with them. So far the M1A1 Abrams and the .50 cal. In the new Abrams the fourth
+  seat is the loader's, with an M240B machine gun. In co-op it
+  has to be on for everybody or for nobody, otherwise the game doesn't connect.
 - If Discord is running, your status shows the mission you are playing. You can
-  turn that off in the launcher's Detail Settings.
+  turn that off in the launcher: Settings &gt; Game.
 
 ## 9 Known problems
 
@@ -364,6 +389,11 @@ If the setup fails: it says why and saves CDS-setup-log.txt next to itself. Send
 that file. It holds the reason, your Windows version and the list of files in
 the game's folder, without your Windows user name.
 
+Frame rate online: the game always runs at 60 there, whatever limit you set. A
+PC that manages less shows fewer pictures, so the others hardly ever wait for
+it.
+Wrong picture on a Steam Deck or on Linux: PROTON_DXVK_D3D8=0 %command% as a
+launch option goes back to the way of drawing used until 0.3.3.
 Low frame rate or stutter: the log notes single hitches. If it keeps happening,
 add a frame recording as well:
 1. Where it runs badly, press Ctrl + F11. A line with REC shows it is recording.
@@ -389,6 +419,8 @@ for this; if you don't feel comfortable running it, that is completely fine.
 Run DesertStormModSetup.exe again and press Remove the mod (Steam Deck: "Remove
 from Steam Deck"). The game goes back
 to how it was. Saved games and your settings in Windows are kept.
+The HD Pack, if you added it, stays: delete the folders Mods\HD Textures and
+Mods\HD Models + Enhancements.
 
 On a Steam Deck D3D8.dll and dgVoodoo.conf are left out; Proton does that part.
 What the mod changes: it adds dinput8.dll, D3D8.dll, dgVoodoo.conf and the Mods

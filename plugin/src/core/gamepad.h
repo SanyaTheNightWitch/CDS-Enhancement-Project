@@ -16,6 +16,9 @@ enum Button : uint32_t {
     kBack = 1u << 5,    // B / Circle
     kStart = 1u << 6,   // Start / Options
     kAlt = 1u << 7,     // Y / Triangle
+    kX = 1u << 8,       // X / Square
+    kL1 = 1u << 9,
+    kR1 = 1u << 10,
 };
 enum class Type { None, Xbox, PlayStation };
 

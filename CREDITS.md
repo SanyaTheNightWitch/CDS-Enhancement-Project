@@ -25,8 +25,10 @@ covered by this statement.
 
 ## Not here, please keep it that way
 - Anything from the game: programs, levels, models, textures, sounds. The files in `Mods/` only name the game's files and say what
-  to change; the mod builds the rest from the player's own copy. (`docs/coop.jpg` and `docs/lobby.jpg` are
+  to change (for the Land Rover also a few changed lines of the game's tables); the mod builds the rest from the player's own copy. (`docs/coop.jpg` and `docs/lobby.jpg` are
   screenshots of the game with the mod; what they show of the game belongs to the game's owners.)
+- The optional HD Pack. It is a separate download: vehicle models changed from the game's own, and larger versions of the game's own pictures, enlarged with
+  [Upscayl](https://github.com/upscayl/upscayl). What they show belongs to the game's owners.
 - `steam_api.dll` and the Steamworks SDK. If you build a release with Steam invites, you get the SDK from Valve yourself and accept
   Valve's agreement.
 - dgVoodoo's files. Get them from Dege's site.

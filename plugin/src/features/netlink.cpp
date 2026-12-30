@@ -21,6 +21,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "core/log.h"
@@ -50,7 +51,7 @@ struct Input {
     int8_t wheel;                      // mouse wheel: 1 up, -1 down
     uint8_t keys[6];                   // held keys the mission script or a tank asks for (virtual-key codes)
     uint8_t talk;                      // who is still speaking on this PC (ApiSpeaking), a bit each
-    uint8_t pause;                     // this player pauses the game: 1 the menu, 2 the objectives
+    uint8_t pause;                     // this player pauses the game: 1 the menu (2, the objectives, until 0.3.3)
     uint16_t ui, spot;                 // the loadout screen: keys pressed, what was clicked
     uint16_t cam;                      // free camera (kCam...): what its keys and the pad say
     int8_t camX, camY;                 // sideways, forward, in 1/100
@@ -161,6 +162,7 @@ Input g_fold;                          // read for a frame that was left out whe
 bool g_folded = false;
 uint32_t g_waits = 0;
 double g_waited = 0, g_longest = 0;
+double g_waitedNow = 0;                 // since the frame before
 int g_inHand = 0;                      // frames of theirs waiting here, summed up for the log
 int g_cushion = 0;                     // frames more than usual the other side should have in hand (Adapt)
 constexpr int kMostCushion = 2;
@@ -170,7 +172,7 @@ int PlayerOf(const uint8_t* block) {
     return off % kBlockSize == 0 && off / kBlockSize < static_cast<uint32_t>(g_players) ? static_cast<int>(off / kBlockSize) : -1;
 }
 // Tests: DS_FAULT=<frame>:<what>,...: this PC alone goes wrong. i<n> = the players do something else for n frames, r = a random number more,
-// m = everybody moved 3 m, h = everybody's health, k = the enemies near player 1 drop dead.
+// m = everybody moved 3 m, h = everybody's health, k = the enemies near player 1 drop dead, t = a timer more.
 int g_faultFor = 0;
 const Input& Current(int player) {
     static Input other;
@@ -191,6 +193,11 @@ void Fault() {
         dslog::Write("Test: frame %u, fault %.6s", g_tick, what + 1);
         if (what[1] == 'i') g_faultFor = atoi(what + 2);
         if (what[1] == 'r') ++*reinterpret_cast<uint32_t*>(0x61DFE4);
+        if (what[1] == 't') {                               // a timer more, that only begins in ten minutes
+            uint32_t timer[16] = {0x485A40};
+            timer[4] = 600000, timer[6] = 0xE;
+            reinterpret_cast<void(__thiscall*)(void*, void*)>(0x4DB6B0)(*reinterpret_cast<void**>(0x63C978), timer);
+        }
         if (what[1] != 'm' && what[1] != 'h' && what[1] != 'k') continue;
         void* objects = *reinterpret_cast<void**>(0x63C9A0);
         for (int id = 0; id < 1000; ++id) {
@@ -220,6 +227,8 @@ uint32_t PadBits(const Input& in) {
            (Bit(in.button[0], kSwitchAction) ? features::kPadSwitch : 0u) | (Bit(in.button[2], kSwitchAction) ? features::kPadNoAssist : 0u);
 }
 int __fastcall Button(uint8_t* block, void* edx, int action, uint32_t mode) {
+    if (action == kFilmAction) return 0;   // skipping: cinematics.cpp alone, the vote online
+    const features::KeysAway away;
     const int player = PlayerOf(block);
     if (g_running && g_menu && !g_capturing && player >= 0) {   // block 0 with everything this PC has, the other one silent
         if (player > 0) return 0;
@@ -241,7 +250,6 @@ int __fastcall Button(uint8_t* block, void* edx, int action, uint32_t mode) {
         return features::AimPress(block, g_padAim[slot], r);
     }
     if (action < 0 || action >= kActions) return 0;
-    if (action == kFilmAction && !g_alone) return 0;   // skipping a cutscene is put to the vote
     g_turn = player;
     const Input& in = Given(player);
     if (action == kAimAction && (mode & 4)) return features::AimPress(block, PadBits(in), Bit(in.button[1], action));
@@ -352,7 +360,11 @@ void Capture(Input& in) {
     for (const char* p = fly; p && *p; p = strchr(p, ',') ? strchr(p, ',') + 1 : nullptr) {
         uint32_t from = 0, to = 0;
         int bits = 0;
-        if (sscanf(p, "%u-%u:%d", &from, &to, &bits) == 3 && g_tick >= from && g_tick < to) in.cam |= static_cast<uint16_t>(bits);
+        if (sscanf(p, "%u-%u:%d", &from, &to, &bits) == 3 && g_tick >= from && g_tick < to) {
+            in.cam |= static_cast<uint16_t>(bits & 1023);
+            if (bits & 4096) in.camY = 100;      // ahead; 8192: looks down, a degree a frame
+            if (bits & 8192) in.turretY = 1.0f;
+        }
     }
     // DS_GUNS="<frame>:<n>": Q n times from there on, then fire 100 frames of every 120.
     static const char* const guns = features::ProbeTest() ? testenv("DS_GUNS") : nullptr;
@@ -370,6 +382,10 @@ void Capture(Input& in) {
     }
     static const char *const spin = testenv("DS_SPIN"), *const wheel = testenv("DS_WHEEL");
     if (spin && g_tick > 90) in.mouseX = static_cast<float>(atof(spin)) * std::sin(g_tick * 0.05f), in.turretX = in.mouseX * 0.1f;
+    // DS_TILT=<x>: the view (a tank's gun) all the way up and down again; DS_DRIVE=<frame>: ahead from there on.
+    static const char *const tilt = testenv("DS_TILT"), *const drive = testenv("DS_DRIVE");
+    if (tilt && g_tick > 90) in.mouseY = static_cast<float>(atof(tilt)) * std::sin(g_tick * 0.03f), in.turretY = in.mouseY * 0.1f;
+    if (drive && static_cast<int>(g_tick) >= atoi(drive)) in.axes = 1, in.axis[0] = 12, in.value[0] = 1.0f, in.button[1][12 / 8] |= 1 << 12 % 8;
     if (wheel && atoi(wheel) > 0 && g_tick > 300 && g_tick % atoi(wheel) == 0) in.wheel = 1;
 }
 // The game divides the mouse's way by the time it took. On the loadout screen time stands nearly still (Freeze in customise.cpp: a
@@ -391,6 +407,7 @@ void CaptureAll(Input& in) {
     *reinterpret_cast<uint32_t*>(block + 0x38) = 3;       // keyboard, mouse and the first pad
     *reinterpret_cast<int32_t*>(block + 0x3C8) = 0;
     g_capturing = true;
+    const features::KeysAway away;
     features::TestPad(0);
     const bool orders = g_button(block, nullptr, 26, 4) != 0;
     for (int a = 0; a < kActions; ++a) {
@@ -822,7 +839,28 @@ int net::Get(void* p, int size, sockaddr_in& from) {
     int fromSize = sizeof from;
     return recvfrom(sock, static_cast<char*>(p), size, 0, reinterpret_cast<sockaddr*>(&from), &fromSize);
 }
+// The game fills the music's and the speech's buffers once per picture (0x55D880, 0x55D8B0: 0x55E740 for each channel). While it stands
+// still for the others nobody did, and the last seconds of the music went round and round. The first 9 channels are the ones its own
+// pause lets go on, too (0x55E000).
+namespace {
+int g_musicParts = 0;   // tests: how often the music got its next part
+void KeepMusic() {
+    static double last = 0;
+    static const bool old = testenv("DS_OLDMUSIC") != nullptr;
+    auto* sound = *reinterpret_cast<uint8_t**>(0x63C9AC);
+    if (Ms() - last < 15 || !sound || !*reinterpret_cast<uint8_t**>(sound + 0x34)) return;
+    last = Ms();
+    for (int i = 0, n = std::min(9, *reinterpret_cast<const int*>(sound + 0x3C)); i < n; ++i) {
+        uint8_t* channel = *reinterpret_cast<uint8_t**>(sound + 0x34) + i * 0x68;
+        if (!(channel[0] & 1)) continue;
+        const int part = channel[0] >> 4 & 3;
+        if (!old) reinterpret_cast<void(__thiscall*)(void*, void*)>(0x55E740)(sound, channel);
+        if (!i && (channel[0] >> 4 & 3) != part) ++g_musicParts;
+    }
+}
+}  // namespace
 void net::Idle(int ms) {
+    KeepMusic();
     if (AnyLink([](const Link& l) { return steam::Is(l.to); })) return Sleep(1);
     fd_set set;
     FD_ZERO(&set);
@@ -971,8 +1009,26 @@ void CountNoticers() {
     g_noticers = n;
 }
 
+// Windows lets a game of this age run what lies in its data as if it were program. Not while it plays with what a host sends.
+void DataIsNoProgram() {
+    static bool done = false;
+    if (done) return;
+    done = true;
+    DWORD had = 0;
+    BOOL fixed = FALSE;
+    using Get = BOOL(WINAPI*)(HANDLE, DWORD*, BOOL*);
+    using Set = BOOL(WINAPI*)(DWORD);
+    const HMODULE k = GetModuleHandleA("kernel32.dll");
+    const auto get = reinterpret_cast<Get>(GetProcAddress(k, "GetProcessDEPPolicy"));
+    const auto set = reinterpret_cast<Set>(GetProcAddress(k, "SetProcessDEPPolicy"));
+    if (get) get(GetCurrentProcess(), &had, &fixed);
+    const bool ok = had & 1 || (set && set(1));
+    dslog::Write("%s Net: data can't be run as program (before: %lu%s)", ok ? "[ok]  " : "[warn]", had, fixed ? ", fixed" : "");
+}
+
 void net::Begin(const Session& s) {
     if (!InstallButton()) return;
+    if (s.me != s.host) DataIsNoProgram();
     if (const uint32_t old = kSeatCount; patch::Matches(kNoticeSite, &old, 4)) patch::WriteValue(kNoticeSite, reinterpret_cast<uint32_t>(&g_noticers));
     for (int i = 0; i < kMaxPlayers; ++i) g_oldLook[i] = *reinterpret_cast<Look*>(kBlocks + i * kBlockSize + 0x43C), g_looks[i] = i < s.players ? s.looks[i] : g_oldLook[i];
     g_haveLooks = true, g_ownLook = s.epoch ? g_oldLook[0] : s.looks[s.me], memcpy(g_owner, s.owner, sizeof g_owner), memcpy(g_names, s.names, sizeof g_names);
@@ -993,6 +1049,7 @@ void net::Begin(const Session& s) {
     features::DiagSession();
 }
 void net::End() {
+    pausemenu::PeekForget();
     if (!g_active) return;
     if (const uint32_t ours = reinterpret_cast<uint32_t>(&g_noticers); patch::Matches(kNoticeSite, &ours, 4)) patch::WriteValue(kNoticeSite, kSeatCount);
     if (!g_alone) SayGoodbye();
@@ -1053,6 +1110,17 @@ bool features::NetCam(int player, uint16_t& keys, float& side, float& ahead, flo
     const Input& in = Current(player);
     keys = in.cam, side = in.camX / 100.0f, ahead = in.camY / 100.0f, turn = in.turretX, tilt = in.turretY;
     return true;
+}
+// This frame somebody pauses, or this player has his objectives open: his buttons seem let go, but he let go of nothing.
+int features::NetArcs(int player) {
+    if (!g_running || g_menu || g_capturing || player < 0 || player >= kMaxPlayers) return -1;
+    return (Current(player).cam & kArcs) != 0;
+}
+bool features::NetNoThrow(int player) {
+    if (!g_running || g_menu || g_capturing || player < 0 || player >= g_players) return false;
+    for (int i = 0; i < g_players; ++i)
+        if (Current(i).pause) return true;
+    return (Current(player).cam & kNoThrow) != 0;
 }
 // How far the own mouse has moved that isn't played yet: for the picture alone.
 bool features::NetScreen(int player, uint16_t& keys, uint16_t& spot) {
@@ -1212,6 +1280,8 @@ bool features::NetBlind() {
     return false;
 }
 bool features::NetShared() { return g_running && !g_alone; }
+bool features::NetInStep() { return g_running && !g_catch && g_tick > 60; }
+double features::NetWaitedMs() { return std::exchange(g_waitedNow, 0.0); }
 int features::NetPlayers() { return g_players; }
 int features::NetPlayer() { return g_me; }
 
@@ -1277,6 +1347,7 @@ uint8_t WhoSpeaks();
 void HeardFrom(uint8_t talk);
 void ForgetSpeakers();
 void features::NetLevelStart(const char* level) {
+    pausemenu::PeekForget();
     g_levelPlayers = g_me >= 0 && !g_alone ? g_players : 1;
     if (g_me < 0) return;
     ForgetSpeakers();
@@ -1464,6 +1535,7 @@ void Wait() {
         }
     }
     if (g_tick > 60) ++g_waits, g_waited += ms, g_longest = std::max(g_longest, ms);
+    g_waitedNow += ms;
 }
 // The host's PC waits for its next frame: what comes in meanwhile goes on to the others at once (framecap.cpp).
 bool features::NetRelays() { return g_running && !g_alone && !g_menu && Hub() && g_players > 2; }
@@ -1472,7 +1544,7 @@ void features::NetRelay() {
 }
 
 // ---- the pause ----
-// PAUSE, OBJECTIVES or Esc travels like any other key: when its frame comes, both games stop here, between two frames. Each PC
+// PAUSE or Esc travels like any other key: when its frame comes, both games stop here, between two frames. Each PC
 // has its own menu (pausemenu.cpp); the game goes on when neither is open any more. Nothing of it touches the game's world.
 bool Film() {
     const auto* state = *reinterpret_cast<const uint8_t* const*>(0x63C948);
@@ -1489,12 +1561,12 @@ void Vote() {
     if (!film) dslog::Write("Cutscene: begins at frame %u", g_tick);
     film = true;
     for (int p = 0; p < g_players; ++p) {
-        if (g_votes[p] || !(Bit(Current(p).button[0], kFilmAction) || (Current(p).cam & features::kSkipFilm))) continue;
+        if (g_votes[p] || !(Current(p).cam & features::kSkipFilm)) continue;
         g_votes[p] = true;
         dslog::Write("Cutscene: player %d wants to skip it, frame %u", p + 1, g_tick);
     }
 }
-// The game reads nobody's keys during a cutscene, so they are read here: Esc, Space, Enter, or Cross / A, Circle / B, Start. A fresh
+// The game reads nobody's keys during a cutscene, so they are read here: Space, Enter, or Cross / A. A fresh
 // press only; it is sent until the vote has come through (one frame's bit could get lost when the delay changes).
 bool SkipPressed() {
     static bool was = true, want = false;
@@ -1502,11 +1574,8 @@ bool SkipPressed() {
         was = true, want = false;
         return false;
     }
-    bool now = false;
-    if (features::GameFocused()) {
-        now = features::KeyHeld(VK_ESCAPE) || features::KeyHeld(VK_SPACE) || features::KeyHeld(VK_RETURN);
-        for (int j = 0; j < 8 && !now; ++j) now = (features::ReadJoystick(j) & (1u << 2 | 1u << 1 | 1u << 11)) != 0;
-    }
+    const bool now = features::SkipHeld();
+    if (now) features::SwallowSkipKeys();
     if (now && !was) want = true;
     was = now;
     return want && g_me >= 0 && !g_votes[g_me];
@@ -1515,14 +1584,31 @@ void PauseKeys(Input& in) {   // the game's own pause and objectives screens sta
     static bool escape = true;
     const bool held = features::GameFocused() && features::KeyHeld(VK_ESCAPE), fresh = held && !escape;
     escape = held;
-    if (g_alone || *reinterpret_cast<uint32_t*>(0x617C18) != 0xE || Film()) return;
+    if (g_alone || *reinterpret_cast<uint32_t*>(0x617C18) != 0xE || Film()) return pausemenu::PeekForget();
     auto take = [&](int a) {
         const bool pressed = Bit(in.button[0], a);
         for (auto& b : in.button) b[a / 8] &= ~(1 << a % 8);
         return pressed;
     };
     const bool pause = take(6), objectives = take(7);
-    in.pause = pause || fresh ? 1 : objectives ? 2 : 0;
+    auto deaf = [&in] {                                     // only what isn't his soldier's goes on
+        Input quiet{};
+        memcpy(quiet.look, in.look, sizeof quiet.look), quiet.talk = in.talk, quiet.cam = features::kNoThrow;
+        in = quiet;
+    };
+    // The objectives stop nobody: a panel on this screen only. Meanwhile this player's soldier hears nothing, as with the loadout screen.
+    if (pausemenu::Peeking()) {
+        static const bool bot = testenv("DS_BOT") && features::ProbeTest();
+        static int rounds = 0;
+        if (pause || fresh || objectives || features::CustomiseOpen() || (bot && ++rounds % 25 == 0)) pausemenu::PeekClose();
+        else pausemenu::PeekRound();
+        return deaf();
+    }
+    if (pausemenu::PeekLingers()) return deaf();            // the key that closed it isn't meant for the soldier, nor for the pause
+    // Esc closes the loadout screen of a running mission (customise.cpp): not the pause as well. Start still pauses.
+    if (features::LoadoutOf(g_me) && features::LoadoutMid() && (GetAsyncKeyState(VK_ESCAPE) & 0x8000)) return;
+    in.pause = pause || fresh ? 1 : 0;
+    if (objectives && !in.pause && Live() && !features::CustomiseOpen()) pausemenu::PeekOpen();
 }
 void PauseTogether() {
     const int mine = Current(g_me).pause;
@@ -1538,6 +1624,7 @@ void PauseTogether() {
     dslog::Write("Pause: frame %u, asked for by %s", g_tick, mine && theirs ? "this player and another" : mine ? "this player" : "another player");
     g_pauseTick = g_tick, g_pauseOpen = mine != 0;
     stats::Save();
+    g_musicParts = 0;
     quiet(1);
     SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);   // a PC that goes to sleep leaves the other one waiting
     pausemenu::Begin(mine);
@@ -1576,7 +1663,7 @@ void PauseTogether() {
     reinterpret_cast<void(__thiscall*)(void*)>(0x538050)(reinterpret_cast<void*>(kSmoother));   // the mouse moved in the menu: not in the game
     g_pauseAfter = g_tick + kMostDelay + 1;   // what either player pressed before it began
     if (!g_alone) Send();
-    dslog::Write("Pause: over after %.1f s", (Ms() - begun) / 1000);
+    dslog::Write("Pause: over after %.1f s, the music went on by %d parts", (Ms() - begun) / 1000, g_musicParts);
 }
 
 // This frame's reading goes in for frame g_tick + delay. A shorter delay: that frame has one already, so what was pressed
@@ -1597,6 +1684,9 @@ void Take(int delay) {
     now.talk = g_me == 0 ? WhoSpeaks() : 0;
     PackLook(now);
     PauseKeys(now);
+    static uint32_t losses = features::FocusLosses();
+    if (losses != features::FocusLosses()) losses = features::FocusLosses(), now.cam |= features::kNoThrow;   // no key is held any more, but he let go of none
+    if (features::OwnGrenadeArcs()) now.cam |= features::kArcs;
     if (SkipPressed() || (Film() && settings::Get().skipCutscenes)) now.cam |= features::kSkipFilm;
     features::ReadScreen(now.ui, now.spot);
     ScreenTest(now);
@@ -1609,6 +1699,7 @@ void Take(int delay) {
         now.mouseX += g_fold.mouseX, now.mouseY += g_fold.mouseY, now.turretX += g_fold.turretX, now.turretY += g_fold.turretY;
         if (!now.wheel) now.wheel = g_fold.wheel;
         if (!now.pause) now.pause = g_fold.pause;
+        now.cam |= g_fold.cam & features::kNoThrow;
     }
     Tidy(now);
     uint32_t& have = g_have[g_me];
@@ -1682,6 +1773,7 @@ int HandOver(int gone, int& mine) {
 void LeaveSeat(int gone) {
     int mine = 0;
     const int given = HandOver(gone, mine);
+    features::ForgetGrenades(gone);
     dslog::Write("Net: frame %u: player %d's seat is empty, his %d soldiers are the others' now", g_tick, gone + 1, given);
     if (!g_alone && !g_toldGone[gone])
         net::notice = mine ? "A PLAYER LEFT - THEIR SOLDIERS ARE YOURS NOW" : "A PLAYER LEFT - THE OTHERS PLAY ON", net::noticeAt = GetTickCount64();
@@ -1828,13 +1920,13 @@ constexpr const char* kSplit = "THE TWO GAMES NO LONGER MATCH - RESTART THE MISS
 void KeepTogether() {
     static const bool off = testenv("DS_NOMEND") != nullptr && features::ProbeTest();
     if (!Live()) {   // the host's game is the one being replayed: nothing to put right, but what everybody forgets then
-        if (g_marks[g_tick % kKeep] & 1) features::ForgetTurretAim();
+        if (g_marks[g_tick % kKeep] & 1) features::ForgetTurretAim(), features::ForgetGrenades();
         return;
     }
     if (g_mendAt && g_tick == g_mendAt) {
         g_mended = true;
         const bool ok = features::Mend(g_tick);
-        features::ForgetTurretAim();   // (on both PCs in this frame)
+        features::ForgetTurretAim(), features::ForgetGrenades();   // (on both PCs in this frame)
         for (Link& l : g_links) l.checked = std::max(l.checked, g_tick);
         g_drifted = false;   // the checksums up to here are about the old state
         memset(g_hashTicks, 0, sizeof g_hashTicks);
@@ -2055,8 +2147,8 @@ void features::NetFrame(uint32_t hash, bool hashed) {
             if (i != g_me) snprintf(theirs + strlen(theirs), sizeof theirs - strlen(theirs), " %d", g_wants[i]);
         uint32_t checked = ~0u;
         AnyLink([&](const Link& l) { checked = std::min(checked, l.checked); return false; });
-        dslog::Write("Net: frame %u, delay %d (theirs%s), checked to %u%s, waited %u times, %.1f ms on average, %.1f at most, dropped %u, %.1f frames in hand, cushion %d, sent %.0f KB a second", g_tick, g_want, theirs, checked, g_drifted ? " DIFFERENT" : ", same", g_waits,
-                     g_waits ? g_waited / g_waits : 0.0, g_longest, g_dropped, g_inHand / 600.0, g_cushion, g_sentBytes / 1024.0 / 10);
+        dslog::Write("Net: frame %u, delay %d (theirs%s), checked to %u%s, waited %u times, %.1f ms on average, %.1f at most, dropped %u, %.1f frames in hand, cushion %d, sent %.0f KB a second, %u pictures left out", g_tick, g_want, theirs, checked, g_drifted ? " DIFFERENT" : ", same", g_waits,
+                     g_waits ? g_waited / g_waits : 0.0, g_longest, g_dropped, g_inHand / 600.0, g_cushion, g_sentBytes / 1024.0 / 10, features::PicturesLeftOut());
         g_waits = g_inHand = 0, g_waited = g_longest = 0, g_sentBytes = 0;
     }
 }

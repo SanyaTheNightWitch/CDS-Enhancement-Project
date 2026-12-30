@@ -51,15 +51,15 @@ constexpr uint32_t kOptCtor = 0x409B90, kOptVtable = 0x5D8510, kOptSetup = 0x409
 constexpr uint32_t kFrontEndState = 0x617C18, kGameWindow = 0x606A60, kJoystickCount = 0x754BE8;
 constexpr uint32_t kRenderer = 0x63C924;
 constexpr uint32_t kStateControls = 0x1E, kStateMouse = 0x1F, kStateKeys = 0x20, kStateKbm = 0x3F, kStateController = 0x40,
-                   kStateProfiles = 0x41;
-constexpr uint16_t kItemKeys = 0x817, kItemMouse = 0x818, kItemProfiles = 0x819, kItemProfile0 = 0x830;
+                   kStateProfiles = 0x41, kStateFov = 0x4F;
+constexpr uint16_t kItemKeys = 0x817, kItemMouse = 0x818, kItemProfiles = 0x819, kItemProfile0 = 0x830, kItemFov = 0x81A, kItemFov0 = 0x840;
 constexpr uint32_t kBindingTable = 0x60687C, kSaveKeys = 0x445BE0;  // table {sets, slots, actions, data}; save set 0
 constexpr int kProfiles = 4, kActions = 80, kBindSlots = 3;
 constexpr char kKey[] = "SOFTWARE\\Pivotal Games\\Conflict Desert Storm\\Enhancements";
 constexpr uint32_t kHashKeys = 0xE443B70B, kHashMouse = 0xAC4ABB64, kHashCtrlOptions = 0xEB9A212D, kHashCtrl = 0xB89EBF3E;
 constexpr int kVtableEntries = 21;
 
-enum : uint32_t { kTextControls = 0xC0080001, kTextKbm, kTextController, kTextProfiles, kTextProfile0 = 0xC0080010 };
+enum : uint32_t { kTextControls = 0xC0080001, kTextKbm, kTextController, kTextProfiles, kTextFov, kTextProfile0 = 0xC0080010, kTextFov0 = 0xC0080050 };
 
 template <class T>
 T& At(void* base, uint32_t offset) {
@@ -237,7 +237,7 @@ int __fastcall ProfUpdate(void* screen, void*) {
     if (features::GameFocused()) {
         if (features::KeyHeld('S')) keys |= 1;
         if (features::KeyHeld(VK_DELETE)) keys |= 2;
-        const int count = std::min(*reinterpret_cast<int*>(kJoystickCount), 8);
+        const int count = features::PadCount();
         for (int j = 0; j < count; ++j) pad |= features::ReadJoystick(j);
     }
     const uint32_t keyEdge = keys & ~g_profPrevKeys, padEdge = pad & ~g_profPrevPad;
@@ -290,6 +290,70 @@ void __fastcall ProfDraw(void* screen, void*) {
     x = DrawPrompt(x, y, pad ? (xbox ? Icon::XbSquare : Icon::PsSquare) : Icon::KbS, "Save current keys", ps);
     x = DrawPrompt(x, y, pad ? (xbox ? Icon::XbTriangle : Icon::PsTriangle) : Icon::KbDelete, "Clear", ps);
     DrawPrompt(x, y, pad ? (xbox ? Icon::XbCircle : Icon::PsCircle) : Icon::KbEscape, "Back", ps);
+}
+
+// ---- FIELD OF VIEW (state 0x4F, third item of CONTROLS) ------------------------------------------------------------
+// The CONTROLS screen itself is the game's: its class (vtable kOptVtable) gets our create, set-up and update.
+
+uint8_t g_fovScreen[0x20];
+void* g_fovVtable[kVtableEntries];
+uint32_t g_fovPrev = 0;
+
+bool __fastcall OptCreate(void* screen, void*) { return CreateList(screen, 3); }
+void __fastcall OptSetup(void* screen, void*) {
+    reinterpret_cast<void(__thiscall*)(void*)>(kOptSetup)(screen);
+    void* list = At<void*>(screen, 8);
+    SetItem(ItemAt(list, 2), kItemFov, kTextFov);
+    AddToList(list, ItemAt(list, 2));
+    At<int16_t>(list, 0x40) = static_cast<int16_t>(At<int16_t>(list, 0x40) + At<int16_t>(list, 0x38));
+    At<int16_t>(list, 0x42) = 3;
+    Layout(screen, kTextControls);
+}
+int __fastcall OptUpdate(void* screen, void*) {
+    const short id = reinterpret_cast<short(__thiscall*)(void*)>(kListSelected)(At<void*>(screen, 8));
+    if (id == kItemKeys) SetState(kStateKbm);
+    else if (id == kItemMouse) SetState(kStateController);
+    else if (id == kItemFov) SetState(kStateFov);
+    if (BackPressed()) SetState(4);
+    return 0;
+}
+
+bool __fastcall FovCreate(void* screen, void*) { return CreateList(screen, 2); }
+void __fastcall FovSetup(void* screen, void*) {
+    reinterpret_cast<void(__thiscall*)(void*)>(kOptSetup)(screen);
+    void* list = At<void*>(screen, 8);
+    for (int i = 0; i < 2; ++i) SetItem(ItemAt(list, i), static_cast<uint16_t>(kItemFov0 + i), kTextFov0 + i);
+    Layout(screen, kTextFov);
+    g_fovPrev = ~0u;
+}
+int __fastcall FovUpdate(void* screen, void*) {
+    void* list = At<void*>(screen, 8);
+    reinterpret_cast<short(__thiscall*)(void*)>(kListSelected)(list);
+    uint32_t now = 0;
+    if (features::GameFocused()) {
+        if (features::KeyHeld(VK_LEFT)) now |= 1;
+        if (features::KeyHeld(VK_RIGHT)) now |= 2;
+        const int count = features::PadCount();
+        for (int j = 0; j < count; ++j) {
+            const uint32_t pad = features::ReadJoystick(j);
+            if (pad & (1u << 15 | 1u << 19)) now |= 1;
+            if (pad & (1u << 13 | 1u << 17)) now |= 2;
+        }
+    }
+    const uint32_t edge = now & ~g_fovPrev;
+    g_fovPrev = now;
+    const int row = At<int16_t>(list, 0x28);   // (the one under the pointer, too)
+    int step = edge & 1 ? -1 : edge & 2 ? 1 : 0;
+    if (const int arrow = click::Arrow()) step = arrow;
+    if (step && row >= 0 && row < 2) features::StepFov(row, step);
+    if (BackPressed()) SetState(kStateControls);
+    return 0;
+}
+void __fastcall FovDraw(void* screen, void*) {
+    reinterpret_cast<void(__thiscall*)(void*, int, int)>(kDrawPanel)(screen, 6, 0);
+    reinterpret_cast<void(__thiscall*)(void*, uint32_t, int)>(kDrawTitle)(screen, kTextFov, 1);
+    void* list = At<void*>(screen, 8);
+    reinterpret_cast<void(__thiscall*)(void*)>((*reinterpret_cast<void***>(list))[2])(list);
 }
 
 // ---- CONTROLLER (state 0x40) -------------------------------------------------------------------------------------
@@ -395,7 +459,7 @@ uint32_t ReadInput(uint32_t& padDown, int& padUsed) {
     padUsed = -1;
     if (!features::GameFocused()) return 0;
     uint32_t in = 0;
-    const int count = std::min(*reinterpret_cast<int*>(kJoystickCount), 8);
+    const int count = features::PadCount();
     for (int j = 0; j < count; ++j) {
         const uint32_t now = features::ReadJoystick(j);
         const uint32_t edge = now & ~g_cs.prevPad[j];
@@ -464,7 +528,7 @@ void __fastcall CtlSetup(void* screen, void*) {
     g_cs.capturing = false;
     g_cs.editing = false;
     g_cs.spotCount = 0;
-    const int count = std::min(*reinterpret_cast<int*>(kJoystickCount), 8);
+    const int count = features::PadCount();
     for (int j = 0; j < count; ++j) g_cs.prevPad[j] = features::ReadJoystick(j);  // ignore what is held on entry
     for (int j = count; j-- > 0;) {                                              // the first pad's own picture
         const features::PadType type = features::JoystickType(j);
@@ -750,14 +814,19 @@ uint32_t __fastcall NoPrompt(void*, void*) { return 0; }
 
 void Build() {
     for (auto [screen, vtable] :
-         {std::pair{g_kbm, g_kbmVtable}, std::pair{g_ctl, g_ctlVtable}, std::pair{g_prof, g_profVtable}}) {
+         {std::pair{g_kbm, g_kbmVtable}, std::pair{g_ctl, g_ctlVtable}, std::pair{g_prof, g_profVtable}, std::pair{g_fovScreen, g_fovVtable}}) {
         reinterpret_cast<void(__thiscall*)(void*)>(kOptCtor)(screen);
         std::memcpy(vtable, reinterpret_cast<void*>(kOptVtable), sizeof g_kbmVtable);
         At<void**>(screen, 0) = vtable;
     }
     // Enter (+0x18): this class's does nothing (its set-up runs once at front-end start); the main menu's runs
     // FUN_004475b0(0) and then the set-up (+0x0c) - ours - every time the screen is entered.
-    g_kbmVtable[6] = g_ctlVtable[6] = g_profVtable[6] = reinterpret_cast<void*>(kMainMenuEnter);
+    g_kbmVtable[6] = g_ctlVtable[6] = g_profVtable[6] = g_fovVtable[6] = reinterpret_cast<void*>(kMainMenuEnter);
+    g_fovVtable[1] = reinterpret_cast<void*>(&FovCreate);
+    g_fovVtable[3] = reinterpret_cast<void*>(&FovSetup);
+    g_fovVtable[4] = reinterpret_cast<void*>(&FovUpdate);
+    g_fovVtable[5] = reinterpret_cast<void*>(&FovDraw);
+    g_fovVtable[13] = g_fovVtable[17] = reinterpret_cast<void*>(&NoPrompt);
     g_profVtable[1] = reinterpret_cast<void*>(&ProfCreate);
     g_profVtable[3] = reinterpret_cast<void*>(&ProfSetup);
     g_profVtable[4] = reinterpret_cast<void*>(&ProfUpdate);
@@ -774,7 +843,7 @@ void Build() {
     g_ctlVtable[5] = reinterpret_cast<void*>(&CtlDraw);
     g_ctlVtable[13] = reinterpret_cast<void*>(&NoPrompt);
     g_ctlVtable[17] = reinterpret_cast<void*>(&NoPrompt);
-    g_built = KbmCreate(g_kbm, nullptr) && CtlCreate(g_ctl, nullptr) && ProfCreate(g_prof, nullptr);
+    g_built = KbmCreate(g_kbm, nullptr) && CtlCreate(g_ctl, nullptr) && ProfCreate(g_prof, nullptr) && FovCreate(g_fovScreen, nullptr);
     dslog::Write(g_built ? "Controls: screens built" : "[fail] Controls: screens not built");
 }
 
@@ -799,9 +868,16 @@ const char* features::ControlsText(uint32_t hash) {
         case kTextKbm: return "KEYBOARD & MOUSE";
         case kTextController: return "CONTROLLER";
         case kTextProfiles: return "PROFILES";
+        case kTextFov: return "FIELD OF VIEW";
         case kTextBreath: return "Hold breath";
         case kTextMapZoom: return "Mini map zoom";
         default: break;
+    }
+    if (hash == kTextFov0 || hash == kTextFov0 + 1) {
+        static char rows[2][48];
+        const int n = static_cast<int>(hash - kTextFov0);
+        snprintf(rows[n], sizeof rows[n], "%s:   < %d >", n ? "IN VEHICLES" : "ON FOOT", features::Fov(n));
+        return rows[n];
     }
     if (hash >= kTextProfile0 && hash < kTextProfile0 + kProfiles) {
         static char rows[kProfiles][48];
@@ -859,6 +935,7 @@ void* features::ControlsScreen(uint32_t state) {
     if (state == kStateKbm) return g_kbm;
     if (state == kStateController) return g_ctl;
     if (state == kStateProfiles) return g_prof;
+    if (state == kStateFov) return g_fovScreen;
     return nullptr;
 }
 
@@ -882,5 +959,8 @@ void features::ApplyControls() {
             return;
         }
     for (const Site& s : kSites) patch::Write(s.va, &s.value, s.size);
+    const uint32_t own[][3] = {{1, 0x409BE0, reinterpret_cast<uint32_t>(&OptCreate)}, {3, kOptSetup, reinterpret_cast<uint32_t>(&OptSetup)}, {4, 0x409DF0, reinterpret_cast<uint32_t>(&OptUpdate)}};
+    for (const auto& o : own)
+        if (patch::Matches(kOptVtable + o[0] * 4, &o[1], 4)) patch::Write(kOptVtable + o[0] * 4, &o[2], 4);
     dslog::Write("[ok]   Controls menu: CONTROLS -> KEYBOARD & MOUSE / CONTROLLER");
 }

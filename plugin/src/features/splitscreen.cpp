@@ -882,7 +882,7 @@ int __cdecl PanelCallback(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32
 }
 
 uint32_t __cdecl Reticle(uintptr_t block) {
-    if (features::NetPlayers() >= 2 && block == kInputBlocks + features::NetPlayer() * kInputBlockSize) features::TagView();
+    if (block == kInputBlocks + (features::NetPlayers() >= 2 ? features::NetPlayer() : 0) * kInputBlockSize) features::TagView();
     if (features::HudHidden()) return 0;
     const bool pass = BeginHud();
 #ifndef DS_DIST
@@ -1108,7 +1108,7 @@ constexpr uint32_t kProjectionCalls[] = {0x40F1F6, 0x4105CD, 0x4D6715, 0x4ECD02,
 int __fastcall Projection(void* camera, void*, float fov, float zNear, float zFar) {
     if (reinterpret_cast<uint32_t>(_ReturnAddress()) == 0x4D6715 + 5) {     // the scene's own view
         const float zoom = features::TurretZoomFov();
-        if (zoom > 0.0f) fov = zoom;
+        fov = zoom > 0.0f ? zoom : features::ViewFov(fov);
     }
     if (g_builtPlayers > 1 && fov > 1.0f && fov < 170.0f) {
         const uint8_t* r = *reinterpret_cast<const uint8_t* const*>(0x63C924);  // renderer: the view being drawn

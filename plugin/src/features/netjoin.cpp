@@ -219,12 +219,17 @@ void net::HeadNow(Head& h, const char* level) {
     memset(h.campaign + kObjectives, 0, 4);
 }
 void net::HeadBack(const Head& h) {
-    *reinterpret_cast<int*>(0x60EE14) = h.fromList, *reinterpret_cast<int*>(0x60EE3C) = h.next, *reinterpret_cast<int*>(0x606424) = h.loaded;
+    *reinterpret_cast<int*>(0x60EE14) = h.fromList != 0, *reinterpret_cast<int*>(0x60EE3C) = h.next != 0, *reinterpret_cast<int*>(0x606424) = h.loaded != 0;
     features::LevelCarryBack(h.carry);
     auto* campaign = *reinterpret_cast<uint8_t**>(kCampaign);
     if (!campaign) return;
+    static uint8_t theirs[sizeof h.campaign];
+    memcpy(theirs, h.campaign, sizeof theirs), memcpy(theirs + kObjectives, campaign + kObjectives, 4);
+    // The names of the next mission's files: a name, or this PC's own stays. (0x14 the one after this level, 0x37 the first; what follows is a number.)
+    for (const uint32_t name : {0x14u, 0x37u})
+        if (!features::PlainFile(reinterpret_cast<const char*>(theirs + name), 0x23)) memcpy(theirs + name, campaign + name, 0x23);
     int differs = 0;
-    for (uint32_t i = 0; i < sizeof h.campaign; ++i) differs += (i < kObjectives || i >= kObjectives + 4) && campaign[i] != h.campaign[i];
-    memcpy(campaign, h.campaign, kObjectives), memcpy(campaign + kObjectives + 4, h.campaign + kObjectives + 4, sizeof h.campaign - kObjectives - 4);
+    for (uint32_t i = 0; i < sizeof theirs; ++i) differs += campaign[i] != theirs[i];
+    memcpy(campaign, theirs, sizeof theirs);
     dslog::Write("Join: the level begins as it did for the host (%d bytes of the campaign's were others)", differs);
 }

@@ -134,7 +134,7 @@ TAB|ONGLET|REITER|PESTAÑA|SCHEDA|KARTA
 NEXT TAB|ONGLET SUIVANT|NÄCHSTER REITER|SIGUIENTE PESTAÑA|SCHEDA SUCCESSIVA|NASTĘPNA KARTA
 NO MAP AVAILABLE|PAS DE CARTE DISPONIBLE|KEINE KARTE VERFÜGBAR|NO HAY MAPA DISPONIBLE|NESSUNA MAPPA DISPONIBILE|BRAK MAPY
 NIGHT-VISION OVERVIEW|SURVOL EN VISION NOCTURNE|ÜBERBLICK MIT NACHTSICHT|VISTA AÉREA NOCTURNA|PANORAMICA NOTTURNA|PRZEGLĄD W NOKTOWIZJI
-A fly-over of the mission area in night vision, showing each objective, with the radio briefing. Skip it any time with Esc, Enter, Cross or Circle.|Un survol de la zone de mission en vision nocturne qui montre chaque objectif, avec le briefing radio. Vous pouvez le passer à tout moment avec Echap, Entrée, Croix ou Rond.|Ein Flug über das Einsatzgebiet mit Nachtsicht, der jedes Ziel zeigt, mit der Besprechung über Funk. Sie können ihn jederzeit mit Esc, Eingabe, Kreuz oder Kreis überspringen.|Un vuelo sobre la zona de la misión con visión nocturna que muestra cada objetivo, con las instrucciones por radio. Puede saltarlo en cualquier momento con Esc, Intro, Cruz o Círculo.|Un volo sulla zona della missione in visione notturna che mostra ogni obiettivo, con il briefing via radio. Puoi saltarlo in qualsiasi momento con Esc, Invio, Croce o Cerchio.|Przelot nad obszarem misji w noktowizji, pokazujący każdy cel, z odprawą przez radio. Możesz go pominąć w każdej chwili klawiszem Esc, Enter, Krzyżykiem lub Kółkiem.
+A fly-over of the mission area in night vision, showing each objective, with the radio briefing. Enter, Space or Cross / A skips it.|Un survol de la zone de mission en vision nocturne qui montre chaque objectif, avec le briefing radio. Entrée, Espace ou Croix / A pour le passer.|Ein Flug über das Einsatzgebiet mit Nachtsicht, der jedes Ziel zeigt, mit der Besprechung über Funk. Eingabe, Leertaste oder Kreuz / A überspringt ihn.|Un vuelo sobre la zona de la misión con visión nocturna que muestra cada objetivo, con las instrucciones por radio. Intro, Espacio o Cruz / A lo omite.|Un volo sulla zona della missione in visione notturna che mostra ogni obiettivo, con il briefing via radio. Invio, Spazio o Croce / A lo salta.|Przelot nad obszarem misji w noktowizji, pokazujący każdy cel, z odprawą przez radio. Enter, spacja albo Krzyżyk / A pomija go.
 PLAY OVERVIEW|VOIR LE SURVOL|ÜBERBLICK ZEIGEN|VER LA VISTA AÉREA|MOSTRA LA PANORAMICA|POKAŻ PRZEGLĄD
 NO BRIEFING|PAS DE BRIEFING|KEINE BESPRECHUNG|SIN INSTRUCCIONES|NESSUN BRIEFING|BRAK ODPRAWY
 PAGE %d/%d|PAGE %d/%d|SEITE %d/%d|PÁGINA %d/%d|PAGINA %d/%d|STRONA %d/%d
@@ -221,6 +221,8 @@ Next target|Cible suivante|Nächstes Ziel|Siguiente objetivo|Bersaglio successiv
 Next soldier|Soldat suivant|Nächster Soldat|Siguiente soldado|Soldato successivo|Następny żołnierz
 Previous soldier|Soldat précédent|Voriger Soldat|Soldado anterior|Soldato precedente|Poprzedni żołnierz
 Zoom|Zoom|Zoom|Zoom|Zoom|Zoom
+Zoom in|Zoomer|Heranzoomen|Acercar|Ingrandisci|Przybliż
+Mouse wheel|Molette|Mausrad|Rueda del ratón|Rotella del mouse|Kółko myszy
 Hold breath|Retenir son souffle|Luft anhalten|Aguantar la respiración|Trattieni il respiro|Wstrzymaj oddech
 Mini map zoom|Zoom de la mini-carte|Zoom der Minikarte|Zoom del minimapa|Zoom della minimappa|Zoom minimapy
 Mini map zoom (or View + Down)|Zoom mini-carte (View + Bas)|Minikarten-Zoom (View + Unten)|Zoom minimapa (View + Abajo)|Zoom minimappa (View + Giù)|Zoom minimapy (View + Dół)
@@ -391,7 +393,7 @@ START WHEN YOU ARE READY|LANCEZ QUAND VOUS ETES PRET|STARTEN SIE, WENN SIE BEREI
 THE OTHER PLAYER LEFT|L'AUTRE JOUEUR EST PARTI|DER ANDERE SPIELER HAT DAS SPIEL VERLASSEN|EL OTRO JUGADOR SE HA IDO|L'ALTRO GIOCATORE È USCITO|DRUGI GRACZ WYSZEDŁ
 THAT GAME IS FULL|CETTE PARTIE EST PLEINE|DIESES SPIEL IST VOLL|ESA PARTIDA ESTÁ LLENA|QUESTA PARTITA È PIENA|TA GRA JEST PEŁNA
 YOU TWO DON'T HAVE THE SAME MODS AND VERSION|VOUS N'AVEZ PAS LES MEMES MODS ET LA MEME VERSION|SIE BEIDE HABEN NICHT DIESELBEN MODS UND DIESELBE VERSION|NO TIENEN LOS MISMOS MODS Y LA MISMA VERSIÓN|NON AVETE GLI STESSI MOD E LA STESSA VERSIONE|NIE MACIE TYCH SAMYCH MODÓW I WERSJI
-INSTALL THE SAME PACKAGE|INSTALLEZ LE MEME PAQUET|INSTALLIEREN SIE DASSELBE PAKET|INSTALEN EL MISMO PAQUETE|INSTALLATE LO STESSO PACCHETTO|ZAINSTALUJCIE TEN SAM PAKIET
+TURN ON THE SAME ONES ON THE MODS PAGE|ACTIVEZ LES MEMES SUR LA PAGE MODS|SCHALTEN SIE AUF DER SEITE MODS DIESELBEN EIN|ACTIVEN LOS MISMOS EN LA PÁGINA MODS|ATTIVATE GLI STESSI NELLA PAGINA MOD|WŁĄCZCIE TE SAME NA STRONIE MODY
 THE HOST HAS ANOTHER VERSION OF THE MOD|L'HOTE A UNE AUTRE VERSION DU MOD|DER HOST HAT EINE ANDERE VERSION DES MODS|EL ANFITRIÓN TIENE OTRA VERSIÓN DEL MOD|L'HOST HA UN'ALTRA VERSIONE DEL MOD|HOST MA INNĄ WERSJĘ MODA
 YOU BOTH NEED THE SAME ONE|IL VOUS FAUT LA MEME A TOUS LES DEUX|SIE BRAUCHEN BEIDE DIESELBE|NECESITAN LA MISMA LOS DOS|VI SERVE LA STESSA|OBAJ POTRZEBUJECIE TEJ SAMEJ
 THE HOST CLOSED THE GAME|L'HOTE A FERME LA PARTIE|DER HOST HAT DAS SPIEL GESCHLOSSEN|EL ANFITRIÓN HA CERRADO LA PARTIDA|L'HOST HA CHIUSO LA PARTITA|HOST ZAMKNĄŁ GRĘ
@@ -459,6 +461,10 @@ MUSIC VOLUME|VOLUME MUSIQUE|MUSIKLAUTSTÄRKE|VOLUMEN DE LA MÚSICA|VOLUME DELLA 
 FX VOLUME|VOLUME DES EFFETS|FX-LAUTSTÄRKE|VOLUMEN FX|VOLUME FX|GŁOŚNOŚĆ EFEKTÓW
 AIM ASSIST (PAD)|AIDE A LA VISEE (MANETTE)|ZIELHILFE (CONTROLLER)|AYUDA AL APUNTAR (MANDO)|AIUTO ALLA MIRA (CONTROLLER)|WSPOMAGANIE CELOWANIA (PAD)
 LOOK SENSITIVITY (PAD)|SENSIBILITE DE LA VUE (MANETTE)|BLICKEMPFINDLICHKEIT (CONTR.)|SENSIBILIDAD DE LA VISTA (MANDO)|SENSIBILITÀ VISUALE (CONTR.)|CZUŁOŚĆ WIDOKU (PAD)
+FIELD OF VIEW ON FOOT|CHAMP DE VISION A PIED|SICHTFELD ZU FUSS|CAMPO DE VISIÓN A PIE|CAMPO VISIVO A PIEDI|POLE WIDZENIA PIESZO
+FIELD OF VIEW IN VEHICLES|CHAMP DE VISION EN VEHICULE|SICHTFELD IN FAHRZEUGEN|CAMPO DE VISIÓN EN VEHÍCULOS|CAMPO VISIVO NEI VEICOLI|POLE WIDZENIA W POJAZDACH
+FIELD OF VIEW|CHAMP DE VISION|SICHTFELD|CAMPO DE VISIÓN|CAMPO VISIVO|POLE WIDZENIA
+IN VEHICLES|EN VEHICULE|IN FAHRZEUGEN|EN VEHÍCULOS|NEI VEICOLI|W POJAZDACH
 PLAYER TAG|NOM DU JOUEUR|SPIELERMARKIERUNG|ETIQUETA DEL JUGADOR|ETICHETTA GIOCATORE|OZNACZENIE GRACZA
 KEY ASSIGNMENT|ATTRIBUTION DES TOUCHES|TASTENBELEGUNG|ASIGNACIÓN DE TECLAS|ASSEGNAZIONE DEI TASTI|PRZYPISANIE KLAWISZY
 KEY PROFILES|PROFILS DE TOUCHES|TASTENPROFILE|PERFILES DE TECLAS|PROFILI DEI TASTI|PROFILE KLAWISZY
@@ -527,6 +533,8 @@ Controller speed|Vitesse de la manette|Controller-Geschwindigkeit|Velocidad del 
 Camera follow speed|Vitesse de suivi de la caméra|Kamera-Nachführung|Velocidad de la cámara|Velocità della telecamera|Szybkość kamery
 Camera distance|Distance de la caméra|Kameraabstand|Distancia de la cámara|Distanza della telecamera|Odległość kamery
 Scope zoom|Zoom de la lunette|Zoom des Zielfernrohrs|Zoom de la mira|Zoom del mirino|Zoom lunety
+Grenade arcs|Trajectoire des grenades|Granaten-Flugbahn|Trayectoria de granadas|Traiettoria granate|Tor lotu granatów
+Hold fire to aim a grenade, let go to throw|Maintenir le tir pour viser, relâcher pour lancer|Feuer halten: zielen, loslassen: werfen|Mantén fuego para apuntar, suelta para lanzar|Tieni premuto fuoco per mirare, rilascia per lanciare|Przytrzymaj ogień, by celować, puść, by rzucić
 Mouse aim|Visée à la souris|Zielen mit der Maus|Apuntar con el ratón|Mira con il mouse|Celowanie myszą
 Reset all|Tout réinitialiser|Alles zurücksetzen|Restablecer todo|Ripristina tutto|Resetuj wszystko
 Change loadout|Changer l'équipement|Ausrüstung ändern|Cambiar equipamiento|Cambia equipaggiamento|Zmień wyposażenie
@@ -536,6 +544,15 @@ call|appeler|rufen|llamar|chiama|wezwij
 send away|renvoyer|wegschicken|retirar|manda via|odeślij
 close|fermer|schließen|cerrar|chiudi|zamknij
 Left / Right page|Gauche / Droite : page|Links / Rechts: Seite|Izquierda / Derecha: página|Sinistra / Destra: pagina|Lewo / Prawo: strona
+Left / Right paint|Gauche / Droite : peinture|Links / Rechts: Anstrich|Izquierda / Derecha: pintura|Sinistra / Destra: colore|Lewo / Prawo: malowanie
+Up / Down choose|Haut / Bas : choisir|Hoch / Runter: wählen|Arriba / Abajo: elegir|Su / Giù: scegli|Góra / Dół: wybierz
+COALITION|COALITION|KOALITION|COALICIÓN|COALIZIONE|KOALICJA
+Sand|Sable|Sand|Arena|Sabbia|Piaskowy
+Tan|Beige|Hellbraun|Beis|Marrone chiaro|Beżowy
+Green|Vert|Grün|Verde|Verde|Zielony
+Woodland|Camouflage forêt|Waldtarnung|Camuflaje bosque|Mimetica bosco|Leśny
+Training green|Vert entraînement|Übungsgrün|Verde entrenamiento|Verde addestramento|Zielony ćwiczebny
+Civilian blue|Bleu civil|Zivilblau|Azul civil|Blu civile|Cywilny niebieski
 Left / Right change|Gauche / Droite : modifier|Links / Rechts: ändern|Izquierda / Derecha: cambiar|Sinistra / Destra: cambia|Lewo / Prawo: zmień
 Up to the top for pages|Tout en haut pour les pages|Ganz nach oben für die Seiten|Arriba del todo: páginas|In cima per le pagine|Na samą górę: strony
 Down to choose|Bas pour choisir|Nach unten zum Auswählen|Abajo para elegir|Giù per scegliere|W dół, aby wybrać
@@ -646,6 +663,14 @@ Decals|Impacts et traces|Einschusslöcher und Spuren|Impactos y marcas|Impatti e
 Environment Maps|Reflets de l'environnement|Umgebungsreflexionen|Reflejos del entorno|Riflessi ambientali|Odbicia otoczenia
 Texture Resolution:|Résolution des textures :|Texturauflösung:|Resolución de texturas:|Risoluzione texture:|Rozdzielczość tekstur:
 Set to defaults|Par défaut|Standardwerte|Predeterminados|Predefiniti|Domyślne
+Display|Affichage|Anzeige|Pantalla|Schermo|Ekran
+Graphics|Graphismes|Grafik|Gráficos|Grafica|Grafika
+Game|Jeu|Spiel|Juego|Gioco|Gra
+Controller|Manette|Controller|Mando|Controller|Kontroler
+Page|Page|Seite|Página|Pagina|Strona
+Set everything to defaults?|Tout remettre par défaut ?|Alles auf Standardwerte?|¿Restablecer todo?|Ripristinare tutto?|Przywrócić wszystko?
+Yes|Oui|Ja|Sí|Sì|Tak
+No|Non|Nein|No|No|Nie
 
 ## texts of the game itself that its Polish left in English (the game's own hash finds them; %d and %s stay)
 pl:Return: Accept|Enter: Akceptuj
@@ -762,3 +787,11 @@ pl:Textured reflections|Teksturowane odbicia
 SPECIAL %d|SPECIAL %d|SPEZIAL %d|ESPECIAL %d|SPECIALE %d|SPECJALNE %d
 AMOUNT|QUANTITE|ANZAHL|CANTIDAD|QUANTITÀ|ILOŚĆ
 ITEM|OBJET|GEGENSTAND|OBJETO|OGGETTO|PRZEDMIOT
+SAVED LOADOUT|EQUIPEMENT ENREGISTRE|GESPEICHERTE AUSRÜSTUNG|EQUIPO GUARDADO|EQUIPAGGIAMENTO SALVATO|ZAPISANY EKWIPUNEK
+UNDO|ANNULER|RÜCKGÄNGIG|DESHACER|ANNULLA|COFNIJ
+Cheats for|Cheats pour|Cheats für|Trampas para|Trucchi per|Ułatwienia dla
+HOST ONLY|HOTE SEUL|NUR HOST|SOLO ANFITRIÓN|SOLO HOST|TYLKO HOST
+EVERYONE|TOUS|ALLE|TODOS|TUTTI|WSZYSCY
+Only the host can change this|Seul l'hôte peut changer ceci|Nur der Host kann das ändern|Solo el anfitrión puede cambiarlo|Solo l'host può cambiarlo|Tylko host może to zmienić
+Cheats, vehicles, missions, free camera|Cheats, véhicules, missions, caméra libre|Cheats, Fahrzeuge, Missionen, freie Kamera|Trampas, vehículos, misiones, cámara libre|Trucchi, veicoli, missioni, camera libera|Ułatwienia, pojazdy, misje, wolna kamera
+ONLY THE HOST CAN USE CHEATS|SEUL L'HOTE PEUT UTILISER LES CHEATS|NUR DER HOST KANN CHEATS BENUTZEN|SOLO EL ANFITRIÓN PUEDE USAR TRAMPAS|SOLO L'HOST PUÒ USARE I TRUCCHI|TYLKO HOST MOŻE UŻYWAĆ UŁATWIEŃ

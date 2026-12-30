@@ -161,29 +161,21 @@ bool OwnSquad() {
            patch::HookCall(0x4542CE, follow, kFollow) && patch::HookCall(0x44CFFD, stop, kStop) && patch::HookCall(0x454299, stop, kStop);
 }
 
-// Online the enemies keep the original's sharper two-player aim and notice, but their hits hurt half as much (user: a few shots to
-// kill, not two), and one bullet takes a quarter of full health at most. The soldier's damage method, vtable +0x3C (amount, attacker);
-// bullets come from the hit function's call at 0x4043DC. What the squad does to itself stays.
+#ifndef DS_DIST
+// Tests: every hit on the squad, as the game counts it. The soldier's damage method, vtable +0x3C (amount, attacker); bullets come from
+// the hit function's call at 0x4043DC. What enemies do is the original's, alone and online (user, 2026-12-29; until 0.3.3 online did half).
 constexpr uint32_t kDamageSlot = 0x5D88E0 + 0x3C, kDamage = 0x424200, kBulletReturn = 0x4043DF;
-int g_hits = 0;
 void __fastcall Damage(uint8_t* soldier, void*, float amount, uint8_t* attacker) {
     const auto from = reinterpret_cast<uintptr_t>(_ReturnAddress());
-    if (features::NetPlayers() >= 2) {
-        bool ours = false, own = false;
-        ForEachSquadMember([&](uint8_t* s) { ours |= s == soldier, own |= s == attacker; });
-        if (ours && !own) {
-            const float before = amount, full = *reinterpret_cast<const uint16_t*>(At<uint8_t*>(At<uint8_t*>(soldier, 0x24), 0x88) + 0x24);
-            amount *= 0.5f;
-            if (from == kBulletReturn && full > 0.0f && amount > full * 0.25f) amount = full * 0.25f;
-            if (features::ProbeTest() && g_hits++ < 60)
-                dslog::Write("Damage: %s %.1f -> %.1f, health %.1f of %.0f", from == kBulletReturn ? "bullet" : "other", before, amount, At<float>(soldier, 0x54), full);
-        }
-    }
+    static int told = 0;
+    bool ours = false;
+    ForEachSquadMember([&](uint8_t* s) { ours |= s == soldier; });
+    if (ours && told++ < 3000)
+        dslog::Write("Hit: %s %.1f, health %.1f of %u, own factor %.2f, difficulty %d", from == kBulletReturn ? "bullet" : "other", amount, At<float>(soldier, 0x54),
+                     *reinterpret_cast<const uint16_t*>(At<uint8_t*>(At<uint8_t*>(soldier, 0x24), 0x88) + 0x24), At<float>(soldier, 0x2B90), *reinterpret_cast<const int*>(*reinterpret_cast<uint8_t* const*>(0x63C9E0) + 4));
     reinterpret_cast<void(__thiscall*)(uint8_t*, float, uint8_t*)>(kDamage)(soldier, amount, attacker);
 }
-bool SoftenHits() {
-    return *reinterpret_cast<const uint32_t*>(kDamageSlot) == kDamage && patch::WriteValue(kDamageSlot, reinterpret_cast<uint32_t>(&Damage));
-}
+#endif
 
 std::set<uint8_t*> g_armed;  // followers handed their pistol in this level (a level load frees the soldiers)
 bool g_hooked = false;
@@ -195,7 +187,9 @@ void features::ApplyFollowers() {
     const bool extras = g_hooked &&
                         patch::HookCall(kInventorySite, reinterpret_cast<const void*>(&BlockControllable), kBlockIsSoldier) &&
                         CallPatch(kWeaponHudSite, kWeaponHudOrig, sizeof kWeaponHudOrig, 2, reinterpret_cast<const void*>(&ControlStub));
-    dslog::Write(SoftenHits() ? "[ok]   Online: enemy hits hurt half" : "[fail] Online: enemy damage");
+#ifndef DS_DIST
+    if (features::ProbeTest() && *reinterpret_cast<const uint32_t*>(kDamageSlot) == kDamage) patch::WriteValue(kDamageSlot, reinterpret_cast<uint32_t>(&Damage));
+#endif
     dslog::Write(OwnSquad() ? "[ok]   Online: orders go to the player's own men" : "[fail] Online: orders not recognised");
     dslog::Write(g_hooked ? "[ok]   Followers: Franklin can be controlled (inventory, weapon display %s), pistol + MediKit"
                           : "[fail] Followers: control mode check not recognised (%s)", extras ? "ok" : "FAILED");

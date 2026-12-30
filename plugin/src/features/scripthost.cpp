@@ -881,6 +881,7 @@ void OpenLibs(lua_State* L) {
     luaL_newlib(L, game);
     features::RegisterTurretFunctions(L);
     features::RegisterFreeCamFunctions(L);
+    features::RegisterPaintFunctions(L);
     features::RegisterFilmFunctions(L);   // movie.cpp: images, shapes, music, film mode
     lua_setglobal(L, "game");
     lua_pushcfunction(L, LuaLog);
@@ -945,7 +946,16 @@ int __cdecl NextLevel(const char* name) {
     return reinterpret_cast<Fn>(kNextLevelFn)(name);
 }
 
+// The next mission's name lies in the game's memory and in what a host sends. Whatever stands there: only a file of the game's own folders is
+// ever loaded as a mission.
+HMODULE __stdcall LoadMission(const char* name) {
+    if (features::PlainFile(name, 260)) return LoadLibraryA(name);
+    dslog::Write("[fail] Mission: that isn't the name of a mission's file - not loaded");
+    return nullptr;
+}
+
 int RunLuaLevel(const char* name) {
+    if (!features::PlainFile(name, 260)) return dslog::Write("[fail] Mission: that isn't the name of a script - not loaded"), 0;
     features::ResetScriptFilm();   // its draw functions belong to the state closed here
     if (g_lua) lua_close(g_lua);
     g_lua = nullptr;
@@ -1332,7 +1342,17 @@ uint32_t features::LevelStarts() { return g_levelStarts; }
 
 const char* features::QuickStartLevel() { return g_quickLevel[0] ? g_quickLevel : nullptr; }
 
+bool features::PlainFile(const char* name, size_t room) {
+    if (!name || !*name || *name == '.') return false;
+    for (size_t i = 0; i < room; ++i) {
+        if (!name[i]) return true;
+        if (static_cast<unsigned char>(name[i]) < ' ' || strchr("\\/:*?\"<>|", name[i])) return false;
+    }
+    return false;
+}
+
 void features::ApplyScriptHost() {
+    patch::HookIndirectCall(0x449265, reinterpret_cast<const void*>(&LoadMission), 0x5D8070);
     ParseCommandLine();
     if (patch::HookCall(kTextLevelCall, reinterpret_cast<const void*>(&LoadTextLevel), kTextLevelLoad) &&
         patch::HookCall(kLevelInitCall, reinterpret_cast<const void*>(&LevelInit), kLevelInit) &&

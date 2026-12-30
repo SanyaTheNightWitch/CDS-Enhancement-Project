@@ -1,9 +1,9 @@
 #!/bin/bash
-# Builds release/CDS-Online-Co-op-<version>[-debug].zip out of an already built plugin (plugin/build-clean or plugin/build).
+# Builds release/CDS-Enhancement-Project-<version>[-debug].zip out of an already built plugin (plugin/build-clean or plugin/build).
 # build_release.sh <plugin source, configured> <PivotalModKit> <built Mods folder> <unzipped dgVoodoo 2 download>
 set -e
-here="$(cd "$(dirname "$0")" && pwd)"; psx="$1"; kit="$2"; mods="$3"; dgv="$4"; ver="${VER:-0.3.3-beta}"   # LABEL="Multi-language test": a test version, called that instead of by its number
-out="$here/../release"; t="$(mktemp -d)"; name="CDS-Online-Co-op-$ver"; title="${ver/-/ }"; [ -z "$LABEL" ] || { title="$LABEL"; name="CDS-Online-Co-op-$(echo "$LABEL" | tr "A-Z " "a-z-")"; }
+here="$(cd "$(dirname "$0")" && pwd)"; psx="$1"; kit="$2"; mods="$3"; dgv="$4"; ver="${VER:-0.4.0-beta}"   # LABEL="Multi-language test": a test version, called that instead of by its number
+out="$here/../release"; t="$(mktemp -d)"; name="CDS-Enhancement-Project-$ver"; title="${ver/-/ }"; [ -z "$LABEL" ] || { title="$LABEL"; name="CDS-Enhancement-Project-$(echo "$LABEL" | tr "A-Z " "a-z-")"; }
 case "${EDITION:-clean}" in   # clean: for players. debug: the same with the test tools (the two can play together)
   clean) build="$psx/build-clean"; note="" ;; debug) build="$psx/build"; name="$name-debug"; note=" - DEBUG VERSION" ;; *) echo "EDITION is clean or debug"; exit 1 ;; esac
 # each release only plays with itself: kVersion in netlobby.cpp is 10000 * major + 100 * minor + patch
@@ -14,7 +14,7 @@ cp "$build/RelWithDebInfo/dinput8.dll" "$dgv/MS/x86/D3D8.dll" "$dgv/dgVoodoo.con
 cp -r "$mods" "$t/p/Mods"; rm -f "$t/p/Mods/DesertStormFix-report.txt"
 { cat "$here/third-party.txt"; echo "----"; echo "DesertStormFix"; echo; cat "$psx/LICENSE"; echo; echo "----"; echo "PivotalModKit"; echo; cat "$kit/LICENSE"; echo; echo "----"; echo "Lua 5.4"; echo
   sed -n '/^\* Copyright (C)/,/^\* SOFTWARE OR/p' "$psx/third_party/lua/lua.h" | sed 's/^\* \?//'; } | sed 's/\r$//; s/$/\r/' > "$t/licences.txt"
-sed 's/\r$//; 2s/$/'"$note"'/; s/$/\r/' "$here/README-full.txt" > "$t/README.txt"
+sed 's/\r$//; /^Version /s/$/'"$note"'/; s/$/\r/' "$here/README-full.txt" > "$t/README.txt"
 lang="$here/../github/readme"; if grep -qsF "${ver%%-*}" "$lang/README.de.md"; then   # the short readmes in other languages, as plain text, once they are about this version
 python - "$lang" "$t/$name" <<'PY'
 import re,sys

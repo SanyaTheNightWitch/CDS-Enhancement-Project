@@ -23,9 +23,9 @@
 namespace {
 enum Page { kNone, kMenu, kObjectives, kStatistics, kOptions, kKeyboard, kKeys, kProfiles, kController, kWho, kPages };
 enum Row { kResume, kRowObjectives, kRowStatistics, kRowOptions, kLeave, kMusic, kFx, kAssist, kLook, kTag, kRowKeyboard, kRowController, kRowKeys, kRowProfiles,
-           kSpeedX, kSpeedY, kInvert, kAcceleration, kRowBack, kRowInvite, kRowWho, kMan0, kMan1, kMan2, kMan3 };
+           kSpeedX, kSpeedY, kInvert, kAcceleration, kRowBack, kRowInvite, kRowWho, kMan0, kMan1, kMan2, kMan3, kFovFoot, kFovRide };
 const std::vector<int> kRowsOf[kPages] = {{}, {kResume, kRowObjectives, kRowStatistics, kRowOptions, kLeave}, {}, {},
-                                          {kMusic, kFx, kAssist, kLook, kTag, kRowKeyboard, kRowController, kRowBack},
+                                          {kMusic, kFx, kFovFoot, kFovRide, kAssist, kLook, kTag, kRowKeyboard, kRowController, kRowBack},
                                           {kRowKeys, kRowProfiles, kSpeedX, kSpeedY, kInvert, kAcceleration, kRowBack}, {}, {}, {}, {kMan0, kMan1, kMan2, kMan3, kRowBack}};
 const std::vector<int>& RowsNow(int page) {   // (the host's menu: a friend can be invited while there is a free seat)
     if (page != kMenu) return kRowsOf[page];
@@ -47,6 +47,8 @@ int g_keyPage = 0;                        // KEY ASSIGNMENT: which of its lists;
 bool g_waitKey = false;                   // for the key the chosen action gets
 std::string g_note;
 bool g_all = false;   // the statistics: all missions
+bool g_peek = false;  // the objectives alone, while the game goes on
+ULONGLONG g_peekAt = 0;
 bool g_silent = false;                                       // nothing comes from the other PC
 bool g_other = false, g_left = false, g_sure = false, g_primed = false;
 uint32_t g_held = 0;
@@ -66,9 +68,10 @@ uint32_t Held() {
     if (features::KeyHeld(VK_DELETE)) in |= kClear;
     for (auto& k : keys)
         if ((letters || k[0] < 'A' || k[0] > 'Z') && features::KeyHeld(k[0])) in |= k[1];
-    int count = std::min(*reinterpret_cast<int*>(0x754BE8), 8);
+    int count = features::PadCount();
     uint32_t test = 0;
 #ifndef DS_DIST
+    if (features::TestPadDown()) count = std::max(count, 1);
     // Test runs: DS_PAUSEPAD="<from>-<to>:<button>,...": a pad that isn't there, in rounds of this menu.
     static const char* const list = testenv("DS_PAUSEPAD");
     static int round = 0;
@@ -175,6 +178,7 @@ void Change(int row, int step) {
     if (row == kInvert) keep::Choose("MouseInvert", keep::Current("MouseInvert") ? 0 : 1);
     if (row == kAcceleration) features::SetMouseAcceleration(!features::MouseAcceleration());
     if (row == kAssist) padlayout::SetAimAssist(0, (padlayout::AimAssist(0) + step + padlayout::kAssistLevels) % padlayout::kAssistLevels);
+    if (row == kFovFoot || row == kFovRide) features::StepFov(row == kFovRide, step);
     if (row == kTag) features::SetPlayerTag(!features::PlayerTag());
     if (row == kRowInvite) features::InviteRow(step, false);
     if (row >= kMan0 && row <= kMan3) features::DealRow(row - kMan0, step);
@@ -227,6 +231,7 @@ void Input() {
     }
     int& row = g_rowOf[g_page];
     const std::vector<int> keys = g_page == kKeys ? KeyRows(g_keyPage) : std::vector<int>();
+    if (g_waitKey && features::KeyWaitLeft()) g_waitKey = g_primed = false;
     if (g_waitKey) return TakeKey(keys[row - 1]);
     const uint32_t held = Held();
     uint32_t in = g_primed ? held & ~g_held : 0;
@@ -271,7 +276,8 @@ void Input() {
             if (id >= 0 && id < n) g_objective = id;
         }
         if (g_page == kStatistics && (in & (kLeft | kRight) || arrow)) g_all = !g_all;
-        if (in & (kBack | kAccept)) Go(kMenu);
+        if (g_peek && in & kBack) return pausemenu::PeekClose();
+        if (!g_peek && in & (kBack | kAccept)) Go(kMenu);
         return;
     }
     const std::vector<int>& rows = RowsNow(g_page);
@@ -340,6 +346,8 @@ std::string RowText(int row) {
         case kFx: return percent("FX VOLUME", Percent("VolumeFx", false));
         case kAssist: return value("AIM ASSIST (PAD)", kLevels[padlayout::AimAssist(0)]);
         case kLook: return percent("LOOK SENSITIVITY (PAD)", padlayout::LookSensitivity(0));
+        case kFovFoot: return value("FIELD OF VIEW ON FOOT", std::to_string(features::Fov(0)));
+        case kFovRide: return value("FIELD OF VIEW IN VEHICLES", std::to_string(features::Fov(1)));
         case kTag: return onOff("PLAYER TAG", features::PlayerTag());
         case kRowKeyboard: return "KEYBOARD & MOUSE";
         case kRowController: return "CONTROLLER";
@@ -375,7 +383,7 @@ void Draw() {
     // Always the same place and nothing to look through: the picture under it stays as it is.
     const float w = std::min(W * 0.92f, H * 1.05f), h = H * 0.74f, x = (W - w) / 2, y = (H - h) / 2, edge = std::max(2.0f, H / 480.0f);
     Fill(x - edge, y - edge, w + edge * 2, h + edge * 2, 0xFFC8A040);
-    Fill(x, y, w, h, kBackdrop);
+    Fill(x, y, w, h, g_peek ? 0xD812161A : kBackdrop);   // (the game goes on behind it)
     const float left = x + w * 0.06f, wide = w * 0.88f, rowH = H * 0.062f, line = H * 0.034f, foot = y + h - H * 0.03f;
     static const char* const kTitles[kPages] = {"GAME PAUSED", "GAME PAUSED", "OBJECTIVES", "STATISTICS", "OPTIONS", "KEYBOARD & MOUSE", "KEY ASSIGNMENT", "KEY PROFILES", "", "WHO PLAYS WHOM"};
     const char* title = kTitles[g_page];
@@ -411,7 +419,7 @@ void Draw() {
             g_areas.push_back({i, left, ry, wide, step * 0.92f});
         }
         if (!g_note.empty()) Text(font, g_note, W / 2, foot - line * 1.3f, kGold, true);
-        const char* help = g_waitKey ? "ESC: LEAVE IT AS IT IS" : "ENTER / A: NEW KEY     ESC / B: BACK";
+        const char* help = g_waitKey ? "ESC / B: LEAVE IT AS IT IS" : "ENTER / A: NEW KEY     ESC / B: BACK";
         Text(font, help, W / 2, foot, kDim, true);
     } else if (g_page == kProfiles) {
         for (int i = 0; i < kProfileRows; ++i) {
@@ -430,20 +438,21 @@ void Draw() {
         Text(font, "ENTER / A: LOAD     ESC / B: BACK", W / 2, foot, kDim, true);
     } else if (!kRowsOf[g_page].empty()) {
         const std::vector<int>& rows = RowsNow(g_page);
+        const float tall = std::min(H * 0.062f, (foot - line * 2.4f - top) / static_cast<float>(rows.size()));   // (OPTIONS has ten: all above the two lines at the bottom)
         for (int i = 0; i < static_cast<int>(rows.size()); ++i) {
             const std::string line1 = RowText(rows[i]);
             const char* text = line1.c_str();
-            const float ry = top + i * rowH;
+            const float ry = top + i * tall;
             const bool chosen = i == g_rowOf[g_page];
-            Fill(left, ry, wide, rowH * 0.88f, chosen ? kChosen : kPanel);
-            const float tx = W / 2 - overlay::TextWidth(font, text) / 2.0f, ty = ry + rowH * 0.58f;
+            Fill(left, ry, wide, tall * 0.88f, chosen ? kChosen : kPanel);
+            const float tx = W / 2 - overlay::TextWidth(font, text) / 2.0f, ty = ry + tall * 0.58f;
             Text(font, text, tx, ty, chosen ? kWhite : kDim);
             click::Note(font, text, static_cast<int>(tx), static_cast<int>(ty), i);
-            g_areas.push_back({i, left, ry, wide, rowH * 0.88f});
+            g_areas.push_back({i, left, ry, wide, tall * 0.88f});
         }
-        if (g_page == kWho) Text(font, "SOLDIERS BEING PLAYED STAY WITH THEIR PLAYER", W / 2, top + 6.6f * rowH, kDim, true);
+        if (g_page == kWho) Text(font, "SOLDIERS BEING PLAYED STAY WITH THEIR PLAYER", W / 2, top + 6.6f * tall, kDim, true);
         const int here = features::OnlineNow().count;
-        Text(font, g_silent ? "NO ANSWER FROM THE OTHER PLAYER" : g_other ? "THE OTHER PLAYER'S MENU IS OPEN TOO" : here > 2 ? "PAUSED FOR EVERYBODY. THIS MENU IS ONLY YOURS" : here < 2 ? "OTHERS CAN JOIN WHILE YOU PLAY" : "PAUSED FOR BOTH. THIS MENU IS ONLY YOURS", W / 2, top + static_cast<float>(rows.size()) * rowH + line * 1.2f,
+        Text(font, g_silent ? "NO ANSWER FROM THE OTHER PLAYER" : g_other ? "THE OTHER PLAYER'S MENU IS OPEN TOO" : here > 2 ? "PAUSED FOR EVERYBODY. THIS MENU IS ONLY YOURS" : here < 2 ? "OTHERS CAN JOIN WHILE YOU PLAY" : "PAUSED FOR BOTH. THIS MENU IS ONLY YOURS", W / 2, top + static_cast<float>(rows.size()) * tall + line * 1.2f,
              g_silent || g_other ? kGold : kDim, true);
         Text(font, g_page == kMenu ? "ENTER / A: CHOOSE     ESC / B: RESUME" : "LEFT / RIGHT: CHANGE     ENTER / A: CHOOSE     ESC / B: BACK", W / 2, foot, kDim, true);
     } else {
@@ -485,9 +494,41 @@ void Draw() {
     }
     if (features::GameFocused()) click::DrawPointer(x, y, w - H * 0.035f, h - H * 0.045f);
 }
+void DrawPeek() {
+    if (g_peek && GetTickCount64() - g_peekAt < 2000 && *reinterpret_cast<const uint32_t*>(0x617C18) == 0xE) Draw();
+}
 }  // namespace
 
+void pausemenu::PeekOpen() {
+    overlay::AddLateDraw(&DrawPeek);
+    Begin(2), g_peek = true, g_peekAt = GetTickCount64();
+}
+uint32_t Lingering() { return (Held() & kBack) | (*reinterpret_cast<const int*>(0x754C0C) ? 1u << 31 : 0); }   // (the left button)
+uint32_t g_lingers = 0;
+int g_lingerFrames = 0;
+void pausemenu::PeekClose() {
+    if (g_peek) g_peek = false, Go(kNone), g_lingers = Lingering(), g_lingerFrames = 8;
+}
+void pausemenu::PeekForget() {
+    if (g_peek) g_peek = false, Go(kNone);
+    g_lingers = 0, g_lingerFrames = 0;
+}
+bool pausemenu::PeekDeaf() { return g_peek || g_lingerFrames > 0; }
+bool pausemenu::PeekLingers() {
+    if (!g_lingerFrames) return false;
+    g_lingers &= Lingering();
+    if (!g_lingers) --g_lingerFrames;
+    return true;
+}
+bool pausemenu::Peeking() { return g_peek; }
+void pausemenu::PeekRound() {
+    static ULONGLONG read = 0;
+    g_peekAt = GetTickCount64();
+    if (g_peekAt - read > 250) read = g_peekAt, g_objectives = features::Objectives(), g_objective = std::clamp(g_objective, 0, std::max(0, static_cast<int>(g_objectives.size()) - 1));
+    Input();
+}
 void pausemenu::Begin(int page) {
+    g_peek = false;
     memset(g_rowOf, 0, sizeof g_rowOf), g_page = kNone, g_waitKey = false, g_left = g_sure = g_primed = false, g_held = 0, g_areas.clear();
     Go(page == 2 ? kObjectives : page == 1 ? kMenu : kNone);
 }
@@ -510,3 +551,4 @@ bool pausemenu::Left() {
     g_left = false;
     return left;
 }
+std::string features::ActionKeys(int action) { return KeysOf(action); }

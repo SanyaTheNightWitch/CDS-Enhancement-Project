@@ -100,6 +100,7 @@ void KeepTurn(uint8_t* soldier, bool may, bool alone) {
     reinterpret_cast<Turn>(0x4C9A70)(soldier, body), reinterpret_cast<Turn>(0x4328B0)(soldier, upper), reinterpret_cast<Turn>(0x432AF0)(soldier, upper);
 }
 int __fastcall MayTurn(uint8_t* soldier) {
+    if (features::GrenadeHeld(soldier)) return 0;          // he aims a grenade himself: no lob towards a target
     const int may = reinterpret_cast<int(__fastcall*)(uint8_t*)>(kMayTurn)(soldier);
     const bool alone = LeaveAlone(soldier);
     KeepTurn(soldier, may != 0, alone);
@@ -116,7 +117,7 @@ int __fastcall MayTurn(uint8_t* soldier) {
     return may && !alone;
 }
 void __fastcall BodyTurn(uint8_t* soldier) {
-    if (!LeaveAlone(soldier)) reinterpret_cast<void(__fastcall*)(uint8_t*)>(kBodyTurn)(soldier);
+    if (!features::GrenadeHeld(soldier) && !LeaveAlone(soldier)) reinterpret_cast<void(__fastcall*)(uint8_t*)>(kBodyTurn)(soldier);
 }
 }  // namespace
 

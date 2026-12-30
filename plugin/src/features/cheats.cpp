@@ -23,6 +23,7 @@
 #include "../core/log.h"
 #include "../core/patch.h"
 #include "framerec.h"
+#include "netlink.h"
 #include "overlay.h"
 
 #include <windows.h>
@@ -54,7 +55,7 @@ constexpr uint32_t kEnemyZero = 0x606360, kPlayerDamage = 0x5E640C, kInfAmmoFlag
 
 constexpr uint32_t kHeaderWriteCall = 0x415858, kHeaderWrite = 0x415910;
 constexpr uint32_t kHeaderApplyCall = 0x415E45, kHeaderApply = 0x415ED0;
-constexpr uint32_t kSaveInfHealth = 0x100;
+constexpr uint32_t kSaveInfHealth = 0x100, kSaveRover = 0x200;   // (rover: Mission 8 has the Land Rover for the SAS, mods.cpp)
 
 constexpr uint32_t kFrontEndState = 0x617C18, kDispatchMode = 0x60EC8C, kLevelName = 0x606880;
 constexpr uint32_t kJoysticks = 0x754BC8, kPadStates = 0x7541B8, kPadStride = 0x150;
@@ -337,6 +338,7 @@ void __cdecl Frame() {
     if (features::NetPlayers() >= 2) features::CustomiseStep();
     features::OnFrameFreeCam();   // after the input poll: its pad look adds to this frame's mouse state
     features::OnFrameTurret();
+    features::OnFrameGrenades();
     framerec::NoteTime("free camera / turret", t0);
 }
 
@@ -345,6 +347,7 @@ void __cdecl Frame() {
 int __fastcall WriteHeader(void* self, void*, uint8_t* header) {
     const int r = reinterpret_cast<int(__thiscall*)(void*, uint8_t*)>(kHeaderWrite)(self, header);
     if (g_infHealth) At<uint32_t>(header, 0x50) |= kSaveInfHealth;
+    if (features::SaveWithRover()) At<uint32_t>(header, 0x50) |= kSaveRover;
     return r;
 }
 
@@ -352,6 +355,7 @@ void __cdecl NoteLoadedHeader(const uint8_t* header) {
     const uint32_t flags = *reinterpret_cast<const uint32_t*>(header + 0x50);
     const int trooper = *reinterpret_cast<const uint16_t*>(header + 0x54);
     g_infHealth = (flags & kSaveInfHealth) != 0;
+    features::SavedWithRover((flags & kSaveRover) != 0);
     const bool cheats = !(flags & 1) || (flags & 2) || !(flags & 4) || (flags & 8) || trooper || g_infHealth;
     if (cheats && !g_unlocked) {
         g_unlocked = 1;
@@ -404,12 +408,30 @@ bool features::SetCheat(const char* name, bool on) {
     return true;
 }
 
+// Online the cheats, the trainer's vehicles and missions and the free camera are the host's, until he lets everyone have them. Asked in
+// step on every PC: who is still there and the switch are the same everywhere in the same frame.
+namespace { bool g_forAll = false; }
+bool features::CheatsForAll() { return g_forAll; }
+void features::SetCheatsForAll(bool on) {
+    if (on != g_forAll) dslog::Write("Cheats: for %s", on ? "everyone" : "the host only");
+    g_forAll = on;
+}
+bool features::IsHost(int player) {
+    const int n = NetPlayers();
+    if (n < 2 || net::Alone()) return true;
+    int host = 0;
+    while (host < n - 1 && SeatEmpty(host)) ++host;   // (he left: the first who is still there)
+    return player == host;
+}
+bool features::MayCheat(int player) { return g_forAll || IsHost(player); }
+
 uint32_t features::CheatBits() {
-    uint32_t bits = 0;
+    uint32_t bits = g_forAll ? 0x80 : 0;
     for (int i = 0; i < kRows; ++i) bits |= RowValue(i) ? 1u << i : 0;
     return bits;
 }
 void features::SetCheatBits(uint32_t bits) {
+    SetCheatsForAll((bits & 0x80) != 0);
     for (int i = 0; i < kRows; ++i)
         if ((RowValue(i) != 0) != ((bits >> i & 1) != 0)) SetRow(i, (bits >> i & 1) != 0);
 }

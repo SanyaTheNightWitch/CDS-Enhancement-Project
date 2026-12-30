@@ -212,7 +212,7 @@ LOG = 'CDS-setup-log.txt'
 
 def report(d, here, removing, reason):
     """What a failed attempt leaves for a bug report, without the user's name; returns where it is."""
-    out = ['CDS Online Co-op setup log (Steam Deck / Linux)', 'Tried to: %s the mod' % ('remove' if removing else 'install'), '', 'REASON', reason, '']
+    out = ['CDS Enhancement Project setup log (Steam Deck / Linux)', 'Tried to: %s the mod' % ('remove' if removing else 'install'), '', 'REASON', reason, '']
     try:
         with open('/etc/os-release', encoding='utf-8') as f:
             out += ['System: ' + ''.join(x[12:].strip() for x in f if x.startswith('PRETTY_NAME=')).strip('"')]

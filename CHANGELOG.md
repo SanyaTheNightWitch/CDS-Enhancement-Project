@@ -1,7 +1,48 @@
 # Changes
 
+## 0.4.0 beta
+The project has a new name: **CDS Enhancement Project**. It was called CDS Online Co-op before.
+
+Made from 0.3.3 beta. Everybody who plays together needs this version; it doesn't connect to 0.3.3 or older ones.
+
+New
+- Field of view: one slider for soldiers and one for vehicles, 50 to 100 (the game's own is 70). **OPTIONS > CONTROLS > FIELD OF VIEW**, in co-op also in the pause menu. They stay as you set them
+- Online, looking at the objectives doesn't stop the game any more. They open on your own screen only
+- The SAS Land Rover you can call with F5 has a .50 cal at the front, on its curved rail, with its own seat. The Milan at the back has its own seat and 10 missiles, with the damage of the Humvee's TOW. The driver sits on the right
+- Grenade arcs, off to begin with: **F5 > CHEATS > Grenade arcs**. Hold fire with a grenade to see where it will land, let go to throw it there. In co-op each player can choose
+- **HD Pack**, an optional add-on in a separate download ([Download](https://drive.google.com/file/d/1Pv3amrC6LxfE2DWo_HbTwP_-g4iThkoj/view?usp=sharing)), switched on and off on the MODS page. **HD Textures**: sharper pictures; in co-op each player can choose. **HD Models + Enhancements**: new vehicle models that also change the game, such as new seats and weapons; in co-op it has to be on for everybody or for nobody
+- The first vehicle in HD Models + Enhancements: a new M1A1 Abrams with round wheels, a detailed turret and hatches, worn paint in sand and woodland, and a loader's hatch with an M240B machine gun you can use. The .50 cal is new too, on every vehicle and bunker that has one
+- The main menu shows this mod's name and version
+- Vehicle paints in the F5 menu and the sandbox: M1 Abrams in woodland, M2 Bradley in green, T-62 in training green, Ural truck in civilian blue, all from the original game, and a green Humvee made by the mod
+- New launcher, easy to use with a controller, a mouse or the keyboard
+- A new campaign asks for your side again, SAS or US Delta Force, also the custom campaign. It starts with the mission's own weapons, your saved loadout is one press away
+- Looking through a scope shows which button zooms in
+- Mission 8: the SAS get their Land Rover, US Delta Force the Humvee with the TOW
+- Online, cheats, vehicles, missions, the free camera and the sandbox belong to the host. The host can allow them for everyone: settings of **HOST A GAME**, row **CHEATS**, or **F5 > CHEATS > Cheats for**. Grenade arcs, tank settings and loadout are always each player's own
+
+Better
+- A slow PC, a frame rate limiter, V-Sync or a slow screen no longer slows the game down for everybody online. That player sees fewer pictures, the game runs on at full speed
+- Loading no longer waits for the screen at every single file. On a Steam Deck mission 5B took about 3 seconds in our test, instead of 18
+- The Steam Deck has less work with each picture
+
+Changed
+- A / Cross (Enter, Space) skips films and briefings, B / Circle (Esc) only goes back
+- Enemies are equally dangerous at any frame rate, in every campaign and in co-op. In the original game they aimed better at 30 frames a second than at 60, and the machine guns of tanks shot faster the higher it was. Now it is always as at 60, on foot and in vehicles
+- Enemy hits online do the original game's full damage again, as in single player. Until now they did half. EASY and NORMAL are there if it gets too hard
+
+Fixed
+- Every menu can be left with the controller, KEY ASSIGNMENT too
+- Free camera: A / Cross teleports in single player too
+- A crash when a vehicle was called near the middle of a map
+- The custom campaign's briefings show the mission's name
+- LOCAL CO-OP: with a Steam Deck and many other controllers there was no way back out of the screen
+- The view stayed narrow after changing seat or gun in a tank while zoomed in
+- The music played the same bit again and again while a co-op game was paused
+- What comes from the other players' PCs is checked more strictly
+- When two players don't have the same mods switched on, the message says what to do
+
 ## 0.3.3 beta
-The current release since 28 December 2026. It was first out as "0.3.3 test" on 26 December: the same version, the two can play together. Versions have three numbers now, so 0.3.3 is newer than 0.26.
+Released on 28 December 2026. It stays available in case 0.4.0 gives you trouble. It was first out as "0.3.3 test" on 26 December: the same version, the two can play together. Versions have three numbers now, so 0.3.3 is newer than 0.26.
 
 Made from 0.3.2 test. Everybody who plays together needs this version; it doesn't connect to 0.3.2 or older ones.
 

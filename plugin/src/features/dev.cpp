@@ -445,6 +445,8 @@ void features::ApplyDevBackground() {
     const uint8_t jne = 0x75, jmp = 0xEB;
     if (patch::Matches(0x411390, &jne, 1)) patch::Write(0x411390, &jmp, 1);
     g_background = true;
+    const uint8_t mov[] = {0xC7, 0x05, 0x2C, 0xEE, 0x60, 0x00};                  // a shown test (DS_SHOW) goes on without the focus, too (localtest.cpp)
+    if (testenv("DS_SHOW") && patch::Matches(0x41139C, mov, sizeof mov)) patch::WriteValue(0x4113A2, uint32_t{1});
     patch::HookIndirectCall(0x44B4E1, reinterpret_cast<const void*>(&NoSetCursorPos), 0x5D8268);  // mounted gun re-centre
     if (const uint8_t je[] = {0x74, 0x4F}, nops[] = {0x90, 0x90}; ProbeTest() && testenv("DS_RECENTRE") && patch::Matches(0x44B496, je, 2)) patch::Write(0x44B496, nops, 2);
     patch::HookIndirectCall(0x538363, reinterpret_cast<const void*>(&NoSetCapture), 0x5D8214);

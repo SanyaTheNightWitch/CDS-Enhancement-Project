@@ -25,9 +25,12 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string>
+#include <vector>
 
 #include "core/log.h"
 #include "core/patch.h"
@@ -589,9 +592,56 @@ void WaitForVblanks() {
     g_lastPresent = now.QuadPart;
 }
 
+#ifndef DS_DIST
+// Tests: DS_SHOT=<n>: every n-th picture as shot_<number>.bmp beside the game (12 at most), as it comes out of Direct3D.
+void Shot(void* dev) {
+    static const int every = testenv("DS_SHOT") && features::ProbeTest() ? atoi(testenv("DS_SHOT")) : 0;
+    static int count = 0, made = 0;
+    if (every <= 0 || ++count % every || made >= 12) return;
+    const int w = GetSystemMetrics(SM_CXSCREEN), h = GetSystemMetrics(SM_CYSCREEN);
+    void* s = nullptr;
+    const HWND wnd = *reinterpret_cast<HWND*>(0x606A60);
+    RECT at{};
+    GetWindowRect(wnd, &at);                                 // a hidden test's window sits beside the screen: nothing to be seen there
+    static const bool move = testenv("DS_SHOT_MOVE") != nullptr;   // (only on a screen nobody sees)
+    if (move && at.left < 0) SetWindowPos(wnd, nullptr, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    HRESULT hr = Method<HRESULT(__stdcall*)(void*, UINT, UINT, uint32_t, void**)>(dev, 27)(dev, w, h, 21, &s);   // CreateImageSurface, A8R8G8B8
+    if (SUCCEEDED(hr)) hr = g_getFrontBuffer(dev, s);
+    struct { int pitch; void* bits; } lock{};
+    if (SUCCEEDED(hr)) hr = Method<HRESULT(__stdcall*)(void*, void*, const RECT*, DWORD)>(s, 9)(s, &lock, nullptr, 0x10);
+    if (SUCCEEDED(hr)) {
+        char name[40];
+        snprintf(name, sizeof name, "shot_%d.bmp", ++made);
+        if (FILE* f = nullptr; !fopen_s(&f, name, "wb") && f) {
+            BITMAPFILEHEADER fh{0x4D42, DWORD(54 + w * h * 4), 0, 0, 54};
+            BITMAPINFOHEADER ih{40, w, -h, 1, 32};
+            fwrite(&fh, sizeof fh, 1, f), fwrite(&ih, sizeof ih, 1, f);
+            for (int y = 0; y < h; ++y) fwrite(static_cast<uint8_t*>(lock.bits) + y * lock.pitch, 4, w, f);
+            fclose(f);
+        }
+        Method<HRESULT(__stdcall*)(void*)>(s, 10)(s);
+    }
+    if (move && at.left < 0) SetWindowPos(wnd, nullptr, at.left, at.top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    dslog::Write("Graphics: picture %d of frame %d: 0x%08X", made, count, uint32_t(hr));
+    Release(s);
+}
+#endif
+
 HRESULT __stdcall Present(void* dev, const RECT* src, const RECT* dst, HWND wnd, const void* dirty) {
 #ifndef DS_DIST
     if (DrawsTest()) DrawsNext();
+    static const int limit = testenv("DS_LIMIT") && features::ProbeTest() ? atoi(testenv("DS_LIMIT")) : 0;   // tests: a limiter outside the game, or a slow screen
+    if (static double next = 0; limit > 0) {
+        while (framerec::Now() < next) Sleep(1);
+        next = std::max(next, framerec::Now() - 4) + 1000.0 / limit;
+    }
+    // Tests: DS_VSYNC=<Hz x 100>:<ms>: a screen that turns so often and holds each picture up till then, and a PC that needs so long for one.
+    if (static double hz = 0, work = 0; testenv("DS_VSYNC") && features::ProbeTest() && (hz > 0 || sscanf_s(testenv("DS_VSYNC"), "%lf:%lf", &hz, &work) == 2)) {
+        const double begun = framerec::Now(), turn = 100000.0 / hz;
+        while (framerec::Now() < begun + std::fabs(work)) {}   // (below 0: and the screen holds nothing up, as when the processor is the limit)
+        const double until = std::ceil(framerec::Now() / turn) * turn;
+        while (work >= 0 && framerec::Now() < until) if (until - framerec::Now() > 2.5) Sleep(1);
+    }
 #endif
     if (g_vsync && !g_decided) {
         LARGE_INTEGER now, f;
@@ -624,6 +674,9 @@ HRESULT __stdcall Present(void* dev, const RECT* src, const RECT* dst, HWND wnd,
     const double t1 = framerec::Now();
     const HRESULT hr = g_present(dev, src, dst, wnd, dirty);
     framerec::AddPresent(t1 - t0, framerec::Now() - t1);
+#ifndef DS_DIST
+    Shot(dev);
+#endif
     return hr;
 }
 
@@ -754,8 +807,76 @@ int __fastcall ReadResolution(void* key, void*, const char* name, int* out) {
     return found;
 }
 
+// Steam Deck, Linux: Proton draws Direct3D 8 with its old way (wined3d, by OpenGL) unless a launch option says otherwise. On a Steam Deck a frame
+// of mission 5B takes 13 ms that way, not far from the 16.7 there are (and 25 where the window isn't seen); online everybody waits for the
+// slowest. The way Proton draws everything newer (DXVK, by Vulkan) lies beside it for Direct3D 8, too: 9.5 ms.
+// PROTON_DXVK_D3D8=0 as a launch option leaves it as it was.
+bool IsDxvk(HMODULE m) {                                    // its settings' names stand in it
+    const auto* base = reinterpret_cast<const uint8_t*>(m);
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+    const IMAGE_SECTION_HEADER* s = IMAGE_FIRST_SECTION(nt);
+    static const char kName[] = "DXVK_HUD";
+    for (int i = 0; i < nt->FileHeader.NumberOfSections; ++i)
+        if (!(s[i].Characteristics & IMAGE_SCN_MEM_EXECUTE) && s[i].Characteristics & IMAGE_SCN_MEM_READ)
+            if (const auto* from = base + s[i].VirtualAddress; std::search(from, from + s[i].Misc.VirtualSize, kName, kName + 8) != from + s[i].Misc.VirtualSize) return true;
+    return false;
+}
+std::string Whole(const std::string& name) {
+    std::string all;
+    if (FILE* f = nullptr; !fopen_s(&f, name.c_str(), "rb") && f) {
+        char part[16384];
+        while (const size_t n = fread(part, 1, sizeof part, f)) all.append(part, n);
+        fclose(f);
+    }
+    return all;
+}
+Direct3DCreate8Fn Vulkan8() {
+    const auto env = [](const char* name) { const char* v = getenv(name); return std::string(v ? v : ""); };
+    if (!OwnScreenOnly() || !GetModuleHandleA("wined3d.dll") || env("PROTON_DXVK_D3D8") == "0" || (!env("PROTON_USE_WINED3D").empty() && env("PROTON_USE_WINED3D") != "0")) return nullptr;
+    // It hands everything on to its own Direct3D 9, which has to be the one Proton uses anyway.
+    const HMODULE nine = LoadLibraryA("d3d9.dll");
+    if (!nine || !IsDxvk(nine)) return dslog::Write("Graphics: Proton draws without Vulkan here, so it stays"), nullptr;
+    std::vector<std::string> folders;
+    for (int i = 0; i < 10; ++i)
+        if (std::string dir = env(("WINEDLLDIR" + std::to_string(i)).c_str()); !dir.empty()) folders.push_back(dir.rfind("\\??\\", 0) == 0 ? dir.substr(4) : dir);
+    if (const std::string all = Whole("Z:\\proc\\self\\environ"); !all.empty()) {   // (Wine keeps some of the variables to itself)
+        if (size_t at = all.find("WINEDLLPATH="); at != std::string::npos && (!at || !all[at - 1])) {
+            std::string dirs = all.c_str() + at + 12;
+            for (size_t from = 0, to; from < dirs.size(); from = to + 1) {
+                to = std::min(dirs.find(':', from), dirs.size());
+                std::string dir = "Z:" + dirs.substr(from, to - from);
+                std::replace(dir.begin(), dir.end(), '/', '\\');
+                folders.push_back(dir);
+            }
+        }
+    }
+    for (const std::string& dir : folders)
+        for (const char* place : {"\\dxvk\\i386-windows\\d3d8.dll", "\\dxvk\\d3d8.dll"}) {
+            const std::string file = dir + place;
+            if (GetFileAttributesA(file.c_str()) == INVALID_FILE_ATTRIBUTES) continue;
+            // Under its own name Proton would give us the old one again: a copy with another name. It belongs to this Proton, so it is made anew
+            // where it isn't the same any more (Proton's file is read-only, and so its copy is), and one that can't be replaced isn't used.
+            char temp[MAX_PATH] = "";
+            GetTempPathA(sizeof temp, temp);
+            const std::string copy = std::string(temp) + "cds_d3d8.dll", theirs = Whole(file);
+            if (Whole(copy) != theirs) {
+                SetFileAttributesA(copy.c_str(), FILE_ATTRIBUTE_NORMAL);
+                const DWORD error = CopyFileA(file.c_str(), copy.c_str(), FALSE) ? 0 : GetLastError();
+                if (theirs.empty() || Whole(copy) != theirs) { dslog::Write("Graphics: %s can't be copied (%lu)", file.c_str(), error); continue; }
+            }
+            const HMODULE m = LoadLibraryA(copy.c_str());
+            if (const auto create = m ? reinterpret_cast<Direct3DCreate8Fn>(GetProcAddress(m, "Direct3DCreate8")) : nullptr) return create;
+            dslog::Write("Graphics: %s can't be loaded (%lu)", copy.c_str(), GetLastError());
+        }
+    dslog::Write("Graphics: Proton's Vulkan way for Direct3D 8 wasn't found, the old one stays");
+    return nullptr;
+}
+
 void* WINAPI Direct3DCreate8Hook(UINT sdkVersion) {
-    void* d3d = g_create8(sdkVersion);
+    void* d3d = nullptr;
+    static const Direct3DCreate8Fn vulkan = Vulkan8();
+    if (vulkan && (d3d = vulkan(sdkVersion)) != nullptr) g_create8 = vulkan, dslog::Write("[ok]   Graphics: Proton draws by Vulkan (DXVK)");
+    if (!d3d) d3d = g_create8(sdkVersion);
     if (!d3d) return dslog::Write("[fail] Graphics: no Direct3D 8"), d3d;
     {
         char id[1100] = {};                                 // D3DADAPTER_IDENTIFIER8: driver, description (512 characters each)
@@ -824,11 +945,29 @@ void ApplyNightHulls() {
     ok = ok && patch::WriteJump(kBrightest[0], reinterpret_cast<const void*>(&BrightestStub0)) && patch::WriteJump(kBrightest[1], reinterpret_cast<const void*>(&BrightestStub1));
     dslog::Write(ok ? "[ok]   Graphics: vehicles in night sight" : "[fail] Graphics: vehicles in night sight - unexpected bytes");
 }
+// The loading bar (0x40AB50) shows a new picture for every single file, about 800 for a mission. Where each of them has to wait for the screen (a Steam
+// Deck, V-Sync, somebody's limiter) that alone took 14 seconds at 60 Hz, half a second otherwise, and online everybody waits for the last one to
+// load. Ten a second are enough; what isn't shown is still drawn, the bar as a whole each time.
+constexpr uint32_t kShowBar = 0x40AD5E, kShow = 0x546BE0;
+void __fastcall ShowBar(void* renderer) {
+    static double last = 0;
+#ifndef DS_DIST
+    static const bool all = testenv("DS_ALLPICTURES") != nullptr;   // tests: as it was
+    if (all) last = 0;
+#endif
+    if (framerec::Now() - last < 90) return;
+    reinterpret_cast<void(__thiscall*)(void*)>(kShow)(renderer);
+    last = framerec::Now();
+}
+void ApplyLoadingBar() {
+    if (!patch::HookCall(kShowBar, reinterpret_cast<const void*>(&ShowBar), kShow)) dslog::Write("[fail] Graphics: loading bar - unexpected bytes");
+}
 }  // namespace
 
 void features::ApplyGraphics() {
     if (g_create8) return;  // installed once; the settings are read when the device is created
     ApplyNightHulls();
+    ApplyLoadingBar();
     auto slot = reinterpret_cast<Direct3DCreate8Fn*>(kIatDirect3DCreate8);
     HMODULE d3d8 = GetModuleHandleA("dsg8.dll");           // (its name on SteamOS: installer/steamos/install.py)
     if (!d3d8) d3d8 = GetModuleHandleA("d3d8.dll");
@@ -848,6 +987,9 @@ void features::ApplyGraphics() {
 // Frame rate V-Sync holds the game at (0 = not synced: the frame cap paces). Not while our own wait would be needed
 // but isn't available.
 uint32_t features::VsyncFps() {
+#ifndef DS_DIST
+    if (testenv("DS_VSYNC") && features::ProbeTest()) return static_cast<uint32_t>((atoi(testenv("DS_VSYNC")) + 50) / 100);
+#endif
     if (!g_vsync || !g_refresh || !g_decided || g_unsynced) return 0;
     return g_refresh / g_every;
 }

@@ -17,7 +17,9 @@ SCRIPTS = {'.bat', '.cmd', '.ps1', '.vbs', '.js', '.lnk', '.reg', '.hta'}
 PACKED = {'.zip', '.7z', '.rar', '.gz', '.tar', '.iso', '.cab'}
 GAME = {'.dat', '.sch', '.psf', '.key', '.sav', '.dds', '.tga', '.bmp', '.wav', '.mp3', '.ogg', '.bik', '.avi', '.mpg', '.mp4', '.rmd', '.env', '.csv'}
 MAX_TEXT, MAX_PICTURE, MAX_LINE = 1_000_000, 400_000, 5_000
-KEEP = {'plugin/src/generated/game_icons.bin'}   # made by scripts/gen_game_icons.py from free icons; a changed one still has to be looked at
+# game_icons.bin: made by scripts/gen_game_icons.py from free icons. The Land Rover's patch: made by spawner/model_fixes.py, its new parts are
+# one long line. A changed one still has to be looked at.
+KEEP = {'plugin/src/generated/game_icons.bin', 'Mods/VehicleSpawner/SAS_LANDROVER_WITH_MILAN_SAW.binpatch'}
 
 
 def check(path, data):

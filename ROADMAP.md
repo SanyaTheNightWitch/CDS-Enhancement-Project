@@ -59,13 +59,15 @@ others the whole time.
 | The trainer on a real controller after a restart | Tested by a player, works |
 | Pause, films, briefing, next mission, vehicles, sandbox | Tested |
 | A bad internet line | Tested with an imitated one |
-| Two players over the internet, a Windows PC and a Steam Deck | Played by people, works, also with this version. Missions 1 to 5A finished with older versions |
+| Two players over the internet, a Windows PC and a Steam Deck | Played by people, works, also with 0.3.3. Missions 1 to 5A finished with older versions |
 | Windows PC and Steam Deck on a home network | Tried with automatic players for under a minute, in mission 1 |
 | Two players at about 130 ms ping | Played once, works |
 | Steam invites with two players | Tested by players, works |
 | **Three or four on real PCs** | **Not yet** |
 | **Real Steam invites** with more than two players | **Not yet** (only with a stand-in for Steam) |
-| People playing this version on a Steam Deck | Tested by players, works |
+| People playing on a Steam Deck | Tested by players with 0.3.3, works |
+| New in 0.4.0: vehicle paints, Land Rover, host-only cheats, HD Pack | Tested with two automatic players: missions 2, 3, 6, 8 and 10, about 10 seconds to a minute each |
+| **0.4.0 played online by people** | **Not yet** |
 | **Playing a whole mission** with three or four | **Not yet** |
 | **CONTINUE** after a finished mission with four | **Not yet** |
 | Coming back in after 2 minutes | Tested by two players, works |
@@ -117,4 +119,4 @@ Whatever you try helps, and "it just worked" is worth telling us too.
 Did you play a mission that is still open here? [Tell us](../../issues): which mission and version, how many you were and what you played on, whether it went well to
 the end, and `DesertStormFix.log` from every PC. Look through the logs first, they can hold Steam names and network addresses.
 
-*As of 28 December 2026, version 0.3.3 beta. Apart from mission 1, the missions above were finished with older versions.*
+*As of 30 December 2026, version 0.4.0 beta. The missions above were finished with older versions; mission 1 with 0.3.3.*

@@ -35,6 +35,7 @@ constexpr uint32_t kCurrentLevel = 0x606880;             // environment file of 
 
 using OptionFlagFn = int(__cdecl*)(int);
 
+DWORD g_pressedAt = 0;   // Cross / A, Enter or Space during a film, alone (online: the vote, netlink.cpp)
 bool InMissionCutscene() {
     auto state = *reinterpret_cast<const uint8_t**>(kGameState);
     if (!state || !(state[0x1B8C] & 1)) return false;
@@ -45,9 +46,21 @@ bool InMissionCutscene() {
 int __cdecl MovieSkipFlag(int option) {
     if (reinterpret_cast<OptionFlagFn>(kOptionFlag)(option)) return 1;
     if (features::NetShared()) return (features::PlainTest() || features::FilmSkipped()) && InMissionCutscene() ? 1 : 0;   // online: both must want it
-    return ((settings::Get().skipCutscenes || features::PlainTest() || (features::ProbeTest() && testenv("DS_NOFILM"))) || features::OverviewSkipPending() || features::FilmSkipped()) && InMissionCutscene()   /* FilmSkipped: playing on alone */ ? 1 : 0;
+    return ((settings::Get().skipCutscenes || features::PlainTest() || (features::ProbeTest() && testenv("DS_NOFILM"))) || features::OverviewSkipPending() || features::FilmSkipped() || (g_pressedAt && GetTickCount() - g_pressedAt < 250)) && InMissionCutscene()   /* FilmSkipped: playing on alone */ ? 1 : 0;
 }
 }  // namespace
+
+void features::OnFrameFilm() {
+    static bool was = true;   // (held since before the film: doesn't count)
+    if (!InMissionCutscene()) return void((was = true, g_pressedAt = 0));
+#ifndef DS_DIST
+    if (testenv("DS_STEPS")) TestPad(0);
+#endif
+    const bool now = SkipHeld();
+    if (now) SwallowSkipKeys();
+    if (now && !was) g_pressedAt = GetTickCount(), dslog::Write("Cutscene: skip pressed");
+    was = now;
+}
 
 void features::ApplyCinematics() {
     static bool hooked = false;

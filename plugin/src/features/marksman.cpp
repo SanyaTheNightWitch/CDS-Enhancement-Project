@@ -20,11 +20,14 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <string>
 
 #include "core/log.h"
 #include "core/patch.h"
 #include "features/features.h"
+#include "features/netlink.h"
 #include "features/padlayout.h"
+#include "features/translate.h"
 
 namespace {
 constexpr uint32_t kKick = 0x432C00, kKickSite = 0x4A34A8, kStillSite = 0x4A3431, kSway = 0x44F400, kSwaySite = 0x44FCF9, kSizeSite = 0x44F620, kSettle = 0x432E10, kSettleSite = 0x42AED5, kClock = 0x63C954;
@@ -237,4 +240,37 @@ void features::ApplyMarksman() {
     memcpy(call + 1, &to, 4);
     if (!patch::Matches(kSizeSite, size, sizeof size) || !patch::Write(kSizeSite, call, sizeof call) ||
         !patch::HookCall(kSwaySite, reinterpret_cast<const void*>(&Sway), kSway)) dslog::Write("[fail] Marksman: hold breath");
+}
+
+// Looking through a scope: which button zooms in and (sniper rifles) which holds the breath. Shown for a few seconds, until he has zoomed
+// three times: then he knows. One view only: in split screen the picture's lower edge isn't everybody's.
+void features::DrawScopeHint() {
+    static int zoomed = 0;
+    static DWORD since = 0, last = 0;
+    const int me = NetPlayers() >= 2 ? NetPlayer() : 0;
+    if (zoomed >= 3 || me < 0 || *reinterpret_cast<const uint32_t*>(0x617C18) != 0xE || (SplitScreenPlayers() > 1 && NetPlayers() < 2) || HudHidden() || HudUnseen()) return;
+    auto* block = reinterpret_cast<uint8_t*>(kBlock0 + me * kBlockSize);
+    auto* man = At<uint8_t*>(block, 0x310);
+    if (!man || !At<uint8_t*>(block, 0x30) || At<int>(block, 0x318) != 1 || !reinterpret_cast<int(__thiscall*)(void*)>(0x44D170)(block)) return;
+    const DWORD now = GetTickCount();
+    if (now - last > 300) since = now;
+    last = now;
+    static bool held = false;
+    const bool zooms = ((At<uint32_t>(block, 0xE0) | At<uint32_t>(block, 0xE8)) & 2) || *reinterpret_cast<const int*>(0x754C2C) > 0;
+    if (zooms && !held && ++zoomed) dslog::Write("Scope: zoomed (%d)", zoomed);
+    held = zooms;
+    if (now - since > 6000) return;
+    const auto button = [&](int action, int preset, const char* key) {
+        if (KeyboardInUse()) return std::string(key);
+        const char* icon = ControlIconText(0, action);
+        const int b = padlayout::ButtonOf(padlayout::Get(0), action);
+        return std::string(icon ? icon : PadButtonName(b >= 0 ? b : preset));
+    };
+    std::string text = button(25, 10, lang::Tr("Mouse wheel")) + "  " + lang::Tr("Zoom in");
+    if (PlayersSniper(man)) {
+        const char* icon = ControlIconText(0, padlayout::kBreath);
+        const std::string key = icon ? icon : ActionKeys(padlayout::kBreath);
+        if (KeyboardInUse() ? key != "-" : padlayout::ButtonOf(padlayout::Get(0), padlayout::kBreath) >= 0) text += "      " + button(padlayout::kBreath, 9, key.c_str()) + "  " + lang::Tr("Hold breath");
+    }
+    net::Hint(text.c_str());
 }

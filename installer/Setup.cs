@@ -16,12 +16,12 @@ using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("CDS Online Co-op Setup")]
+[assembly: AssemblyTitle("CDS Enhancement Project Setup")]
 [assembly: AssemblyDescription("Installer of a free, open-source fan mod for Conflict: Desert Storm")]
-[assembly: AssemblyProduct("CDS Online Co-op")]
-[assembly: AssemblyCompany("CDS Online Co-op (unofficial fan mod)")]
-[assembly: AssemblyVersion("0.3.3.0")]
-[assembly: AssemblyInformationalVersion("0.3.3 beta")]
+[assembly: AssemblyProduct("CDS Enhancement Project")]
+[assembly: AssemblyCompany("CDS Enhancement Project (unofficial fan mod)")]
+[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyInformationalVersion("0.4.0 beta")]
 
 class Problem : Exception { public Problem(string m) : base(m) { } }
 
@@ -286,7 +286,7 @@ static class Report
         Action<string, Func<string>> add = (n, f) => { string v; try { v = f(); } catch (Exception e) { v = "? (" + e.Message + ")"; } s.Append(n + ": " + v + "\r\n"); };
         Func<string, string> win = n => Convert.ToString(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", n, ""));
         string exe = Path.Combine(dir, "DesertStorm.exe");
-        s.Append("CDS Online Co-op setup log\r\n");
+        s.Append("CDS Enhancement Project setup log\r\n");
         add("Setup", () => ((AssemblyInformationalVersionAttribute)Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false)[0]).InformationalVersion);
         add("Time", () => DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
         add("Tried to", () => removing ? "remove the mod" : "install the mod");
@@ -330,7 +330,7 @@ class Window : Form
 
     public Window()
     {
-        Text = "CDS Online Co-op 0.3.3 beta - Setup"; ClientSize = new Size(524, 226); Font = new Font("Segoe UI", 9f);
+        Text = "CDS Enhancement Project 0.4.0 beta - Setup"; ClientSize = new Size(524, 226); Font = new Font("Segoe UI", 9f);
         FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
         Controls.Add(new Label { Left = 16, Top = 14, Width = 492, Height = 52, Text = "Adds online co-op for up to four, playable tanks, a vehicle spawner and modern graphics to Conflict: Desert Storm (Steam or GOG version). Unfinished beta, unofficial. You can remove it again here at any time." });
         Controls.Add(new Label { Left = 16, Top = 72, Width = 300, Height = 18, Text = "Game folder:" });

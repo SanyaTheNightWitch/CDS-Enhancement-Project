@@ -17,6 +17,7 @@
 #include "core/log.h"
 #include "core/patch.h"
 #include "features/padlayout.h"
+#include "features/pausemenu.h"
 
 namespace {
 constexpr uint32_t kBlocks = 0x60F5B8, kBlockSize = 0x478, kPadButtons = 0x7541B8, kPadSize = 0x150;
@@ -36,7 +37,7 @@ uint32_t features::ReadPadAim(const uint8_t* block) {
     const int player = features::NetPlayers() >= 2 ? 0 : slot;
     static int since[padlayout::kPlayers] = {kAfter, kAfter, kAfter, kAfter};
     const bool down = Held(block, player, kAim), hold = padlayout::AimHold(player);
-    since[slot] = down ? 0 : since[slot] < kAfter ? since[slot] + 1 : kAfter;
+    since[slot] = down ? 0 : since[slot] < kAfter ? since[slot] + !pausemenu::PeekDeaf() : kAfter;   // (not sent while the objectives are open)
     return (down ? kPadAim : 0u) | (hold && since[slot] < kAfter ? kPadAimHold : 0u) | (Held(block, player, kSwitch) ? kPadSwitch : 0u) |
            (padlayout::AimAssist(player) <= 0 ? kPadNoAssist : 0u);
 }
@@ -143,24 +144,67 @@ bool features::InstallPadTilt() {
 namespace {
 float g_testAxis[12] = {};
 bool g_test = false;
+uint32_t g_testDown = 0;
 }
+#ifndef DS_DIST
+uint32_t features::TestPadDown() { return g_testDown; }   // as a read of the pad itself would show it (ReadJoystick)
+#endif
 void features::TestSticks(int joystick) {   // the game reads the sticks first and polls the real pads between frames
     if (!g_test || joystick < 0 || joystick >= 8) return;
     if (features::NetPlayers() < 2) *reinterpret_cast<uint32_t*>(kBlocks + 0x38) |= 2;   // the game takes it away without a pad
     memcpy(reinterpret_cast<void*>(0x754268 + joystick * kPadSize), g_testAxis, sizeof g_testAxis);
 }
+// Test runs: DS_STEPS="<screen>:<button>,...": a walk through the menus. On that screen (hexadecimal, 0x617C18; E = in the mission) for
+// a while: the button, then the next step; the log says where each led. "<screen>:s" = goes to that screen itself.
+uint32_t StepButton(uint32_t screen) {
+    static const char* p = testenv("DS_STEPS");
+    static int here = 0, waited = 0, press = 0;
+    static uint32_t before = 0xFFFFFFFF, button = 0;
+    static bool said = true;
+    if (screen != before) {
+        if (!said) dslog::Write("Step: screen %X, button %u -> screen %X", before, button, screen), said = true;
+        before = screen, here = 0;
+    }
+    if (press > 0) return --press, 1u << button;
+    ++here;
+    if (!said && here > 45) dslog::Write("Step: screen %X, button %u -> STAYS", screen, button), said = true;
+    if (!p || !*p) return 0;
+    char* end = nullptr;
+    const uint32_t want = strtoul(p, &end, 16);
+    if (*end != ':') return p = nullptr, 0;
+    if (end[1] == 's') {
+        if (here < 50) return 0;
+        reinterpret_cast<void(__cdecl*)(uint32_t)>(0x47EF20)(want);
+        dslog::Write("Step: goes to screen %X itself", want);
+        here = 0, p = strchr(p, ',');
+        if (p) ++p;
+        return 0;
+    }
+    if (screen != want) {
+        if (++waited == 900) dslog::Write("Step: WAITS for screen %X, is on %X", want, screen);
+        return 0;
+    }
+    waited = 0;
+    if (here < 50) return 0;
+    button = strtoul(end + 1, nullptr, 10), press = 5, here = 0, said = false;
+    p = strchr(p, ',');
+    if (p) ++p;
+    return 1u << button;
+}
 // Test runs: DS_PAD="<from>-<to>:<button>,<from>-<to>:a<axis code>=<value>,...": a pad that isn't there, in reads of player 1's buttons.
 void features::TestPad(int joystick) {
-    static const char* const list = testenv("DS_PAD");
+    static const char* const list = testenv("DS_PAD") ? testenv("DS_PAD") : testenv("DS_STEPS") ? "" : nullptr;
     if (!list || joystick < 0 || joystick >= 8 || !features::ProbeTest()) return;
     const auto* block = reinterpret_cast<const uint8_t*>(kBlocks);
     auto* player = reinterpret_cast<const uint8_t*(__cdecl*)(int)>(0x40A280)(0);
     static const bool menu = testenv("DS_PADMENU") != nullptr;   // also in the menus
     static uint32_t screen = 0;
     if (const uint32_t now = *reinterpret_cast<const uint32_t*>(0x617C18); menu && now != screen) dslog::Write("Test pad: screen %X", screen = now);
-    const bool inMenu = menu && *reinterpret_cast<const uint32_t*>(0x617C18) != 0xE;
+    const auto* world = *reinterpret_cast<const uint8_t* const*>(0x63C948);
+    const bool film = testenv("DS_STEPS") && world && (world[0x1B8C] & 1);
+    const bool inMenu = menu && (*reinterpret_cast<const uint32_t*>(0x617C18) != 0xE || film || features::CustomiseOpen());
     if (!inMenu) if (*reinterpret_cast<const uint32_t*>(0x617C18) != 0xE || !player || *reinterpret_cast<const int*>(player + 8) < 1 ||
-        *reinterpret_cast<const int*>(player + 8) > 2 || !*reinterpret_cast<const uint32_t*>(block + 0x310)) return;   // playing (1) or aiming (2): no film, no menu
+        (*reinterpret_cast<const int*>(player + 8) > 2 && !features::FreeCamActive()) || !*reinterpret_cast<const uint32_t*>(block + 0x310)) return;   // playing (1) or aiming (2): no film, no menu
     if (features::NetPlayers() < 2) *reinterpret_cast<uint32_t*>(kBlocks + 0x38) |= 2;   // the PC may have none
     static int read = 0;
     static DWORD last = 0;
@@ -180,6 +224,8 @@ void features::TestPad(int joystick) {
             }
         } else if (sscanf_s(p, "%d-%d:%d", &from, &to, &code) == 3 && read >= from && read < to && code >= 0 && code < 16) down |= 1u << code;
     }
+    if (testenv("DS_STEPS")) down |= StepButton(*reinterpret_cast<const uint32_t*>(0x617C18));
+    g_testDown = down;
     down = features::PadMenuButtons(joystick, down);
     auto* buttons = reinterpret_cast<uint32_t*>(kPadButtons + joystick * kPadSize);
     static uint32_t before = 0;

@@ -83,7 +83,7 @@ constexpr Prompt kPrompts[] = {
     {2426184306u, 0, overlay::Icon::KbEscape},            // PC_BACK_PROMPT          Esc: Back
     {745684578u, 0, overlay::Icon::KbEscape},             // PC_CANCEL_PROMPT        Esc: Cancel
     {799972218u, 0, overlay::Icon::KbEscape},             // PC_ESC_FE_PROMPT        Esc: Main Menu
-    {2484684419u, 0, overlay::Icon::KbEscape},            // PC_ESC_CONTINUE_PROMPT  Esc: Continue
+    {2484684419u, 2, overlay::Icon::KbEnter},             // PC_ESC_CONTINUE_PROMPT  Esc: Continue
     {4068979723u, 11, overlay::Icon::KbEscape},           // PC_ESC_RETURN_PROMPT    Esc: Return to mission
     {947741146u, 8, overlay::Icon::KbF1},                 // PC_F1_RETURN_PROMPT     F1: Return to mission
     {2393634237u, -1, overlay::Icon::KbArrows},           // PC_DEBRIEF_PROMPT       Arrow Keys: Change soldier
@@ -483,6 +483,7 @@ void features::OnFrameInput() {
     }
     DWORD now = GetTickCount();
     gamepad::State s = gamepad::Poll();
+    if (ProbeTest() && testenv("DS_DEVICE")) SetInput(g_input);   // (test runs)
     if (s.activity) {
         g_lastPadActivity = now;
         SetInput(s.type == gamepad::Type::Xbox ? Input::Xbox : Input::PlayStation);
@@ -551,7 +552,7 @@ const char* features::KeyText(const char* what) {
     const bool pad = g_input != Input::Keyboard, icons = overlay::GlyphsReady();
     static const struct { const char *name, *key; int button, with; } kKeys[] = {
         {"open", "F5", 12, 8}, {"close", "F5", 1, -1}, {"enter", "Enter", 2, -1}, {"away", "Delete", 3, -1}, {"remove", "Delete", 3, -1},
-        {"camera", "F6", 10, 9}, {"loadout", "F7", -2, -1}, {"skip", "ESC", 2, -1}, {"teleport", "SPACE", 2, -1}};
+        {"camera", "F6", 10, 9}, {"loadout", "F7", -2, -1}, {"skip", "ENTER", 2, -1}, {"teleport", "SPACE", 2, -1}};
     static char ring[16][48];
     static int next = 0;
     for (const auto& k : kKeys) {

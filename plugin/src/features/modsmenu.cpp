@@ -14,10 +14,12 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
 
+#include "core/env.h"
 #include "core/log.h"
 #include "core/patch.h"
 #include "features/features.h"
@@ -228,7 +230,7 @@ void Navigate(void* list) {
     const int step = front ? WasdStep() : 0;
     if (step) row = static_cast<int16_t>((row + step + vis) % vis);
     uint32_t pad = 0;
-    for (int j = 0, n = std::min(*reinterpret_cast<int*>(kJoystickCount), 8); front && j < n; ++j)
+    for (int j = 0, n = features::PadCount(); front && j < n; ++j)
         pad |= features::ReadJoystick(j);
     const bool nav = front && (step || Held(VK_UP) || Held(VK_DOWN) || (pad & (1u << 12 | 1u << 16 | 1u << 14 | 1u << 18)));
     if (nav) Scroll(list);
@@ -258,7 +260,7 @@ bool ApplyPressed() {
     static bool tab = false, square = false, click = false;
     const bool front = features::GameFocused();
     uint32_t pad = 0;
-    for (int j = 0, n = std::min(*reinterpret_cast<int*>(kJoystickCount), 8); front && j < n; ++j)
+    for (int j = 0, n = features::PadCount(); front && j < n; ++j)
         pad |= features::ReadJoystick(j);
     const bool tabNow = front && Held(VK_TAB), squareNow = (pad & (1u << 3)) != 0;
     const bool clickNow = front && (*reinterpret_cast<uint8_t*>(kMouseButtons) & 0x80) && Hovered();
@@ -301,7 +303,17 @@ int __fastcall Update(void* screen, void*) {
     Navigate(list);
     const short id = reinterpret_cast<short(__thiscall*)(void*)>(kListSelected)(list);
     if (id >= kItemRow0 && id < kItemRow0 + VisibleMods()) Toggle(g_offset + (id - kItemRow0));
-    if (ApplyPressed() && Pending()) {
+    bool apply = ApplyPressed();
+    if (const char* test = testenv("DS_MODTEST")) {   // tests, "<seconds>,<mod>": switches it and applies, again and again
+        static DWORD at = GetTickCount();
+        const char* name = strchr(test, ',');
+        if (name && GetTickCount() - at > static_cast<DWORD>(atoi(test)) * 1000) {
+            at = GetTickCount(), apply = true;
+            for (int i = 0; i < static_cast<int>(g_mods.size()); ++i)
+                if (g_mods[i].name == name + 1) Toggle(i);
+        }
+    }
+    if (apply && Pending()) {
         g_applyResult = features::ReloadMods() ? "Changes applied" : "Apply failed - see the log";
         g_applyAt = GetTickCount();
         Scan();  // (the folders as the reload saw them)
@@ -335,7 +347,7 @@ void __fastcall Draw(void* screen, void*) {
     DrawApplyPrompt();
 }
 
-// ---- main menu: "DESERTSTORMFIX x.y.z INSTALLED" / "N MODS INSTALLED (M ACTIVE)" at the bottom left ----
+// ---- main menu: "CDS ENHANCEMENT PROJECT a.b.c", "DESERTSTORMFIX x.y.z INSTALLED" (its author's number) / "N MODS INSTALLED (M ACTIVE)" at the bottom left ----
 // Drawn by the main menu's own draw (class vtable 0x5D86B8 +0x14 wrapped), so it fades / zooms with the menu.
 constexpr uint32_t kMainMenuDrawSlot = 0x5D86B8 + 0x14;
 using DrawFn = void(__thiscall*)(void*);
@@ -376,7 +388,8 @@ void __fastcall MainMenuDraw(void* screen, void*) {
         snprintf(line2, sizeof line2, "%d MOD%s INSTALLED (%d ACTIVE)", installed, installed == 1 ? "" : "S", active);
     const int left = static_cast<int>(50.0f * k), lineH = static_cast<int>(16.0f * k);  // bottom left, under the prompt
     const int y2 = static_cast<int>(H * 0.972f), y1 = y2 - lineH;  // below the menu panel
-    overlay::DrawLabel(font, line1, left, y1, 0xFFE0D878);
+    overlay::DrawLabel(font, "CDS ENHANCEMENT PROJECT " DS_MOD_VERSION, left, y1, 0xFFE0D878);
+    overlay::DrawLabel(font, line1, left + overlay::TextWidth(font, "CDS ENHANCEMENT PROJECT " DS_MOD_VERSION) + static_cast<int>(16.0f * k), y1, 0xFFC8C8C8);
     overlay::DrawLabel(font, line2, left, y2, 0xFFC8C8C8);
 }
 
