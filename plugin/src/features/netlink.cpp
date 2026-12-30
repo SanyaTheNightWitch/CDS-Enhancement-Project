@@ -997,18 +997,6 @@ void net::SetName(int player, const char* name) {
     for (; name[n] && n < sizeof clean - 1; ++n) clean[n] = name[n] >= ' ' && name[n] < 127 ? static_cast<char>(toupper(static_cast<unsigned char>(name[n]))) : '?';
     if (player >= 0 && player < kMaxPlayers) memcpy(g_names[player], clean, sizeof clean);
 }
-// The game makes the soldiers notice somebody faster the more seats there are (0x407AEC): twice as fast for two, four times for four. Here only
-// taken seats count, and more than two make it no harder: with three or four people the soldiers notice as they do with two.
-uint32_t g_noticers = 1;
-constexpr uint32_t kNoticeSite = 0x407AEE, kSeatCount = 0x610798;
-void CountNoticers() {
-    uint32_t n = 0;
-    for (int i = 0; i < g_players; ++i) n += !g_empty[i];
-    n = std::clamp(n, 1u, 2u);
-    if (n != g_noticers) dslog::Write("Net: frame %u: the enemies notice as with %u player%s", g_tick, n, n > 1 ? "s" : "");
-    g_noticers = n;
-}
-
 // Windows lets a game of this age run what lies in its data as if it were program. Not while it plays with what a host sends.
 void DataIsNoProgram() {
     static bool done = false;
@@ -1029,7 +1017,6 @@ void DataIsNoProgram() {
 void net::Begin(const Session& s) {
     if (!InstallButton()) return;
     if (s.me != s.host) DataIsNoProgram();
-    if (const uint32_t old = kSeatCount; patch::Matches(kNoticeSite, &old, 4)) patch::WriteValue(kNoticeSite, reinterpret_cast<uint32_t>(&g_noticers));
     for (int i = 0; i < kMaxPlayers; ++i) g_oldLook[i] = *reinterpret_cast<Look*>(kBlocks + i * kBlockSize + 0x43C), g_looks[i] = i < s.players ? s.looks[i] : g_oldLook[i];
     g_haveLooks = true, g_ownLook = s.epoch ? g_oldLook[0] : s.looks[s.me], memcpy(g_owner, s.owner, sizeof g_owner), memcpy(g_names, s.names, sizeof g_names);
     g_me = s.me, g_players = s.players, g_host = s.host, g_delay = std::clamp(s.delay, 1, 30), g_token = s.token;
@@ -1051,7 +1038,6 @@ void net::Begin(const Session& s) {
 void net::End() {
     pausemenu::PeekForget();
     if (!g_active) return;
-    if (const uint32_t ours = reinterpret_cast<uint32_t>(&g_noticers); patch::Matches(kNoticeSite, &ours, 4)) patch::WriteValue(kNoticeSite, kSeatCount);
     if (!g_alone) SayGoodbye();
     g_active = g_running = false, g_me = -1, g_players = 0;
     g_open = g_catch = g_catchNext = false, TapeStop(), TapeDone();
@@ -1362,7 +1348,6 @@ void features::NetLevelStart(const char* level) {
     features::MendLevelStart();
     for (Link& l : g_links) l.heard = l.menu = l.pauseOpen = false, l.pauseTick = l.checked = 0, l.gapAt = 0, memset(l.needs, 0, sizeof l.needs);
     g_inGame = g_menu = g_over = false;
-    g_noticers = 1;
     for (int r = 0; r < 4; ++r) g_deals[r] = -1, g_dealUntil[r] = 0;
     memset(g_empty, 0, sizeof g_empty);   // (the level gives everybody his own: the first frames with "gone" in them take them away again)
     memset(g_inputs, 0, sizeof g_inputs), memset(g_hashTicks, 0, sizeof g_hashTicks);
@@ -2019,7 +2004,7 @@ void features::NetFrame(uint32_t hash, bool hashed) {
     if (!g_alone) *reinterpret_cast<uint32_t*>(0x61079C) = 0;   // no pause menu: it would stop one PC only
     if (hashed) g_hashTick = g_tick, g_hashes[g_tick % kKeep] = hash, g_hashTicks[g_tick % kKeep] = g_tick;
     ++g_tick;
-    g_mended = false, CountNoticers();
+    g_mended = false;
     if (g_catch && !g_alone) CatchUp();
     if (g_tick == 3 && !g_alone) features::MendBegin();
 #ifndef DS_DIST

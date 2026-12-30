@@ -403,10 +403,7 @@ add a frame recording as well:
    Documents\DesertStormFix if the game folder can't be written to.
 
 Antivirus warnings: some antivirus programs flag the installer. We believe these
-are false positives. When the 0.21 installer was scanned on VirusTotal on 24
-December 2026, 9 of 70 engines flagged it, all with generic or machine-learning
-labels rather than a named virus. Microsoft Defender, Kaspersky, ESET,
-BitDefender and Malwarebytes found nothing.
+are false positives. You can scan the files yourself if you want.
 Why it happens: the installer is new and not signed, carries the mod's files
 inside itself, changes a few bytes of the game's exe, and the mod loads a DLL
 into the game. Some malware does things like that too, so scanners guess.

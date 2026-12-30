@@ -176,8 +176,11 @@ int WantedPlayers() {
 #ifndef DS_DIST
     DWORD v = 0, size = sizeof v;
     if (RegGetValueA(HKEY_CURRENT_USER, "Software\\DesertStormFix\\Dev", "SplitPlayers", RRF_RT_REG_DWORD, nullptr,
-                     &v, &size) == ERROR_SUCCESS && v >= 2 && v <= 4)
+                     &v, &size) == ERROR_SUCCESS && v >= 2 && v <= 4) {
+        if (testenv("DS_SEATS") && !*reinterpret_cast<uint32_t*>(0x606410))   // seats as well as views, as the co-op screen gives them (coop.cpp, Begin)
+            *reinterpret_cast<uint32_t*>(0x606410) = 1, *reinterpret_cast<uint32_t*>(0x606414) = v, *reinterpret_cast<uint32_t*>(0x606424) = 0;
         return static_cast<int>(v);
+    }
 #endif
     return 1;
 }

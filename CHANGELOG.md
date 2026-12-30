@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.1 beta
+A small fix for 0.4.0. Everybody who plays together needs this version; it doesn't connect to 0.4.0 or older ones.
+
+Fixed
+- Enemies in co-op, online and in split screen, now behave as in single player. The original game made them harder with every player: they noticed you faster (two players: twice as fast) and their grenades landed closer to you. Bullets were never affected
+
 ## 0.4.0 beta
 The project has a new name: **CDS Enhancement Project**. It was called CDS Online Co-op before.
 
@@ -42,7 +48,7 @@ Fixed
 - When two players don't have the same mods switched on, the message says what to do
 
 ## 0.3.3 beta
-Released on 28 December 2026. It stays available in case 0.4.0 gives you trouble. It was first out as "0.3.3 test" on 26 December: the same version, the two can play together. Versions have three numbers now, so 0.3.3 is newer than 0.26.
+Released on 28 December 2026. It stays available in case the newer version gives you trouble. It was first out as "0.3.3 test" on 26 December: the same version, the two can play together. Versions have three numbers now, so 0.3.3 is newer than 0.26.
 
 Made from 0.3.2 test. Everybody who plays together needs this version; it doesn't connect to 0.3.2 or older ones.
 

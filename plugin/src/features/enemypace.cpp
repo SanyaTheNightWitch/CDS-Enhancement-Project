@@ -26,6 +26,12 @@ constexpr uint32_t kClock = 0x63C954, kThinkSite = 0x401943, kThink = 0x401590, 
                    kAct = 0x42AD50, kSeeSite = 0x42B508, kSee = 0x4A5F80, kShootSite = 0x42ADC7, kShoot = 0x405540;
 constexpr float kStep = 1.0f / 60;
 
+// The game makes enemies harder the more seats there are ([0x610798]; free seats count too): how fast they notice somebody is multiplied by it
+// (0x407AEC), how far off their grenades go is divided by it (0x4A159D). Both now count one: in co-op, on one PC or online, enemies are as in single
+// player (user, 2026-12-30). These are the addresses inside the two instructions that read the number.
+constexpr uint32_t kSeatCount = 0x610798, kNoticeSite = 0x407AEE, kThrowSite = 0x4A159E;
+uint32_t g_one = 1;
+
 template <typename T>
 T& At(void* p, uint32_t off) { return *reinterpret_cast<T*>(static_cast<uint8_t*>(p) + off); }
 
@@ -83,5 +89,12 @@ void features::ApplyEnemyPace() {
                     patch::HookCall(kActSite, reinterpret_cast<const void*>(&Act), kAct) &&
                     patch::HookCall(kSeeSite, reinterpret_cast<const void*>(&Soldier<kSee>), kSee) &&
                     patch::HookCall(kShootSite, reinterpret_cast<const void*>(&Soldier<kShoot>), kShoot);
+    const uint32_t seats = kSeatCount;
+    bool alike = patch::Matches(kNoticeSite, &seats, 4) && patch::Matches(kThrowSite, &seats, 4);
+#ifndef DS_DIST
+    if (testenv("DS_SEATSCALE")) alike = false;   // tests: as the original has it
+#endif
+    alike = alike && patch::WriteValue(kNoticeSite, reinterpret_cast<uint32_t>(&g_one)) && patch::WriteValue(kThrowSite, reinterpret_cast<uint32_t>(&g_one));
+    dslog::Write(alike ? "[ok]   Enemies: notice and throw grenades in co-op as in single player" : "[fail] Enemies: co-op not made like single player");
     dslog::Write(ok ? "[ok]   Enemies: as at 60 pictures a second, at any frame rate" : "[fail] Enemies: pace not recognised");
 }

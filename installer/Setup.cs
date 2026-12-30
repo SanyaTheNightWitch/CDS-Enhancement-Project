@@ -20,8 +20,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Installer of a free, open-source fan mod for Conflict: Desert Storm")]
 [assembly: AssemblyProduct("CDS Enhancement Project")]
 [assembly: AssemblyCompany("CDS Enhancement Project (unofficial fan mod)")]
-[assembly: AssemblyVersion("0.4.0.0")]
-[assembly: AssemblyInformationalVersion("0.4.0 beta")]
+[assembly: AssemblyVersion("0.4.1.0")]
+[assembly: AssemblyInformationalVersion("0.4.1 beta")]
 
 class Problem : Exception { public Problem(string m) : base(m) { } }
 
@@ -330,7 +330,7 @@ class Window : Form
 
     public Window()
     {
-        Text = "CDS Enhancement Project 0.4.0 beta - Setup"; ClientSize = new Size(524, 226); Font = new Font("Segoe UI", 9f);
+        Text = "CDS Enhancement Project 0.4.1 beta - Setup"; ClientSize = new Size(524, 226); Font = new Font("Segoe UI", 9f);
         FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
         Controls.Add(new Label { Left = 16, Top = 14, Width = 492, Height = 52, Text = "Adds online co-op for up to four, playable tanks, a vehicle spawner and modern graphics to Conflict: Desert Storm (Steam or GOG version). Unfinished beta, unofficial. You can remove it again here at any time." });
         Controls.Add(new Label { Left = 16, Top = 72, Width = 300, Height = 18, Text = "Game folder:" });

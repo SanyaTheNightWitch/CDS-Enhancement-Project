@@ -1,19 +1,24 @@
 CDS ENHANCEMENT PROJECT - a mod for Conflict: Desert Storm
 Online co-op for up to four, new vehicles, sharper graphics. Formerly
 CDS Online Co-op.
-Version 0.4.0 beta. Unfinished. Unofficial fan mod.
+Version 0.4.1 beta. Unfinished. Unofficial fan mod.
 =====================================================================
 
 THIS IS A BETA
-0.4.0 is the current version and takes the place of 0.3.3. Versions have three
-numbers now, so 0.4.0 is newer than 0.26. Two people have finished 5 missions
+0.4.1 is the current version and takes the place of 0.4.0. Versions have three
+numbers now, so 0.4.1 is newer than 0.26. Two people have finished 5 missions
 with older versions, and two players over the internet by Steam work, also on a
 Steam Deck. Three and four players have only been tried by automatic players,
 not by real people yet. Expect problems, and please tell us about them (part 9).
 
-- Everybody who plays together needs 0.4.0. It doesn't connect to 0.3.3 or any
+- Everybody who plays together needs 0.4.1. It doesn't connect to 0.4.0 or any
   other version.
 - It takes the place of the version you have. Your settings and saved games stay.
+
+NEW IN 0.4.1
+- Enemies in co-op are as in single player, online and in split screen. The
+  original game made them notice you faster and throw grenades more accurately
+  the more players there were.
 
 NEW IN 0.4.0
 - Field of view: OPTIONS > CONTROLS > FIELD OF VIEW has a slider for your
@@ -103,7 +108,7 @@ NEW IN 0.3.0
 - The host chooses who plays which soldier.
 - If a player leaves, the others play on and get that player's soldiers.
 - A lobby that shows every player: name, soldiers, Steam or IP, ping, ready.
-- Enemies don't notice three or four players faster than two.
+- More players don't make the enemies any harder.
 
 IN SHORT
 - Play the campaign missions online with up to three friends, each on your own
@@ -490,10 +495,7 @@ add a frame recording as well:
    Documents\DesertStormFix if the game folder can't be written to.
 
 Antivirus warnings: some antivirus programs flag the installer. We believe these
-are false positives. When the 0.21 installer was scanned on VirusTotal on 24
-December 2026, 9 of 70 engines flagged it, all with generic or machine-learning
-labels rather than a named virus. Microsoft Defender, Kaspersky, ESET,
-BitDefender and Malwarebytes found nothing.
+are false positives. You can scan the files yourself if you want.
 Why it happens: the installer is new and not signed, carries the mod's files
 inside itself, changes a few bytes of the game's exe, and the mod loads a DLL
 into the game. Some malware does things like that too, so scanners guess.

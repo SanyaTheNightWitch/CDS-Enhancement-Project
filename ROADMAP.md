@@ -67,7 +67,8 @@ others the whole time.
 | **Real Steam invites** with more than two players | **Not yet** (only with a stand-in for Steam) |
 | People playing on a Steam Deck | Tested by players with 0.3.3, works |
 | New in 0.4.0: vehicle paints, Land Rover, host-only cheats, HD Pack | Tested with two automatic players: missions 2, 3, 6, 8 and 10, about 10 seconds to a minute each |
-| **0.4.0 played online by people** | **Not yet** |
+| New in 0.4.1: enemies in co-op as in single player | Measured in mission 3 online and in split screen. Kept in step in missions 3, 5A and 7, one of them with a Steam Deck and one with four automatic players |
+| **0.4.1 played online by people** | **Not yet** |
 | **Playing a whole mission** with three or four | **Not yet** |
 | **CONTINUE** after a finished mission with four | **Not yet** |
 | Coming back in after 2 minutes | Tested by two players, works |
@@ -119,4 +120,4 @@ Whatever you try helps, and "it just worked" is worth telling us too.
 Did you play a mission that is still open here? [Tell us](../../issues): which mission and version, how many you were and what you played on, whether it went well to
 the end, and `DesertStormFix.log` from every PC. Look through the logs first, they can hold Steam names and network addresses.
 
-*As of 30 December 2026, version 0.4.0 beta. The missions above were finished with older versions; mission 1 with 0.3.3.*
+*As of 30 December 2026, version 0.4.1 beta. The missions above were finished with older versions; mission 1 with 0.3.3.*
