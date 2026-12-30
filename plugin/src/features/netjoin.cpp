@@ -101,6 +101,7 @@ uint32_t g_whole = 0, g_read = 0;      // pieces from the beginning; bytes used 
 uint32_t g_hostFrames = 0, g_total = 0;
 uint64_t g_guest = 0, g_token = 0;
 uint8_t g_wanted = 0;                  // the level's number
+constexpr uint32_t kMostPieces = (64u << 20) / kPiece;   // hours of playing; more would only fill this PC's memory
 bool g_pulling = false, g_other = false, g_nothing = false;
 double g_askedAt = 0, g_heardAt = 0;
 sockaddr_in g_host{};
@@ -115,7 +116,7 @@ void Take(const Piece& p) {
     g_nothing = !p.epoch;
     if (!p.epoch) return;
     if (!g_wanted) g_wanted = p.epoch;
-    if (p.index == ~0u || !p.size || p.size > kPiece || p.index < g_whole || p.index >= g_whole + kWindow) return;
+    if (p.index == ~0u || !p.size || p.size > kPiece || p.index >= kMostPieces || p.index < g_whole || p.index >= g_whole + kWindow) return;
     if (g_parts.size() <= p.index) g_parts.resize(p.index + 1), g_got.resize((p.index + 1) * static_cast<size_t>(kPiece));
     if (p.size <= g_parts[p.index]) return;
     memcpy(g_got.data() + p.index * static_cast<size_t>(kPiece), p.data, p.size), g_parts[p.index] = p.size;
@@ -228,6 +229,9 @@ void net::HeadBack(const Head& h) {
     // The names of the next mission's files: a name, or this PC's own stays. (0x14 the one after this level, 0x37 the first; what follows is a number.)
     for (const uint32_t name : {0x14u, 0x37u})
         if (!features::PlainFile(reinterpret_cast<const char*>(theirs + name), 0x23)) memcpy(theirs + name, campaign + name, 0x23);
+    // Which of his 25 things each man holds: the game looks it up unchecked (0x457BFA).
+    for (uint32_t i = 0; i < 5; ++i)
+        if (int32_t held; memcpy(&held, theirs + 0x12A4 + i * 4, 4), held < -1 || held > 24) held = -1, memcpy(theirs + 0x12A4 + i * 4, &held, 4);
     int differs = 0;
     for (uint32_t i = 0; i < sizeof theirs; ++i) differs += campaign[i] != theirs[i];
     memcpy(campaign, theirs, sizeof theirs);

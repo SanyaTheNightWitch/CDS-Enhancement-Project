@@ -55,7 +55,7 @@ constexpr uint32_t kEnemyZero = 0x606360, kPlayerDamage = 0x5E640C, kInfAmmoFlag
 
 constexpr uint32_t kHeaderWriteCall = 0x415858, kHeaderWrite = 0x415910;
 constexpr uint32_t kHeaderApplyCall = 0x415E45, kHeaderApply = 0x415ED0;
-constexpr uint32_t kSaveInfHealth = 0x100, kSaveRover = 0x200;   // (rover: Mission 8 has the Land Rover for the SAS, mods.cpp)
+constexpr uint32_t kSaveInfHealth = 0x100, kSaveRover = 0x200, kSaveVehicles = 0x1000;   // (rover: Mission 8 has the Land Rover for the SAS, mods.cpp)
 
 constexpr uint32_t kFrontEndState = 0x617C18, kDispatchMode = 0x60EC8C, kLevelName = 0x606880;
 constexpr uint32_t kJoysticks = 0x754BC8, kPadStates = 0x7541B8, kPadStride = 0x150;
@@ -63,16 +63,16 @@ constexpr uint32_t kObjectManager = 0x63C9A0, kSquadTeam = 0x5F9B94;
 constexpr char kRegKey[] = "SOFTWARE\\Pivotal Games\\Conflict Desert Storm\\Enhancements";
 
 // Our rows: id, text (own hashes answered by CheatsText), choice index read / written.
-enum Row { kInvulnerable, kInfHealth, kInfAmmo, kEnemyAiRow, kMoveFire, kRows };
+enum Row { kInvulnerable, kInfHealth, kInfAmmo, kEnemyAiRow, kMoveFire, kVehicles, kRows };
 constexpr uint16_t kFirstId = 0x810;
 constexpr uint32_t kTextBase = 0xC00C0001;
-const char* const kRowText[kRows + 1] = {"INVULNERABLE", "INFINITE HEALTH", "INFINITE AMMO", "ENEMY AI", "SHOOT WHILE MOVING", "DEVELOPER"};
+const char* const kRowText[kRows + 1] = {"INVULNERABLE", "INFINITE HEALTH", "INFINITE AMMO", "ENEMY AI", "SHOOT WHILE MOVING", "INVINCIBLE VEHICLES", "DEVELOPER"};
 constexpr uint16_t kDeveloperId = kFirstId + kRows;   // DEVELOPER (developer.cpp, state 0x46)
 constexpr uint32_t kStateDeveloper = 0x46, kPlainDraw = 0x402E60, kPlainCtor = 0x4E4F90;
 
 uint32_t g_unlocked = 0;     // the game's unlock code and Options set-up read this (patched operands)
 bool g_registryUnlocked = false;
-bool g_infHealth = false, g_moveFire = false;
+bool g_infHealth = false, g_moveFire = false, g_vehicles = false;
 ULONGLONG g_noticeUntil = 0;
 void* g_extra[kRows] = {};   // our choice items (pool positions 3.. after create)
 void* g_mission = nullptr;   // MISSION LIST item (pool position 2 as the set-up expects it)
@@ -101,6 +101,7 @@ int RowValue(int row) {
         case kInfAmmo: return Global<int>(kInfAmmoFlag) != 0;
         case kEnemyAiRow: return Global<int>(kEnemyAi) != 0;
         case kMoveFire: return g_moveFire;
+        case kVehicles: return g_vehicles;
     }
     return 0;
 }
@@ -115,6 +116,7 @@ void SetRow(int row, bool on) {
         case kInvulnerable: reinterpret_cast<void(__cdecl*)(int)>(kSetPlayerDamage)(on ? 0 : 1); break;
         case kInfHealth: g_infHealth = on; break;
         case kMoveFire: g_moveFire = on; break;
+        case kVehicles: g_vehicles = on; break;
         case kInfAmmo: reinterpret_cast<void(__cdecl*)(int)>(kSetInfAmmo)(on ? 1 : 0); break;
         case kEnemyAiRow:
             reinterpret_cast<void(__cdecl*)(int)>(kSetEnemyAi)(on ? 1 : 0);
@@ -286,6 +288,27 @@ void ForEachSquadSoldier(F f) {
         f(reinterpret_cast<uint8_t*>(s));
 }
 
+// INVINCIBLE VEHICLES. Whatever a vehicle loses (shots, blasts, mines, collisions, scripts) goes through 0x43E1F0, which takes it off its
+// health with one call (0x49C630: damage, by whom). Left out for a vehicle of the squad's side, or one with a man of the squad in it.
+// Asked anew each time and only of the game itself, so it is the same on every PC online. The men inside are INVULNERABLE's business.
+constexpr uint32_t kLoseHealth = 0x49C630, kLoseHealthSite = 0x43E26F, kVehicleClass = 0x5D8A58;
+bool SquadsVehicle(uint8_t* vehicle) {
+    auto mgr = Global<uint8_t*>(kObjectManager);
+    if (!mgr || At<uint32_t>(vehicle, 0) != kVehicleClass) return false;
+    const uint8_t team = Global<uint8_t>(kSquadTeam);
+    auto lists = *reinterpret_cast<uint8_t***>(mgr + 4);
+    if (!lists || team >= mgr[0x10]) return false;
+    for (uint8_t* v = lists[team * mgr[0x11]]; v; v = At<uint8_t*>(v, 0x14))
+        if (v == vehicle) return true;
+    bool inside = false;
+    ForEachSquadSoldier([&](uint8_t* s) { inside = inside || At<uint8_t*>(s, 0x267C) == vehicle; });
+    return inside;
+}
+void __fastcall LoseHealth(uint8_t* vehicle, void*, float damage, void* by) {
+    if (g_vehicles && damage > 0.0f && SquadsVehicle(vehicle)) return;
+    reinterpret_cast<void(__thiscall*)(void*, float, void*)>(kLoseHealth)(vehicle, damage, by);
+}
+
 std::unordered_map<uint8_t*, float> g_fullHealth;  // highest health seen per soldier this level
 void* g_healthLevel = nullptr;
 
@@ -347,16 +370,19 @@ void __cdecl Frame() {
 int __fastcall WriteHeader(void* self, void*, uint8_t* header) {
     const int r = reinterpret_cast<int(__thiscall*)(void*, uint8_t*)>(kHeaderWrite)(self, header);
     if (g_infHealth) At<uint32_t>(header, 0x50) |= kSaveInfHealth;
+    if (g_vehicles) At<uint32_t>(header, 0x50) |= kSaveVehicles;
     if (features::SaveWithRover()) At<uint32_t>(header, 0x50) |= kSaveRover;
+    At<uint32_t>(header, 0x50) |= features::DifficultySaveFlags();
     return r;
 }
 
 void __cdecl NoteLoadedHeader(const uint8_t* header) {
     const uint32_t flags = *reinterpret_cast<const uint32_t*>(header + 0x50);
     const int trooper = *reinterpret_cast<const uint16_t*>(header + 0x54);
-    g_infHealth = (flags & kSaveInfHealth) != 0;
+    g_infHealth = (flags & kSaveInfHealth) != 0, g_vehicles = (flags & kSaveVehicles) != 0;
     features::SavedWithRover((flags & kSaveRover) != 0);
-    const bool cheats = !(flags & 1) || (flags & 2) || !(flags & 4) || (flags & 8) || trooper || g_infHealth;
+    features::NoteSavedDifficulty(flags);
+    const bool cheats = !(flags & 1) || (flags & 2) || !(flags & 4) || (flags & 8) || trooper || g_infHealth || g_vehicles;
     if (cheats && !g_unlocked) {
         g_unlocked = 1;
         SaveUnlocked();
@@ -381,12 +407,12 @@ __declspec(naked) void ApplyHeaderStub() {
 
 bool features::CheatsActive() {
     return Trooper() > 0 || Global<int>(kEnemyZero) != 0 || Global<int>(kPlayerDamage) == 0 ||
-           Global<int>(kInfAmmoFlag) != 0 || Global<int>(kEnemyAi) == 0 || g_infHealth;
+           Global<int>(kInfAmmoFlag) != 0 || Global<int>(kEnemyAi) == 0 || g_infHealth || g_vehicles;
 }
 
 namespace {
 int RowNamed(const char* name) {
-    static const char* const kNames[kRows] = {"invulnerable", "infinite_health", "infinite_ammo", "enemy_ai", "shoot_moving"};
+    static const char* const kNames[kRows] = {"invulnerable", "infinite_health", "infinite_ammo", "enemy_ai", "shoot_moving", "invincible_vehicles"};
     for (int i = 0; i < kRows; ++i)
         if (strcmp(name, kNames[i]) == 0) return i;
     return -1;
@@ -449,6 +475,8 @@ void features::ApplyCheats() {
     DWORD v = 0, size = sizeof v;
     if (RegGetValueA(HKEY_LOCAL_MACHINE, kRegKey, "CheatsUnlocked", RRF_RT_REG_DWORD, nullptr, &v, &size) != ERROR_SUCCESS || v)
         g_unlocked = 1, g_registryUnlocked = true;   // unlocked from the start: the free camera and the sandbox need it
+
+    if (!patch::HookCall(kLoseHealthSite, reinterpret_cast<const void*>(&LoseHealth), kLoseHealth)) dslog::Write("[fail] Cheats: invincible vehicles");
 
     const uint8_t raise[6] = {0x8B, 0x82, 0xEC, 0, 0, 0};
     uint8_t call[6] = {0xE8, 0, 0, 0, 0, 0x90};

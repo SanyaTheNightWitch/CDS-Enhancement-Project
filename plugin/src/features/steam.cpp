@@ -27,7 +27,7 @@ struct Identity { int type = 16, size = 8; uint64_t id = 0; uint8_t rest[120] = 
 static_assert(sizeof(Identity) == 136);
 struct Callback { int user, kind; uint8_t* data; int size; };
 struct Message { void* data; int size; uint32_t connection; Identity from; };              // (the first part of it)
-enum { kLobbyJoinRequested = 333, kLobbyEnter = 504, kLobbyCreated = 513, kCallCompleted = 703, kSessionRequest = 1251, kSessionFailed = 1252 };
+enum { kLobbyJoinRequested = 333, kLobbyEnter = 504, kLobbyData = 505, kLobbyList = 510, kLobbyCreated = 513, kCallCompleted = 703, kSessionRequest = 1251, kSessionFailed = 1252 };
 
 #define STEAM_FUNCTIONS(X)                                                                                           \
     X(int, InitFlat, (char*)) X(int, GetHSteamPipe, ()) X(void, ManualDispatch_Init, ())                              \
@@ -45,6 +45,12 @@ enum { kLobbyJoinRequested = 333, kLobbyEnter = 504, kLobbyCreated = 513, kCallC
     X(int, ISteamMatchmaking_GetNumLobbyMembers, (void*, uint64_t))                                                  \
     X(uint64_t, ISteamMatchmaking_GetLobbyMemberByIndex, (void*, uint64_t, int))                                      \
     X(uint64_t, ISteamMatchmaking_GetLobbyOwner, (void*, uint64_t))                                                  \
+    X(bool, ISteamMatchmaking_SetLobbyType, (void*, uint64_t, int))                                                  \
+    X(bool, ISteamMatchmaking_SetLobbyData, (void*, uint64_t, const char*, const char*))                              \
+    X(const char*, ISteamMatchmaking_GetLobbyData, (void*, uint64_t, const char*))                                   \
+    X(bool, ISteamMatchmaking_RequestLobbyData, (void*, uint64_t)) X(uint64_t, ISteamMatchmaking_RequestLobbyList, (void*)) \
+    X(void, ISteamMatchmaking_AddRequestLobbyListStringFilter, (void*, const char*, const char*, int))                \
+    X(void, ISteamMatchmaking_AddRequestLobbyListDistanceFilter, (void*, int)) X(uint64_t, ISteamMatchmaking_GetLobbyByIndex, (void*, int)) \
     X(void*, SteamNetworkingMessages_SteamAPI_v002, ())                                                              \
     X(int, ISteamNetworkingMessages_SendMessageToUser, (void*, const Identity&, const void*, uint32_t, int, int))     \
     X(int, ISteamNetworkingMessages_ReceiveMessagesOnChannel, (void*, int, Message**, int))                           \
@@ -92,6 +98,21 @@ bool Load() {
     return good;
 }
 bool g_self = false;                                        // SelfTest
+// The list of games. The host's side: who gets in, and what the lobby says so far (only what changes is sent).
+steam::Open g_open = steam::Invited;
+std::vector<std::pair<std::string, std::string>> g_said;
+int LobbyType(steam::Open who) {   // Steam's: 0 private (who is invited), 1 friends, 2 everybody
+    static const bool alone = testenv("DS_STEAM") && !testenv("DS_STUB");   // tests: nobody sees the lobby
+    return alone ? 0 : static_cast<int>(who);
+}
+// Who searches:
+std::vector<uint64_t> g_lobbies, g_asked;   // found; the friends' ones, asked what they say
+std::string g_version;
+uint64_t g_listing = 0;
+DWORD g_listingAt = 0;
+void Found(uint64_t lobby) {
+    if (g_lobbies.size() < 200 && steam::Says(lobby, "v") == g_version && std::find(g_lobbies.begin(), g_lobbies.end(), lobby) == g_lobbies.end()) g_lobbies.push_back(lobby);
+}
 bool InLobby(uint64_t id) {
     if (!g_lobby) return false;
     for (int i = api.ISteamMatchmaking_GetNumLobbyMembers(g_match, g_lobby); i-- > 0;)
@@ -126,7 +147,8 @@ void Created(const uint8_t* p, bool failed) {
     uint64_t lobby = 0;
     memcpy(&lobby, p + 8, 8);
     if (failed || result != 1) return dslog::Write("Steam: no lobby (%d)", result);
-    g_lobby = lobby;
+    g_lobby = lobby, g_said.clear();
+    api.ISteamMatchmaking_SetLobbyType(g_match, lobby, LobbyType(g_open));   // (changed meanwhile)
     dslog::Write("Steam: the lobby is open");
 }
 void Entered(const uint8_t* p, bool failed) {
@@ -183,6 +205,10 @@ void Told(const Callback& c) {
         if (good) api.ISteamNetworkingMessages_AcceptSessionWithUser(g_talk, who);
         static int told = 0;
         if (told++ < 40) dslog::Write("Steam: somebody wants to talk: %s", good ? "a player of our lobby" : "not in our lobby, refused");
+    } else if (c.kind == kLobbyData && c.size >= 17) {
+        uint64_t lobby = 0;
+        memcpy(&lobby, c.data, 8);
+        if (c.data[16] && std::erase(g_asked, lobby)) Found(lobby);
     } else if (c.kind == kSessionFailed) {
         static DWORD at = 0;
         if (at && steam::Ticks() - at < 2000) return;
@@ -198,7 +224,14 @@ void Told(const Callback& c) {
         uint8_t data[256] = {};
         bool failed = false;
         if (size > sizeof data || !api.ManualDispatch_GetAPICallResult(g_pipe, call, data, static_cast<int>(size), kind, &failed)) failed = true;
-        if (call != g_creating && call != g_entering) {     // given up meanwhile: out again
+        if (call == g_listing) {
+            g_listing = 0;
+            uint32_t n = 0;
+            memcpy(&n, data, 4);
+            if (failed || kind != kLobbyList) n = 0;
+            for (uint32_t i = 0; i < std::min(n, 200u); ++i) Found(api.ISteamMatchmaking_GetLobbyByIndex(g_match, static_cast<int>(i)));
+            dslog::Write("Steam: %u open games%s", n, failed ? " (the search failed)" : "");
+        } else if (call != g_creating && call != g_entering) {     // given up meanwhile: out again
             uint64_t lobby = 0;
             memcpy(&lobby, data + (kind == kLobbyCreated ? 8 : 0), 8);
             if (!failed && lobby && lobby != g_lobby && (kind == kLobbyCreated || kind == kLobbyEnter)) api.ISteamMatchmaking_LeaveLobby(g_match, lobby);
@@ -269,12 +302,53 @@ std::vector<steam::Friend> steam::Friends() {
     return all;
 }
 
-void steam::Host() {
+void steam::Host(Open who) {
     Leave();
+    g_open = who;
     if (!Start()) return;
-    const bool alone = testenv("DS_STEAM") != nullptr;             // tests: nobody sees the lobby
     dslog::Write("Steam: asking for a lobby");
-    g_creating = api.ISteamMatchmaking_CreateLobby(g_match, alone ? 0 : 1, 4);   // friends (and who they are invited by); four
+    // Four play (netlobby.cpp sees to that); a few places more, for somebody the host has removed may stay in the lobby.
+    g_creating = api.ISteamMatchmaking_CreateLobby(g_match, LobbyType(who), 8);
+}
+void steam::SetOpen(Open who) {
+    if (who == g_open) return;
+    g_open = who;
+    if (CanInvite()) api.ISteamMatchmaking_SetLobbyType(g_match, g_lobby, LobbyType(who));
+    dslog::Write("Steam: the lobby is for %s", who == Everybody ? "everybody" : who == OfFriends ? "friends" : "those invited");
+}
+void steam::Tell(const char* key, const std::string& value) {
+    if (!CanInvite()) return;
+    auto it = std::find_if(g_said.begin(), g_said.end(), [&](const auto& s) { return s.first == key; });
+    if (it == g_said.end()) it = g_said.insert(it, {key, ""});
+    else if (it->second == value) return;
+    if (api.ISteamMatchmaking_SetLobbyData(g_match, g_lobby, key, value.c_str())) it->second = value;
+}
+void steam::Search(const char* version) {
+    g_lobbies.clear(), g_asked.clear(), g_version = version, g_listing = 0;
+    if (!Start()) return;
+    api.ISteamMatchmaking_AddRequestLobbyListStringFilter(g_match, "v", version, 0);   // 0: the same
+    api.ISteamMatchmaking_AddRequestLobbyListDistanceFilter(g_match, 3);               // 3: from everywhere
+    g_listing = api.ISteamMatchmaking_RequestLobbyList(g_match), g_listingAt = Ticks();
+    // Games open to friends only aren't in that list: which lobby a friend is in, Steam says with the game he plays.
+    for (int i = 0, n = api.ISteamFriends_GetFriendCount(g_friends, 4); i < n; ++i) {
+        uint8_t game[64] = {};
+        if (!api.ISteamFriends_GetFriendGamePlayed(g_friends, api.ISteamFriends_GetFriendByIndex(g_friends, i, 4), game)) continue;
+        uint32_t app = 0;
+        uint64_t lobby = 0;
+        memcpy(&app, game, 4), memcpy(&lobby, game + 16, 8);
+        if ((app & 0xFFFFFF) == static_cast<uint32_t>(atoi(kGame)) && lobby) g_asked.push_back(lobby), api.ISteamMatchmaking_RequestLobbyData(g_match, lobby);
+    }
+}
+bool steam::Searching() { return g_listing && Ticks() - g_listingAt < 15000; }
+const std::vector<uint64_t>& steam::Lobbies() { return g_lobbies; }
+std::string steam::Says(uint64_t lobby, const char* key) {
+    const char* v = g_on ? api.ISteamMatchmaking_GetLobbyData(g_match, lobby, key) : nullptr;
+    return v ? std::string(v, strnlen(v, 64)) : "";
+}
+bool steam::IsFriend(const sockaddr_in& player) {
+    for (int i = 0, n = g_on && Is(player) ? api.ISteamFriends_GetFriendCount(g_friends, 4) : 0; i < n; ++i)
+        if (api.ISteamFriends_GetFriendByIndex(g_friends, i, 4) == (kPerson | player.sin_addr.s_addr)) return true;
+    return false;
 }
 bool steam::CanInvite() { return g_on && g_lobby != 0; }
 bool steam::Invite(uint64_t id) {

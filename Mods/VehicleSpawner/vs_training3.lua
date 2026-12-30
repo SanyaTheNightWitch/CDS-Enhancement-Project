@@ -689,7 +689,7 @@ local HINT = 480                                        -- frames the keys are s
 local hint = 0
 local CHEATS = {{"invulnerable", "Invulnerable"}, {"infinite_health", "Infinite health"},
                 {"infinite_ammo", "Infinite ammo"}, {"enemy_ai", "Enemy AI"},
-                {"shoot_moving", "Shoot while moving"}}
+                {"shoot_moving", "Shoot while moving"}, {"invincible_vehicles", "Invincible vehicles"}}
 -- the driver's preferences, percent (game.tank_setting, kept by the plugin); row 0 of the page is its title
 local TANK = {{"turret_speed", "Turret speed"}, {"turret_weight", "Turret weight"}, {"aim_speed", "Mouse speed"}, {"stick_speed", "Controller speed"},
               {"camera_follow", "Camera follow speed"}, {"camera_distance", "Camera distance"}, {"scope_zoom", "Scope zoom"},

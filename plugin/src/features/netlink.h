@@ -77,6 +77,8 @@ struct Head {                         // what a level begins with
     uint8_t campaign[0x13D4];
 };
 void HeadNow(Head& h, const char* level);
+bool Strange();                       // netlobby.cpp: this guest's host came from the list of games and is no friend
+bool JoinAgain();                     // leaves and joins him once more; false = not possible
 void HeadBack(const Head& h);
 void TapeStart(const Head& head);     // the host's: a level begins; then each frame
 void TapeStop();

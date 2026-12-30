@@ -743,23 +743,11 @@ constexpr uint32_t kNextLevelSlot = 0x5E7028;
 
 constexpr uint32_t kStateUniform = 6;
 void __cdecl DifficultyPicked(uint32_t /*state 6*/) {
-    dslog::Write("Difficulty: %d (0 easy, 1 normal, 2 hard)", *reinterpret_cast<const int*>(*reinterpret_cast<uint8_t* const*>(0x63C9E0) + 4));
     SetState(kStateUniform);
 }
 
 using UpdateFn = int(__thiscall*)(void*);
 
-#ifndef DS_DIST
-// Test runs: DS_PICK = "<file of the mission>,<0..2>": from the main menu to the game's own difficulty screen, picks that row there, and says
-// during the mission what the game goes by.
-short __fastcall PickRow(void* list, void*) {
-    static const char* pick = testenv("DS_PICK");
-    static int frames = 0;
-    const char* comma = pick ? strrchr(pick, ',') : nullptr;
-    if (comma && ++frames == 60) return static_cast<short>(0x803 + atoi(comma + 1));
-    return reinterpret_cast<short(__thiscall*)(void*)>(kListSelected)(list);
-}
-#endif
 int __fastcall DifficultyUpdate(void* screen, void*) {
     return reinterpret_cast<UpdateFn>(kDifficultyUpdate)(screen);
 }
@@ -965,6 +953,15 @@ bool InstallMissionList() {
 }  // namespace
 
 #ifndef DS_DIST
+// Test runs: DS_PICK = "<file of the mission>,<0..4>": from the main menu to the game's own difficulty screen, picks that row there, and says
+// during the mission what the game goes by.
+int features::TestPickedRow() {
+    static const char* pick = testenv("DS_PICK");
+    static int frames = 0;
+    const char* comma = pick ? strrchr(pick, ',') : nullptr;
+    if (comma && ++frames == 60) return atoi(comma + 1);
+    return -1;
+}
 void features::TestPick() {
     static const char* pick = testenv("DS_PICK");
     const char* comma = pick ? strrchr(pick, ',') : nullptr;
@@ -972,14 +969,13 @@ void features::TestPick() {
     static int menu = 0, played = 0;
     const uint32_t state = *reinterpret_cast<uint32_t*>(kFrontEndState);
     if (state == 1 && ++menu == 60) {
-        patch::HookCall(0x413674, reinterpret_cast<const void*>(&PickRow), kListSelected);
         strncpy_s(*reinterpret_cast<char**>(kNextLevelSlot), 256, pick, comma - pick);
         SetState(5);
     }
     if (state == 0xE && ++played % 300 == 0) {
         const float* d = *reinterpret_cast<float**>(0x63C9E0);
         const int row = *reinterpret_cast<const int*>(d + 1);
-        dslog::Write("Pick: difficulty %d, damage x %.2f x %.2f", row, d[2 + row], d[5]);
+        dslog::Write("Pick: difficulty %d (%s), damage x %.2f x %.2f", row, features::DifficultyName(features::DifficultyLevel()), d[2 + row], d[5]);
     }
 }
 #endif

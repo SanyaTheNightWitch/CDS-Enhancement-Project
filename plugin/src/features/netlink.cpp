@@ -1908,6 +1908,11 @@ void KeepTogether() {
         if (g_marks[g_tick % kKeep] & 1) features::ForgetTurretAim(), features::ForgetGrenades();
         return;
     }
+    if (g_mendAt && g_tick == g_mendAt && net::Strange()) {   // nobody unknown writes into this PC's memory
+        g_mendAt = 0, g_mendNext = g_tick + 600;
+        if (!net::JoinAgain()) net::notice = kSplit, net::noticeAt = GetTickCount64();
+        return;
+    }
     if (g_mendAt && g_tick == g_mendAt) {
         g_mended = true;
         const bool ok = features::Mend(g_tick);

@@ -15,7 +15,7 @@ C'est un mod de fans, non officiel et inachevé. Attendez-vous à des bugs.
 Le mod n'a été testé que sous Windows 11 et sur un Steam Deck. En coopération en ligne, deux joueurs ont terminé 5 des 15 missions jusqu'ici (1, 2, 3, 4 et 5A) ; personne n'a encore fini toute la campagne avec. L'état de chaque mission est sur GitHub, dans la [feuille de route](ROADMAP.md) (en anglais). La version GOG fonctionne chez un joueur, mais nous ne l'avons pas nous-mêmes. **Les autres versions du jeu ne sont pas testées.** Si l'installateur ne reconnaît pas votre jeu, il le dit et ne change rien. Pas besoin d'une version française : les textes et les voix des missions se trouvent déjà dans la version Steam.
 
 ## Installer
-La version actuelle est la **0.4.2 beta**, marquée « Latest » sous [Releases](../../releases). Elle est plus récente que la 0.26 : les versions ont maintenant trois nombres. Tous ceux qui jouent ensemble ont besoin de la 0.4.2.
+La version actuelle est la **0.5.0 beta**, marquée « Latest » sous [Releases](../../releases). Elle est plus récente que la 0.26 : les versions ont maintenant trois nombres. Tous ceux qui jouent ensemble ont besoin de la 0.5.0.
 
 **Windows**
 1. Téléchargez le fichier ZIP et décompressez-le.
@@ -46,7 +46,7 @@ Une petite fenêtre s'ouvre avant le jeu. Cliquez sur **Settings**, puis choisis
 3. Si Windows pose une question sur le pare-feu, autorisez les réseaux privés.
 4. Chaque ami met **PRET** sur **OUI**, puis l'hôte choisit **LANCER LA PARTIE**.
 
-Ne donnez votre adresse qu'à des personnes de confiance. Ne rejoignez aussi que les parties de personnes de confiance, même par Steam : le PC de l'hôte décide en partie de ce qui se passe dans votre jeu.
+Ne donnez votre adresse qu'à des personnes de confiance. Le plus sûr est de ne rejoindre que des personnes de confiance, même par Steam : le PC de l'hôte décide en partie de ce qui se passe dans votre jeu. Sous **TROUVER UNE PARTIE**, l'hôte peut être un inconnu.
 
 ## Jouer seul
 **UN JOUEUR > CAMPAGNES PERSONNALISEES > CAMPAGNE AVEC VEHICULES** contient les 15 missions avec les véhicules, les chars dirigés à la souris et le bac à sable.
@@ -65,6 +65,7 @@ Ne donnez votre adresse qu'à des personnes de confiance. Ne rejoignez aussi que
 ## Bon à savoir
 - **Pas de sauvegarde** en coopération en ligne. L'hôte peut toutefois choisir n'importe quelle mission.
 - Jusqu'à quatre joueurs en ligne (missions 1 et 2 : deux seulement). On peut rejoindre une mission en cours, aussi après une déconnexion. Si quelqu'un part, les autres continuent. Personne n'a encore essayé à trois ou quatre vrais joueurs.
+- Nouveau dans la 0.5.0 : deux difficultés de plus, **EXTREME** et **HARDCORE** (sans affichage de la santé ni de la carte). **TROUVER UNE PARTIE** montre une liste des parties ouvertes ; avec **QUI PEUT REJOINDRE**, l'hôte choisit entre joueurs invités, amis ou tout le monde, et il peut retirer un joueur même pendant une mission (Échap). Nouvelle triche : véhicules invincibles. Rejoindre par la liste n'a pas encore été essayé entre deux vrais comptes Steam.
 - Nouveau dans la 0.4.2 : sur le PC d'un joueur, le lanceur oubliait ses réglages à chaque démarrage, la langue aussi. Ils sont maintenant enregistrés aussi à un second endroit. Si cela arrive encore, dites-le-nous. Le lanceur ne reste plus au premier plan devant toutes les autres fenêtres.
 - Nouveau dans la 0.4.1 : en coopération, en ligne et en écran partagé, les ennemis se comportent comme en solo. Dans le jeu original, plus il y avait de joueurs, plus ils vous remarquaient vite et plus leurs grenades étaient précises.
 - Nouveau dans la 0.4.0 : le champ de vision se règle pour les soldats et pour les véhicules (**OPTIONS > COMMANDES > CHAMP DE VISION**). Regarder les objectifs en ligne n'arrête plus la partie pour tout le monde. Un PC lent ou une limite d'images par seconde ne ralentit plus les autres : seul ce joueur voit moins d'images. Le Land Rover a sa propre mitrailleuse à l'avant et le Milan à l'arrière, avec une place pour chacun. Si vous voulez, ajoutez le pack HD (un téléchargement à part avec deux mods, 620 MB: [Télécharger](https://drive.google.com/file/d/1Pv3amrC6LxfE2DWo_HbTwP_-g4iThkoj/view?usp=sharing)) : décompressez-le dans le dossier du jeu, puis activez ou désactivez-les sous **MODS**. **HD Textures** apporte des images plus nettes, en coopération chacun choisit. **HD Models + Enhancements** apporte de nouveaux modèles, pour l'instant le M1A1 Abrams et la mitrailleuse de calibre .50 ; en coopération il doit être activé chez tous ou chez personne. Avec **F5 > CHEATS > Trajectoire des grenades**, une ligne montre où la grenade va tomber tant que vous maintenez le tir ; relâchez pour lancer. Les véhicules ont plusieurs peintures (F5), le launcher est nouveau et pratique à la manette, A / Croix (Entrée) passe les films, B / Rond (Échap) ne fait que revenir. Une nouvelle campagne redemande SAS ou US Delta Force. En ligne, les cheats, les véhicules et la caméra libre sont réservés à l'hôte, tant qu'il ne les ouvre pas à tous (**F5 > CHEATS > Cheats pour**). Dans la mission 8, le SAS reçoit son Land Rover.

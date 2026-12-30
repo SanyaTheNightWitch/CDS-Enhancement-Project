@@ -290,6 +290,16 @@ void OnFrameFreeCam();
 void NoteView(const float* eye, const float* angles);   // the scene's camera as drawn: place, degrees
 bool FreeCamActive();                   // freecam.cpp: player 1 flies the free camera
 bool HudHidden();                       // customise screen or free camera: the HUD wrappers draw nothing                  // freecam.cpp: F6 / L3 + R3 in a mission once cheats are unlocked
+int DifficultyLevel();                     // hardmode.cpp: 0 easy, 1 normal, 2 hard, 3 extreme, 4 hardcore
+void SetDifficulty(int value);
+const char* DifficultyName(int value);
+const char* HardModeText(uint32_t hash);
+uint32_t DifficultySaveFlags();
+void NoteSavedDifficulty(uint32_t flags);
+bool NoHud();                           // HARDCORE in a mission: health, map, vehicle bars, tags are not drawn
+bool WeaponSeen(int player);            // ... but the weapon for a moment after it was changed
+void ApplyHardMode();
+int TestPickedRow();                    // coop.cpp, tests only
 const char* CheatsText(uint32_t hash);  // the cheat rows' own texts (Lookup hook)
 void OnFrameHotplug();   // hotplug.cpp: pads plugged in / out while the game runs, "controller disconnected" pause
 int SplitScreenPlayers();
@@ -347,6 +357,7 @@ struct Online {        // for the F11 display (netlobby.cpp)
 Online OnlineNow();
 bool MayDeal();                              // the host with somebody else there: he may give the soldiers out (pause menu)
 std::string DealRow(int role, int step);     // its row for one of the squad; step: to the next player
+std::string RemoveRow(int step, bool press);  // the host in a running game: whom to send away, pressed twice; "" = nobody
 std::string InviteRow(int step, bool send);   // the host in a running game others may join: the pause menu's row for a Steam friend; "" = none
 int NetMe();   // online: this PC's player, from 0
 void ScaleStick(int joystick, bool left, long x, long y, long& outX, long& outY);   // +-32767 -> +-128, the dead zone (controller.cpp)

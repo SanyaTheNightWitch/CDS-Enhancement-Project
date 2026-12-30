@@ -392,6 +392,7 @@ const char* __fastcall Lookup(void* table, void* /*edx*/, uint32_t hash) {
     if (const char* own = stats::Text(hash)) return lang::Tr(own);
     if (const char* own = features::ControlsText(hash)) return lang::Tr(own);
     if (const char* own = features::CheatsText(hash)) return lang::Tr(own);
+    if (const char* own = features::HardModeText(hash)) return lang::Tr(own);
     if (const char* own = features::DeveloperText(hash)) return lang::Tr(own);
     if (const char* own = features::ModText(hash)) return lang::Tr(own);
     const char* text = lang::Fill(GameLookup(table, hash));

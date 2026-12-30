@@ -72,6 +72,7 @@ void Init() {
     features::ApplyCoop();
     features::ApplyVersus();
     features::ApplyCheats();
+    features::ApplyHardMode();
     features::ApplyFreeCam();
     features::ApplyModsMenu();
     features::ApplyFontSharp();

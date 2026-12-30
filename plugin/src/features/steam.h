@@ -17,7 +17,15 @@ DWORD Ticks();                        // ms of the PC's own clock: in an online 
 void Frame();                         // what Steam has to tell
 struct Friend { uint64_t id; std::string name; bool here; };   // here: has this game open
 std::vector<Friend> Friends();        // those who are online
-void Host();                          // a lobby for four that friends can be invited to
+enum Open { Invited, OfFriends, Everybody };
+void Host(Open who);                  // a lobby that friends can be invited to, and that others may find
+void SetOpen(Open who);               // who else gets in, from now on
+void Tell(const char* key, const std::string& value);   // the host's: what the lobby says about the game, to whoever may see it
+void Search(const char* version);     // lobbies open to everybody, and the friends' ones, that say this under "v"
+bool Searching();
+const std::vector<uint64_t>& Lobbies();                 // found so far
+std::string Says(uint64_t lobby, const char* key);      // from another PC: anything
+bool IsFriend(const sockaddr_in& player);
 bool CanInvite();                     // it is there
 bool Invite(uint64_t id);
 uint64_t Accepted();                  // the lobby of an invite the player has accepted, once; 0 = none

@@ -837,12 +837,16 @@ void DrawSight() {
     if (!renderer) return;
     const float W = static_cast<float>(At<int>(renderer, 0x40688)), H = static_cast<float>(At<int>(renderer, 0x4068C));
     if (W <= 0.0f || H <= 0.0f) return;
-    DrawHull(W, H);
+    const bool bare = features::NoHud();   // HARDCORE: only where it aims
+    if (!bare) DrawHull(W, H);
     if (GetTickCount() - D->seen > 100) return;
-    if (D->label[0]) Caption(D->label, H * 0.970f, 0xC0FFFFFF);
-    if (D->zoom) return DrawReload(W / 2, H * 0.56f, H);                     // the scope has its own mark
+    static char label[sizeof D->label] = {};   // (without HUD: which gun it is, for a moment after it was changed)
+    static DWORD changed = 0;
+    if (strcmp(label, D->label)) strcpy_s(label, D->label), changed = GetTickCount();
+    if (D->label[0] && (!bare || GetTickCount() - changed < 4000)) Caption(D->label, H * 0.970f, 0xC0FFFFFF);
+    if (D->zoom) return bare ? void() : DrawReload(W / 2, H * 0.56f, H);                     // the scope has its own mark
     const float ax = W / 2 + D->aimX * H / 2, ay = H / 2 + D->aimY * H / 2;
-    DrawReload(ax, ay + H * 0.030f, H);
+    if (!bare) DrawReload(ax, ay + H * 0.030f, H);
     DrawMark(kAimMark, ax, ay, H, 0xF0FFFFFF);
     if (D->gunShown) DrawMark(kGunMark, W / 2 + D->gunX * H / 2, H / 2 + D->gunY * H / 2, H, D->ready ? 0xFFFFC840 : 0xD0C0C0C0);
 }

@@ -23,7 +23,7 @@
 namespace {
 enum Page { kNone, kMenu, kObjectives, kStatistics, kOptions, kKeyboard, kKeys, kProfiles, kController, kWho, kPages };
 enum Row { kResume, kRowObjectives, kRowStatistics, kRowOptions, kLeave, kMusic, kFx, kAssist, kLook, kTag, kRowKeyboard, kRowController, kRowKeys, kRowProfiles,
-           kSpeedX, kSpeedY, kInvert, kAcceleration, kRowBack, kRowInvite, kRowWho, kMan0, kMan1, kMan2, kMan3, kFovFoot, kFovRide };
+           kSpeedX, kSpeedY, kInvert, kAcceleration, kRowBack, kRowInvite, kRowWho, kMan0, kMan1, kMan2, kMan3, kFovFoot, kFovRide, kRowRemove };
 const std::vector<int> kRowsOf[kPages] = {{}, {kResume, kRowObjectives, kRowStatistics, kRowOptions, kLeave}, {}, {},
                                           {kMusic, kFx, kFovFoot, kFovRide, kAssist, kLook, kTag, kRowKeyboard, kRowController, kRowBack},
                                           {kRowKeys, kRowProfiles, kSpeedX, kSpeedY, kInvert, kAcceleration, kRowBack}, {}, {}, {}, {kMan0, kMan1, kMan2, kMan3, kRowBack}};
@@ -33,6 +33,7 @@ const std::vector<int>& RowsNow(int page) {   // (the host's menu: a friend can 
     rows = {kResume, kRowObjectives, kRowStatistics, kRowOptions};
     if (features::MayDeal()) rows.push_back(kRowWho);
     if (!features::InviteRow(0, false).empty()) rows.push_back(kRowInvite);
+    if (!features::RemoveRow(0, false).empty()) rows.push_back(kRowRemove);
     rows.push_back(kLeave);
     return rows;
 }
@@ -181,6 +182,7 @@ void Change(int row, int step) {
     if (row == kFovFoot || row == kFovRide) features::StepFov(row == kFovRide, step);
     if (row == kTag) features::SetPlayerTag(!features::PlayerTag());
     if (row == kRowInvite) features::InviteRow(step, false);
+    if (row == kRowRemove) features::RemoveRow(step, false);
     if (row >= kMan0 && row <= kMan3) features::DealRow(row - kMan0, step);
     if (row == kLook) padlayout::SetLookSensitivity(0, padlayout::LookSensitivity(0) + step * padlayout::kLookStep);
 }
@@ -201,6 +203,7 @@ void Choose(int row) {
         case kAssist:
         case kTag: Change(row, 1); break;
         case kRowInvite: features::InviteRow(0, true); break;
+        case kRowRemove: features::RemoveRow(0, true); if (features::RemoveRow(0, false).empty()) g_rowOf[g_page] = 0; break;   // (not on LEAVE then)
         case kRowWho: Go(kWho); break;
         case kMan0:
         case kMan1:
@@ -336,6 +339,7 @@ std::string RowText(int row) {
         case kRowStatistics: return "STATISTICS";
         case kRowOptions: return "OPTIONS";
         case kRowInvite: return features::InviteRow(0, false);
+        case kRowRemove: return features::RemoveRow(0, false);
         case kRowWho: return "WHO PLAYS WHOM";
         case kMan0:
         case kMan1:

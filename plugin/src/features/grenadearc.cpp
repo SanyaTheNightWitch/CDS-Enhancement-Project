@@ -245,7 +245,7 @@ void Line(const Vec& a, const Vec& b, float wide, uint32_t argb) {
 void Draw() {
     if (!features::ViewTaken()) return;
     const int me = features::NetPlayers() >= 2 ? features::NetPlayer() : 0;
-    if (me < 0 || me > 3 || !g_hold[me].on || features::HudHidden() || features::HudUnseen() || *reinterpret_cast<const int*>(kFrontEndState) != 0xE) return;
+    if (me < 0 || me > 3 || !g_hold[me].on || features::NoHud() || features::HudHidden() || features::HudUnseen() || *reinterpret_cast<const int*>(kFrontEndState) != 0xE) return;
     const Arc& arc = g_arc[me];
     if (arc.count < 2 || Now() - arc.when > kGap) return;
     const float k = std::max(1.0f, features::ViewHeight() / 600.0f);

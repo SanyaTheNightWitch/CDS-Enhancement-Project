@@ -492,6 +492,7 @@ int LuaCallF(lua_State* L) {
 #ifndef DS_DIST
 int LuaDamage(lua_State* L) {   // tests: _damage(object's address, amount): as if a blast had hit it (0x4EA5CE)
     const auto o = static_cast<uint32_t>(luaL_checkinteger(L, 1));
+    if (features::ProbeTest() && o && *reinterpret_cast<uint32_t*>(o) == 0x5D8A58) return reinterpret_cast<void(__thiscall*)(uint32_t, float, uint32_t, int, float, int)>(0x43E1F0)(o, static_cast<float>(luaL_checknumber(L, 2)), 0u, 1, 1.0f, 0), 0;   // a vehicle: as a hit takes it off
     if (features::ProbeTest() && o) reinterpret_cast<int(__thiscall*)(uint32_t, float, uint32_t, uint32_t)>(*reinterpret_cast<uint32_t*>(*reinterpret_cast<uint32_t*>(o) + 0x10))(o, static_cast<float>(luaL_checknumber(L, 2)), 0u, 0u);
     return 0;
 }

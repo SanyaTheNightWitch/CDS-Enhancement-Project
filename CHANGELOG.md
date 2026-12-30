@@ -1,5 +1,15 @@
 # Changes
 
+## 0.5.0 beta
+Made from the suggestions in our Discord. Everybody who plays together needs this version; it doesn't connect to 0.4.2 or older ones.
+
+New
+- Two more difficulties, alone, in split screen and online: **EXTREME** (enemies do 1.7 times the damage, HARD is 1.3) and **HARDCORE** (2 times, and no HUD: no health, no map, no compass, no health bars on vehicles). You still see your weapons when you change them, and you can still open the inventory and the objectives
+- **FIND A GAME** under ONLINE CO-OP: a list of open games with host, mission, difficulty and players. You can also join while they play. Needs Steam, and the same version and mods as the host
+- **WHO CAN JOIN**, for the host: INVITED PLAYERS (as it starts), FRIENDS or EVERYBODY
+- The host can remove a player during a mission, in the pause menu. Whoever was removed can't come back into that game through Steam
+- New cheat **Invincible vehicles**: **F5 > CHEATS** and the CHEATS menu. For vehicles on your side; the soldiers in them can still be hurt
+
 ## 0.4.2 beta
 A small fix for 0.4.1. Everybody who plays together needs this version; it doesn't connect to 0.4.1 or older ones.
 

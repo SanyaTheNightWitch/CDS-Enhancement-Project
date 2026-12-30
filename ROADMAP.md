@@ -69,7 +69,10 @@ others the whole time.
 | New in 0.4.0: vehicle paints, Land Rover, host-only cheats, HD Pack | Tested with two automatic players: missions 2, 3, 6, 8 and 10, about 10 seconds to a minute each |
 | New in 0.4.1: enemies in co-op as in single player | Measured in mission 3 online and in split screen. Kept in step in missions 3, 5A and 7, one of them with a Steam Deck and one with four automatic players |
 | New in 0.4.2: launcher settings kept in two places, launcher not always on top | Tested on the PC, off screen. The player who reported the lost settings hasn't tried it yet |
-| **0.4.2 played online by people** | **Not yet** |
+| New in 0.5.0: Extreme and Hardcore, invincible vehicles | Tested with two automatic players: missions 3, 5B and 6, up to a minute each. Loading saves of both difficulties: tried |
+| New in 0.5.0: list of games, joining from it, removing a player during a mission | Tested with a stand-in for Steam, two players in a game |
+| **Joining from the list between real Steam accounts** | **Not yet** |
+| **0.5.0 played online by people** | **Not yet** |
 | **Playing a whole mission** with three or four | **Not yet** |
 | **CONTINUE** after a finished mission with four | **Not yet** |
 | Coming back in after 2 minutes | Tested by two players, works |
@@ -114,11 +117,12 @@ Whatever you try helps, and "it just worked" is worth telling us too.
 5. One friend leaves in the middle and comes back
 6. One friend by Steam and one by address in the same game
 7. A Steam Deck together with Windows PCs
-8. Any mission that is still open in the mission list above
+8. Set **WHO CAN JOIN** to EVERYBODY and let somebody join through **FIND A GAME**
+9. Any mission that is still open in the mission list above
 
 </details>
 
 Did you play a mission that is still open here? [Tell us](../../issues): which mission and version, how many you were and what you played on, whether it went well to
 the end, and `DesertStormFix.log` from every PC. Look through the logs first, they can hold Steam names and network addresses.
 
-*As of 30 December 2026, version 0.4.2 beta. The missions above were finished with older versions; mission 1 with 0.3.3.*
+*As of 30 December 2026, version 0.5.0 beta. The missions above were finished with older versions; mission 1 with 0.3.3.*

@@ -224,15 +224,31 @@ Everybody needs the game in their own Steam account.
   "what is my IP" on the host's PC), not the home address the game shows. Some
   internet providers don't allow this; use a VPN program then.
 - Friends by Steam and friends by address can play in the same game.
-- Only join games of people you trust, over Steam as well: the host's PC has a
-  say in what happens in your game.
+- It is safest to join only people you trust, over Steam as well: the host's PC
+  has a say in what happens in your game.
 - Only give your address to people you trust. The VPN programs are made by
   others, and we haven't tested the mod with each of them.
+
+**Finding a game**
+
+- FIND A GAME in the ONLINE CO-OP menu lists open games: host, mission,
+  difficulty, players, and whether they wait or already play. Your friends' games
+  are green. Enter joins. It needs Steam, and the same version and mods as the
+  host; OTHER MODS marks a game with others.
+- A host chooses with WHO CAN JOIN: INVITED PLAYERS (as it starts), FRIENDS (they
+  see the game in the list) or EVERYBODY.
+- You don't know the people in open games. The mod checks what other PCs send
+  and lets a host you don't know do less, but if you want to be sure, only play
+  with people you know.
+- If your game drifts apart from such a host's, you leave and join again by
+  yourself.
 
 **The host's screen**
 
 - The list shows every player: name, soldiers, Steam or IP, ping, ready.
 - Enter on a player: WHO PLAYS WHOM, and REMOVE to take that player out.
+  During a mission: Esc, then the row REMOVE, pressed twice. Whoever was removed
+  can't come back into that game through Steam.
 - The GAME row opens SETTINGS: mission, difficulty, team (SAS or US Delta Force),
   OTHERS CAN JOIN LATER, your address and your name. Without Steam, type a name
   there, else you are "PLAYER 2", "PLAYER 3" and so on.
@@ -255,8 +271,8 @@ Everybody needs the game in their own Steam account.
 **Joining a game that is already running**
 
 - The host's SETTINGS page has OTHERS CAN JOIN LATER. It is on YES to begin with.
-- The new player joins as always: accept the Steam invite, or JOIN A GAME with the
-  host's address.
+- The new player joins as always: accept the Steam invite, choose it under FIND A
+  GAME, or JOIN A GAME with the host's address.
 - Their PC then plays through the mission so far by itself, quickly and without a
   picture. A bar shows how far it is. The others play on meanwhile. In our tests
   this took 5 to 12 seconds for each minute already played, so a long mission can
@@ -314,6 +330,13 @@ Everybody needs the game in their own Steam account.
 - Enemy hits do the original game's damage, the same as in single player.
   EASY, NORMAL and HARD make a big difference: a bullet on HARD does almost
   twice as much as on NORMAL, on EASY less than a third.
+- EXTREME and HARDCORE are the mod's own: 1.7 and 2 times, where HARD is 1.3.
+- HARDCORE has no HUD: no health, no map or compass, no partner's health, no
+  health and reload bars of vehicles. Your weapon shows for a few seconds after
+  you change it. The inventory, the objectives, the crosshair and the key hints
+  are still there.
+- These two work alone, in split screen and online. A game saved with one of them
+  loads as HARD in older versions of the mod.
 - The co-op screen remembers the last difficulty you hosted with.
 
 **Delay**
@@ -369,6 +392,8 @@ are welcome to try it, but we haven't tested it with this mod.
 - Missions 1 and 2 are for two players only.
 - Joining a running game: tried up to 2 minutes into a mission, in missions 1, 4,
   5A, 5B, 6, 8 and 10. Later and elsewhere it may take long or go wrong.
+- Joining through FIND A GAME hasn't been tried between two real Steam accounts
+  yet, only with a stand-in for Steam.
 - Two people have played over the internet, by Steam invite and on a Steam Deck,
   and it worked. Not tried yet: three or four real people, Steam invites with more
   than two players, going on with CONTINUE after a mission with four players.

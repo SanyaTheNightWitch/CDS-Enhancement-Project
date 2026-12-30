@@ -838,6 +838,7 @@ void __fastcall FlushView(uintptr_t viewController) {
 #ifndef DS_DIST
 void ProbePanel(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uintptr_t item);
 #endif
+int g_bare = -1;   // a panel being drawn without HUD: the player whose it is
 int __cdecl PanelCallback(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e, uint32_t f, uintptr_t item) {
     if (features::HudHidden()) return 0;
 #ifndef DS_DIST
@@ -873,7 +874,15 @@ int __cdecl PanelCallback(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32
     for (int i = 0; marks && i < 4; ++i)
         if (auto* s = reinterpret_cast<uint8_t*(__cdecl*)(int)>(0x480890)(i + 1)) mark[i] = reinterpret_cast<uint32_t*>(s + 0x284), before[i] = *mark[i], *mark[i] |= 0x1000;
 #endif
+    // HARDCORE: nothing of the panels; the weapon (WeaponPlace .. AfterWeapon) while WeaponSeen says so.
+    const bool hide = renderer && features::NoHud() && !features::HudUnseen() && !(view && OtherView(renderer, view));
+    if (hide) {
+        const uintptr_t block = item ? *reinterpret_cast<uintptr_t*>(item + kItemBlock) : 0;
+        g_bare = block ? static_cast<int>((block - kInputBlocks) / kInputBlockSize) : 4;
+        ShowDrawing(renderer, false);
+    }
     int result = reinterpret_cast<Callback>(kPanelCallback)(a, b, c, d, e, f, item);
+    if (hide) g_bare = -1, ShowDrawing(renderer, true);
 #ifndef DS_DIST
     for (int i = 0; i < 4; ++i)
         if (mark[i]) *mark[i] = before[i];
@@ -918,8 +927,12 @@ uint32_t __cdecl Reticle(uintptr_t block) {
 void __cdecl HudDraw(int player) {
     if (features::HudHidden()) return;
     BeginHud();
-    features::MiniMapFor(g_unseen ? -1 : player, g_hud.active ? g_hud.ox : 0.0f, g_hud.active ? g_hud.oy : 0.0f);
+    const auto renderer = *reinterpret_cast<uintptr_t*>(kRenderer);
+    const bool other = g_hud.active && OtherView(g_hud.renderer, g_hud.view), hide = renderer && features::NoHud() && !g_unseen && !other;
+    if (hide) ShowDrawing(renderer, false);
+    features::MiniMapFor(g_unseen || hide ? -1 : player, g_hud.active ? g_hud.ox : 0.0f, g_hud.active ? g_hud.oy : 0.0f);
     reinterpret_cast<void(__cdecl*)(int)>(kHudDraw)(player);
+    if (hide) ShowDrawing(renderer, true);
     EndHud();
 }
 
@@ -1223,11 +1236,22 @@ bool g_partner = false;
 void* __cdecl WeaponPlace(float* out, int index, int kind) {
     void* r = reinterpret_cast<void*(__cdecl*)(float*, int, int)>(kPlace)(out, index, kind);
     if (g_partner) out[0] = out[1] = -4000.0f;
+    if (g_bare >= 0 && features::WeaponSeen(g_bare)) features::ShowDrawing(true);
     return r;
 }
+// Right behind the weapon (a question whether he is dead, 0x48E300): the rest of the panel follows.
+constexpr uint32_t kAfterSite = 0x48E300, kIsDead = 0x42B160;
+int __fastcall AfterWeapon(uint8_t* man) {
+    if (g_bare >= 0) features::ShowDrawing(false);
+    return reinterpret_cast<int(__thiscall*)(void*)>(kIsDead)(man);
+}
+bool WeaponHooks() {
+    static const bool placed = patch::HookCall(kPlaceSite, reinterpret_cast<const void*>(&WeaponPlace), kPlace) &&
+                               patch::HookCall(kAfterSite, reinterpret_cast<const void*>(&AfterWeapon), kIsDead);
+    return placed;
+}
 void features::DrawPartner(uint8_t* block, int place) {
-    static const bool placed = patch::HookCall(kPlaceSite, reinterpret_cast<const void*>(&WeaponPlace), kPlace);
-    if (!placed) return;
+    if (!WeaponHooks() || features::NoHud()) return;
     const auto renderer = *reinterpret_cast<uintptr_t*>(kRenderer);
     auto* screen = *reinterpret_cast<uint8_t**>(kHudScreen);
     auto* soldier = *reinterpret_cast<uint8_t**>(block + 0x310);
@@ -1310,6 +1334,7 @@ void features::OnFrameSplitScreen() {
         memset(g_panelSoldiers, 0, sizeof g_panelSoldiers);
         return;
     }
+    if (static bool told = false; !WeaponHooks() && !told) told = true, dslog::Write("[fail] HUD: the weapon display on its own");
     PlaceHud(g_builtPlayers > 1);
     RebuildPanelsOnSquadChange();
     // Mid-level: only restore what something else reset (device reset after Alt+Tab), or a new orientation.

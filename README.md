@@ -11,7 +11,7 @@
 ![The host's lobby with four players. Each row shows a name, a soldier, Steam or IP, the ping, and who is ready](docs/lobby.jpg)
 *The host's screen with four players. The names are made up.*
 
-**Current version: 0.4.2 beta.** An unfinished, unofficial fan mod, so expect bugs. Nobody has played with three or four real people yet.
+**Current version: 0.5.0 beta.** An unfinished, unofficial fan mod, so expect bugs. Nobody has played with three or four real people yet.
 
 ### 📋 [Roadmap and testing](ROADMAP.md)
 Which missions are finished, what was tested and what wasn't, and what you can try for us.
@@ -19,10 +19,12 @@ Which missions are finished, what was tested and what wasn't, and what you can t
 ## What you get
 **Online co-op**
 - **Up to four players**, each on their own PC or Steam Deck, by Steam invite or IP address
+- **Find open games** in a list, or open your own to friends or everybody (new in 0.5.0, needs Steam)
 - **Friends can join while you are already playing.** If somebody leaves, the others play on
 - **The host chooses who plays which soldier**, and who may use cheats and vehicles
 
 **Enhancements**, in single player and co-op
+- **Two harder difficulties**: Extreme, and Hardcore without a HUD (new in 0.5.0)
 - **Call vehicles into any mission** and choose their paint. Tanks are aimed with the mouse
 - **Sandbox, free camera, weapon choice, mini map**, and C4 or mines in any mission
 - **Field of view, widescreen, controller support and a new launcher** (field of view and launcher are new in 0.4.0)
@@ -35,7 +37,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 You need your own copy of the game, the **Steam or GOG version**. No game files are included here.
 
 **Windows**
-1. Download `CDS-Enhancement-Project-0.4.2-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
+1. Download `CDS-Enhancement-Project-0.5.0-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
 2. Close the game, run `DesertStormModSetup.exe` and press **Install** (or **Update / repair** if you already have the mod).
    It finds the Steam version by itself; for GOG, choose the game's folder with **Browse**.
 3. Start the game as usual.
@@ -50,8 +52,8 @@ Windows may warn that the program isn't signed: **More info > Run anyway**. Only
 <details>
 <summary><b>Good to know before you install: versions, removing the mod, other copies of the game</b></summary>
 
-- **Everybody who plays together needs this same version.** It doesn't connect to 0.4.1 or any other version.
-- **Trouble with 0.4.2?** 0.3.3 beta stays on the [Releases](../../releases) page. To go back: press **Remove the mod** in the 0.4.2 setup, delete `HD Textures`
+- **Everybody who plays together needs this same version.** It doesn't connect to 0.4.2 or any other version.
+- **Trouble with 0.5.0?** 0.3.3 beta stays on the [Releases](../../releases) page. To go back: press **Remove the mod** in the 0.5.0 setup, delete `HD Textures`
   and `HD Models + Enhancements` from the game's `Mods` folder if you added them, then install 0.3.3. Everybody you play with has to go back too, and games saved with
   0.4.0 or newer may not load.
 - It takes the place of the version you have now. Your saved games and settings stay.
@@ -95,6 +97,21 @@ Missions 1 and 2 are for two players only. With three or four, start with missio
 **Click to open:**
 
 <details>
+<summary><b>Find a game, or let others find yours (new in 0.5.0)</b></summary>
+
+- **Find one:** **MULTIPLAYER > ONLINE CO-OP > FIND A GAME**. The list shows the host, the mission, the difficulty, how many are in it, and whether
+  they are waiting or already playing. Games of your Steam friends are green. Press Enter on one to join.
+- **Let others in:** on the host's screen, **WHO CAN JOIN** is set to **INVITED PLAYERS**. With **FRIENDS** your Steam friends see your game in the
+  list, with **EVERYBODY** all players do.
+- **Remove somebody:** Enter on their row before the start, or Esc and **REMOVE** during a mission. They can't come back into that game through Steam.
+- The list needs Steam. A game marked **OTHER MODS** has other mods switched on than you.
+- **You don't know the people in open games.** The host's PC has a say in what happens in your game. The mod checks what other PCs send and lets a
+  host you don't know do less, but if you want to be sure, only play with people you know.
+- If your game drifts apart from such a host's, you leave and join again by yourself.
+
+</details>
+
+<details>
 <summary><b>Join by IP address, VPN program or home network</b></summary>
 
 1. The host finds the right IP address (see the table) and tells it to the friends.
@@ -114,7 +131,7 @@ Missions 1 and 2 are for two players only. With three or four, start with missio
   left and right choose, Enter copies. If a VPN program is running, the game may show that program's address first; choose the home one with left
   and right. At home, you can also use the one from Windows: Settings > Network & internet > your Wi-Fi or Ethernet > **IPv4 address**.
 - If Windows asks about the firewall, allow the game.
-- Only give your address to people you trust. Only join games of people you trust, too, over Steam as well: the host's PC has a say in what happens in your game.
+- Only give your address to people you trust. It is safest to join only people you trust, over Steam as well: the host's PC has a say in what happens in your game.
 
 </details>
 
@@ -123,6 +140,7 @@ Missions 1 and 2 are for two players only. With three or four, start with missio
 
 - **A player's row:** press Enter on it to change who plays whom, or to remove that player.
 - **GAME:** opens the settings: mission, difficulty, team, **OTHERS CAN JOIN LATER**, your address, your name.
+- **WHO CAN JOIN:** invited players, friends or everybody. See "Find a game" above.
 - **INVITE:** your Steam friends.
 
 Playing without Steam? Type a name on the settings page, or you are just called PLAYER 2, PLAYER 3 and so on.
@@ -158,7 +176,7 @@ During a mission the host presses Esc and opens **WHO PLAYS WHOM**. The soldier 
 
 The host decides this with **OTHERS CAN JOIN LATER** on the settings page. It is on from the start.
 
-1. Join as always: accept the Steam invite, or use **JOIN A GAME** with the host's address.
+1. Join as always: accept the Steam invite, choose the game under **FIND A GAME**, or use **JOIN A GAME** with the host's address.
 2. You see a black screen with a bar. Your PC is playing through the mission so far, very fast, to catch up. The others just play on.
 3. Then you take over a soldier that nobody is controlling at that moment. If all are taken, you wait until one is free.
 4. The soldiers are then shared out by themselves: with two players, two each. The host can change that in the pause menu.
@@ -232,7 +250,7 @@ The keys are the same as in co-op, see "Pause, films, briefing and keys" above.
 Everything else, like controller, tanks and sandbox: [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 ## Tell us about problems
-Open an [issue](../../issues) and say it is about **0.4.2**. This helps us most:
+Open an [issue](../../issues) and say it is about **0.5.0**. This helps us most:
 
 - Which mission, how many players, and who was the host
 - What happened, and what you did just before

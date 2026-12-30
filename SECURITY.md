@@ -24,5 +24,5 @@ else. Please give us a fair chance to release a fix before you publish the detai
 ## Good to know
 - Get the mod only from this repository's releases page
 - The programs are not signed, so Windows may warn about them. All of the source is here, and [BUILD.md](BUILD.md) says how to build it yourself
-- Only join co-op games of people you trust, over Steam as well: the host's PC has a say in what happens in your game
+- It is safest to join only co-op games of people you trust, over Steam as well: the host's PC has a say in what happens in your game. Games under FIND A GAME can be from strangers; the mod lets a host you don't know do less, but that is no guarantee
 - By address there is one more reason: a direct connection shows each player the other's network address

@@ -15,7 +15,7 @@ Das ist eine unfertige, inoffizielle Fan-Mod. Rechnen Sie mit Fehlern.
 Getestet wurde nur unter Windows 11 und auf einem Steam Deck. Im Online-Koop haben zwei Spieler bisher 5 von 15 Einsätzen zu Ende gespielt (1, 2, 3, 4 und 5A); die ganze Kampagne hat noch niemand durchgespielt. Der Stand jedes Einsatzes steht auf GitHub im [Fahrplan](ROADMAP.md) (auf Englisch). Die GOG-Version funktioniert bei einem Spieler, wir selbst haben sie nicht. **Andere Versionen des Spiels, zum Beispiel die deutsche CD von 2002, sind nicht getestet.** Erkennt das Setup Ihr Spiel nicht, sagt es das und ändert nichts. Für Deutsch brauchen Sie keine deutsche Version: Die Texte und die Stimmen in den Einsätzen stecken schon in der Steam-Version.
 
 ## Installieren
-Die aktuelle Version ist **0.4.2 beta**, unter [Releases](../../releases) mit „Latest“ markiert. Sie ist neuer als 0.26: Versionen haben jetzt drei Zahlen. Alle, die zusammen spielen, brauchen 0.4.2.
+Die aktuelle Version ist **0.5.0 beta**, unter [Releases](../../releases) mit „Latest“ markiert. Sie ist neuer als 0.26: Versionen haben jetzt drei Zahlen. Alle, die zusammen spielen, brauchen 0.5.0.
 
 **Windows**
 1. Die ZIP-Datei herunterladen und entpacken.
@@ -46,7 +46,7 @@ Vor dem Spiel öffnet sich ein kleines Fenster. Dort auf **Settings** klicken un
 3. Fragt Windows nach der Firewall, private Netzwerke erlauben.
 4. Jeder Freund stellt **BEREIT** auf **JA**, und der Host drückt **SPIEL STARTEN**.
 
-Geben Sie Ihre Adresse nur Leuten, denen Sie vertrauen. Treten Sie auch nur Spielen von Leuten bei, denen Sie vertrauen, auch über Steam: Der PC des Hosts bestimmt mit, was in Ihrem Spiel geschieht.
+Geben Sie Ihre Adresse nur Leuten, denen Sie vertrauen. Am sichersten ist es, nur Spielen von Leuten beizutreten, denen Sie vertrauen, auch über Steam: Der PC des Hosts bestimmt mit, was in Ihrem Spiel geschieht. Unter **SPIEL SUCHEN** können auch Unbekannte hosten.
 
 ## Allein spielen
 **EINZELSPIELER > EIGENE KAMPAGNEN > KAMPAGNE MIT FAHRZEUGEN** enthält alle 15 Einsätze mit den Fahrzeugen, den Panzern mit Maussteuerung und der Sandbox.
@@ -65,6 +65,7 @@ Mit dem Controller: View (Share) halten und Steuerkreuz nach oben öffnet den Tr
 ## Gut zu wissen
 - Im Online-Koop kann man **nicht speichern**. Der Host kann aber jeden Einsatz wählen.
 - Es spielen bis zu vier Leute online (Einsatz 1 und 2: nur zwei). Freunde können in einen laufenden Einsatz einsteigen, auch wer herausgefallen ist. Geht einer, spielen die anderen weiter. Mit drei oder vier echten Spielern hat es noch niemand ausprobiert.
+- Neu in 0.5.0: Zwei schwerere Stufen, **EXTREM** und **HARDCORE** (ohne Anzeigen für Leben und Karte). **SPIEL SUCHEN** zeigt eine Liste offener Koop-Spiele; der Host legt mit **WER BEITRETEN KANN** fest, ob nur eingeladene Spieler, Freunde oder alle hineinkommen, und kann Spieler auch im Einsatz entfernen (Esc). Neuer Cheat: unzerstörbare Fahrzeuge. Der Beitritt über die Liste wurde noch nicht zwischen zwei echten Steam-Konten ausprobiert.
 - Neu in 0.4.2: Auf dem PC eines Spielers vergaß der Launcher bei jedem Start seine Einstellungen, auch die Sprache. Sie werden jetzt zusätzlich an einem zweiten Ort gespeichert. Falls es trotzdem noch passiert, sagen Sie uns bitte Bescheid. Der Launcher bleibt außerdem nicht mehr vor allen anderen Fenstern.
 - Neu in 0.4.1: Gegner sind im Koop, online und im geteilten Bildschirm, wie im Einzelspieler. Im Original bemerkten sie einen schneller und warfen Granaten genauer, je mehr Spieler dabei waren.
 - Neu in 0.4.0: Das Sichtfeld lässt sich für Soldaten und Fahrzeuge einstellen (**OPTIONEN > STEUERUNG > SICHTFELD**). Wer sich online die Ziele ansieht, hält das Spiel nicht mehr für alle an. Ein langsamer PC oder eine Begrenzung der Bildrate bremst die anderen nicht mehr: Nur dieser Spieler sieht weniger Bilder. Der Land Rover hat vorn ein eigenes Maschinengewehr und hinten die Milan mit eigenem Platz. Wer möchte, kann das HD-Paket dazunehmen (ein eigener Download mit zwei Mods, 620 MB: [Herunterladen](https://drive.google.com/file/d/1Pv3amrC6LxfE2DWo_HbTwP_-g4iThkoj/view?usp=sharing)): in den Spielordner entpacken, ein- und ausschalten unter **MODS**. **HD Textures** bringt schärfere Bilder, im Koop entscheidet jeder selbst. **HD Models + Enhancements** bringt neue Modelle, bisher den M1A1 Abrams und das .50-MG; im Koop muss es bei allen an sein oder bei keinem. Unter **F5 > CHEATS > Granaten-Flugbahn** zeigt eine Linie, wo eine Granate landet, solange Sie Feuer halten; beim Loslassen fliegt sie dorthin. Fahrzeuge haben wählbare Anstriche (F5), der Launcher ist neu und gut mit dem Controller zu bedienen, A / Kreuz (Enter) überspringt, B / Kreis (Esc) geht nur zurück. Eine neue Kampagne fragt wieder nach SAS oder US Delta Force. Cheats, Fahrzeuge und freie Kamera kann online nur der Host benutzen, bis er sie für alle freigibt (**F5 > CHEATS > Cheats für**). In Einsatz 8 bekommt der SAS seinen Land Rover.

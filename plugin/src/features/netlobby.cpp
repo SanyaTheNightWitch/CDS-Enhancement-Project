@@ -3,6 +3,9 @@
 // opened before HOST A GAME or JOIN A GAME is chosen. Or through Steam (steam.cpp): the host invites a friend who is online,
 // and accepting the invite leads right here - no address, no port.
 //
+// Or a stranger: the host chooses who can join (those invited, friends, everybody), and FIND A GAME lists the open games. A host who is
+// nobody's friend here doesn't get to repair this PC's memory (netmend.cpp): who drifts apart from him joins once more instead.
+//
 // Up to three can join; everybody talks to the host alone (netlink.cpp).
 // They talk in small packets (Lobby): the joining PC says hello four times a second, the host answers with the mission
 // it has picked. Both must have the same version of the mod and the same mods, checked by a checksum of the files; the
@@ -43,14 +46,14 @@ constexpr uint32_t kAlloc = 0x4B83D0, kListCtor = 0x4E5B10, kListReserve = 0x4E5
 constexpr uint32_t kItemCtor = 0x4E4F90, kItemSet = 0x4E4FB0, kDrawPanel = 0x456EB0, kDrawTitle = 0x456F40;
 constexpr uint32_t kLargeFont = 0x60EDB8, kHudSheet = 0x60EE18, kMainMenuScreen = 0x617A00, kMainMenuEnter = 0x4153B0;
 constexpr uint32_t kOptCtor = 0x409B90, kOptVtable = 0x5D8510, kOptSetup = 0x409C90, kOptItemDrawCb = 0x409E90;
-constexpr uint32_t kFrontEndState = 0x617C18, kCampaign = 0x60EDC0, kNextLevel = 0x5E7028, kDifficulty = 0x63C9E0;
+constexpr uint32_t kFrontEndState = 0x617C18, kCampaign = 0x60EDC0, kNextLevel = 0x5E7028;
 constexpr uint32_t kState = 0x47, kStateMainMenu = 1;
 constexpr int kVtableEntries = 21, kRows = 8, kPort = 41700;
 constexpr uint16_t kItemRow0 = 0x870;
 constexpr char kKey[] = "SOFTWARE\\Pivotal Games\\Conflict Desert Storm\\Enhancements";
 enum : uint32_t { kTextItem = 0xC0120001, kTextTitle, kTextRow0 = 0xC0120010 };
 
-enum class Page { Choose, Host, Join };
+enum class Page { Choose, Host, Join, Find };
 Page g_page = Page::Choose;
 uint8_t g_screen[0x20];
 void* g_vtable[kVtableEntries];
@@ -74,15 +77,24 @@ DWORD g_joinAt = 0;
 bool g_linked = false, g_starting = false;
 // The screen's rows. The host sees the players, and behind two of the rows the settings and who plays which soldier; a guest the
 // players as well, once he is in.
-enum Row { Mission, Difficulty, Team, Later, Cheats, Soldier0, Soldier1, Soldier2, Soldier3, Distance, Invite, Address, Name, Go, Settings, Player0, Player1, Player2, Player3, Game, Ready, Remove, Back, NoRow };
+enum Row { Mission, Difficulty, Team, Later, Cheats, Soldier0, Soldier1, Soldier2, Soldier3, Distance, Invite, Address, Name, Go, Settings, Player0, Player1, Player2, Player3, Game, Ready, Remove, Back, Open, Found0, Found1, Found2, Found3, Found4, Found5, Search, NoRow };
+constexpr int kFound = 6;             // games on a page of the list
+int FoundRows();
 enum class Sub { Players, Settings, Soldiers } g_sub = Sub::Players;
 uint64_t g_about = 0;                 // the guest whose row the host opened; 0 = his own
 const Row* Rows() {
-    static constexpr Row kNone[] = {NoRow}, kHere[] = {Mission, Difficulty, Team, Distance, Go, NoRow}, kHost[] = {Player0, Player1, Player2, Player3, Settings, Invite, Go, NoRow},
+    static constexpr Row kNone[] = {NoRow}, kHere[] = {Mission, Difficulty, Team, Distance, Go, NoRow}, kHost[] = {Player0, Player1, Player2, Player3, Settings, Open, Invite, Go, NoRow},
                          kSettings[] = {Mission, Difficulty, Team, Later, Cheats, Address, Name, Back, NoRow}, kWho[] = {Soldier0, Soldier1, Soldier2, Soldier3, Back, NoRow},
                          kWhoGuest[] = {Soldier0, Soldier1, Soldier2, Soldier3, Remove, Back, NoRow}, kJoin[] = {Address, Name, Go, NoRow},
                          kGuest[] = {Player0, Player1, Player2, Player3, Game, Ready, NoRow};
     if (g_page == Page::Choose) return kNone;
+    if (g_page == Page::Find) {
+        static Row find[kFound + 1][kFound + 2];   // by how many there are
+        Row* rows = find[FoundRows()];
+        for (int i = 0; i < FoundRows(); ++i) rows[i] = static_cast<Row>(Found0 + i);
+        rows[FoundRows()] = Search, rows[FoundRows() + 1] = NoRow;
+        return rows;
+    }
     if (g_page == Page::Join) return g_linked ? kGuest : kJoin;
     return g_local ? kHere : g_sub == Sub::Settings ? kSettings : g_sub == Sub::Players ? kHost : g_about ? kWhoGuest : kWho;
 }
@@ -106,7 +118,7 @@ void Say(const char* text) {
 
 // ---- the lobby's packets ----
 constexpr uint32_t kMagic = 0x4C344431;   // the four-player test's own: the main mod's packets are not even looked at
-constexpr uint32_t kVersion = 402;  // 0.4.2: 10000 * major + 100 * minor + patch; each one only plays with itself; clean and debug versions of one do
+constexpr uint32_t kVersion = 500;  // 0.5.0: 10000 * major + 100 * minor + patch; each one only plays with itself; clean and debug versions of one do
 enum Kind : uint8_t { Hello = 1, Welcome, Refuse, Start, Started, Bye };
 enum Reason : uint8_t { Full = 1, OtherVersion, OtherMods, Removed, Closed };
 #pragma pack(push, 1)
@@ -148,6 +160,16 @@ struct Guest {                         // the host's: who has joined, in that or
 std::vector<Guest> g_guests;
 std::vector<uint64_t> g_removed;       // the host's: those he sent away, by their number, and by account
 std::vector<uint32_t> g_removedAccounts;
+uint32_t g_open = steam::Invited;      // the host's choice: who can join through Steam
+constexpr const char* kOpen[] = {"INVITED PLAYERS", "FRIENDS", "EVERYBODY"};
+// FIND A GAME: what the lobbies say, every bit of it another PC's word.
+struct Open_ { uint64_t lobby; char name[net::kNameText]; int mission, difficulty, here, seats; bool running, same, friends; };
+std::vector<Open_> g_games;
+int g_gamesPage = 0;
+bool g_searching = false;
+uint64_t g_foundLobby = 0;             // the one chosen there
+bool g_strange = false;                // its host is nobody's friend here
+int g_again = 0;                       // so often joined once more after drifting apart
 Person g_people[net::kMaxPlayers] = {};   // a guest's: what the host says
 uint8_t g_theirOwners[4] = {};
 int g_you = 0, g_there = 0;
@@ -237,6 +259,7 @@ bool ForTwoOnly();
 bool Later4() { return g_later && !g_local && !features::LocalTest(); }
 int Seats() { return !Later4() ? static_cast<int>(g_guests.size()) + 1 : ForTwoOnly() ? 2 : net::kMaxPlayers; }
 
+void SafeName(char (&to)[net::kNameText], const char* from, size_t most);
 uint64_t Random() {
     uint64_t v = 0;
     SystemFunction036(&v, sizeof v);
@@ -422,8 +445,64 @@ void Host() {
     g_sub = Sub::Players, g_about = 0, g_invited.clear(), g_removed.clear(), g_removedAccounts.clear();
     if (g_levels.empty()) return Say("NO CAMPAIGN MOD IS SWITCHED ON (MAIN MENU, MODS)");
     if (!net::OpenSocket(g_local ? TestPort() : g_port, g_local || (Test() && !testenv("DS_LAN")))) return Say("PORT 41700 IS IN USE - IS ANOTHER COPY OF THE GAME HOSTING?");
-    if (!g_local) steam::Host();
+    if (!g_local) steam::Host(static_cast<steam::Open>(g_open));
     Say(g_local ? "WAITING FOR THE OTHER PLAYER ..." : "WAITING FOR PLAYERS ...");
+}
+
+// What the lobby says to whoever may see it: once a second, while this PC hosts. Nothing of it when only those invited can join.
+void Publish() {
+    static DWORD at = 0;
+    if (g_local || !steam::CanInvite() || steam::Ticks() - at < 1000) return;
+    at = steam::Ticks();
+    const bool playing = net::Active(), lobby = !playing && g_page == Page::Host && net::sock != INVALID_SOCKET && !g_levels.empty();
+    if (!lobby && !(playing && net::Hosting())) return;
+    steam::SetOpen(static_cast<steam::Open>(g_open));
+    if (!g_open || (!lobby && !net::OpenGame())) return steam::Tell("v", "");
+    int mission = g_mission, here = static_cast<int>(g_guests.size()) + 1, seats = ForTwoOnly() ? 2 : net::kMaxPlayers;
+    if (playing) {
+        here = 0, seats = features::NetPlayers();
+        for (int i = 0; i < seats; ++i) here += net::Occupied(i);
+        for (size_t i = 0; i < g_levels.size(); ++i)          // (they may be further than where they began)
+            if (!_stricmp(g_levels[i].file.c_str(), reinterpret_cast<const char*>(0x606880))) mission = static_cast<int>(i);
+    }
+    char name[net::kNameText], mods[20];
+    OwnName(name), snprintf(mods, sizeof mods, "%llX", g_mods);
+    steam::Tell("name", name), steam::Tell("mods", mods), steam::Tell("mission", std::to_string(mission)), steam::Tell("difficulty", std::to_string(g_difficulty));
+    steam::Tell("here", std::to_string(here)), steam::Tell("seats", std::to_string(seats)), steam::Tell("running", playing ? "1" : "0"), steam::Tell("open", std::to_string(g_open));
+    steam::Tell("later", g_later ? "1" : "0"), steam::Tell("v", std::to_string(kVersion));   // (last: with it the game can be found)
+}
+int FoundRows() { return std::clamp(static_cast<int>(g_games.size()) - g_gamesPage * kFound, 0, kFound); }
+int GamesPages() { return std::max(1, (static_cast<int>(g_games.size()) + kFound - 1) / kFound); }
+void SearchGames() {
+    g_games.clear(), g_gamesPage = 0;
+    if (!steam::Start()) return Say(steam::WhyNot());
+    steam::Search(std::to_string(kVersion).c_str()), g_searching = true;
+    Say("SEARCHING ...");
+}
+void ListGames() {
+    if (!g_searching && g_games.size() == steam::Lobbies().size()) return;   // (friends' games may come in late)
+    if (g_searching && steam::Searching()) return;
+    g_searching = false, g_games.clear();
+    for (const uint64_t lobby : steam::Lobbies()) {
+        const auto number = [&](const char* key, int most) { return std::clamp(atoi(steam::Says(lobby, key).c_str()), 0, most); };
+        Open_ g{lobby};
+        const std::string name = steam::Says(lobby, "name");
+        SafeName(g.name, name.c_str(), name.size());
+        g.mission = number("mission", 999), g.difficulty = number("difficulty", 4), g.seats = number("seats", net::kMaxPlayers), g.here = number("here", net::kMaxPlayers);
+        g.running = number("running", 1) != 0, g.friends = number("open", 2) == steam::OfFriends;
+        g.same = strtoull(steam::Says(lobby, "mods").c_str(), nullptr, 16) == g_mods && g.mission < static_cast<int>(g_levels.size());
+        g_games.push_back(g);
+    }
+    const auto can = [](const Open_& g) { return g.same && g.here < g.seats; };
+    std::stable_sort(g_games.begin(), g_games.end(), [&](const Open_& a, const Open_& b) { return can(a) != can(b) ? can(a) : a.friends != b.friends ? a.friends : a.running < b.running; });
+    g_gamesPage = std::min(g_gamesPage, GamesPages() - 1);
+    dslog::Write("Online co-op: %d open games", static_cast<int>(g_games.size()));
+    Say(g_games.empty() ? "NOBODY HAS AN OPEN GAME RIGHT NOW - HOST ONE FOR EVERYBODY" : "");
+}
+void FindGames() {
+    Leave(), g_steamLobby = g_foundLobby = 0, g_page = Page::Find;
+    g_levels = features::CampaignLevels(), g_mods = Checksum();
+    SearchGames();
 }
 
 // The friends change while the screen is open; the one chosen stays.
@@ -438,7 +517,7 @@ void ShowFriends(int step) {
 }
 void InviteFriend() {
     if (!steam::Start()) return Say(steam::WhyNot());
-    if (!steam::CanInvite()) return steam::Host(), Say("STEAM ISN'T READY YET - TRY AGAIN IN A MOMENT");
+    if (!steam::CanInvite()) return steam::Host(static_cast<steam::Open>(g_open)), Say("STEAM ISN'T READY YET - TRY AGAIN IN A MOMENT");
     for (const auto& f : g_friends)
         if (f.id == g_friend) {
             const std::string text = steam::Invite(f.id) ? "INVITED " + f.name + " - WAITING ..." : "STEAM COULDN'T SEND THE INVITE";
@@ -464,7 +543,7 @@ void Greet() {
     Say("CONNECTING ...");
 }
 void Connect() {
-    Leave(), g_steamLobby = 0;
+    Leave(), g_steamLobby = g_foundLobby = 0, g_strange = false;
     std::string name = g_address;
     int port = kPort;
     if (const size_t colon = name.find(':'); colon != std::string::npos) port = atoi(name.c_str() + colon + 1), name.resize(colon);
@@ -487,6 +566,7 @@ void ConnectSteam(uint64_t lobby) {
     Leave();
     if (!net::OpenSocket(0, true)) return Say("THE NETWORK CAN'T BE USED");
     g_steamLobby = lobby;
+    if (lobby != g_foundLobby) g_foundLobby = 0, g_strange = false;
     steam::Join(lobby), g_joinAt = GetTickCount();
     Say("JOINING THROUGH STEAM ...");
 }
@@ -504,7 +584,7 @@ void StartLevel(net::Session& s, const net::Rules& rules, const char* file) {
     Global<int>(0x606424) = 0;   // not a loaded game
     features::SavedWithRover(true);
     Global<int>(0x60EE14) = 1;   // started from a list, not from the mission before (0x459622)
-    reinterpret_cast<void(__thiscall*)(void*, int)>(0x4F0060)(Global<void*>(kDifficulty), g_difficulty);
+    features::SetDifficulty(g_difficulty);
     // (as the difficulty screen does: uniform, new campaign, start - coop.cpp's DifficultyPicked)
     reinterpret_cast<void(__cdecl*)(int)>(0x40A320)(g_team);
     void* campaign = Global<void*>(kCampaign);
@@ -634,7 +714,7 @@ void PeopleOf(const Lobby& p) {
 }
 void RunningPacket(const Lobby& p, const DWORD now) {
     if (p.seats < 2 || p.seats > net::kMaxPlayers || !p.you || p.you >= p.seats) return;
-    g_session = p.session, g_clock = p.clock, g_clockAt = now, g_linked = true, g_heardAt = now, g_there = p.seats, g_team = p.team == 1, g_difficulty = std::min<int>(p.difficulty, 2);
+    g_session = p.session, g_clock = p.clock, g_clockAt = now, g_linked = true, g_heardAt = now, g_there = p.seats, g_team = p.team == 1, g_difficulty = std::min<int>(p.difficulty, 4);
     if (p.mission < g_levels.size()) g_mission = static_cast<int>(p.mission);
     PeopleOf(p);
     if (p.running == 2) return net::TapeDone(), Say("THE HOST IS BETWEEN TWO MISSIONS - YOU JOIN WITH THE NEXT ONE");
@@ -672,7 +752,7 @@ void JoinPacket(const Lobby& p, const DWORD now) {
         return Say("THE HOST CLOSED THE GAME");
     }
     if (p.kind == Welcome && p.running) return RunningPacket(p, now);
-    if ((p.kind != Welcome && p.kind != Start) || p.mission >= g_levels.size() || p.difficulty > 2) return;
+    if ((p.kind != Welcome && p.kind != Start) || p.mission >= g_levels.size() || p.difficulty > 4) return;
     if (p.players < 2 || p.players > net::kMaxPlayers || p.you >= p.players || !p.you || !GoodOwners(p.owner, p.players)) return;
     if (p.kind == Start && (p.session != g_session || p.seats < p.players || p.seats > net::kMaxPlayers)) return;
     g_session = p.session, g_mission = static_cast<int>(p.mission), g_difficulty = p.difficulty, g_clock = p.clock, g_clockAt = now;
@@ -701,9 +781,9 @@ void Talk() {
     if (net::sock == INVALID_SOCKET || g_page == Page::Choose) return;
     if (g_page == Page::Join && !g_guest && g_steamLobby) {
         const auto state = steam::State();
-        if (state == steam::Joining::Done) net::peer = steam::HostOfLobby(), Greet();
-        if (state == steam::Joining::Yes && GetTickCount() - g_joinAt > 20000) return net::CloseSocket(), Say("STEAM DOESN'T ANSWER - ASK FOR A NEW INVITE");
-        if (state == steam::Joining::Failed) net::CloseSocket(), Say("THAT GAME IS OVER OR FULL - ASK FOR A NEW INVITE");
+        if (state == steam::Joining::Done) net::peer = steam::HostOfLobby(), g_strange = g_foundLobby && !steam::IsFriend(net::peer), Greet();
+        if (state == steam::Joining::Yes && GetTickCount() - g_joinAt > 20000) return net::CloseSocket(), Say(g_foundLobby ? "STEAM DOESN'T ANSWER - TRY AGAIN IN A MOMENT" : "STEAM DOESN'T ANSWER - ASK FOR A NEW INVITE");
+        if (state == steam::Joining::Failed) net::CloseSocket(), Say(g_foundLobby ? "THAT GAME IS OVER OR FULL - LOOK FOR ANOTHER ONE" : "THAT GAME IS OVER OR FULL - ASK FOR A NEW INVITE");
         return;
     }
     const DWORD now = GetTickCount();
@@ -747,7 +827,7 @@ void Talk() {
         if (now - g_heardAt > (g_linked ? 5000u : g_steamLobby ? 25000u : 10000u)) {
             const bool was = g_linked;
             Leave();
-            Say(was ? "THE HOST NO LONGER ANSWERS" : g_steamLobby ? "NO ANSWER - ASK FOR A NEW INVITE" : "NO ANSWER - IS THE HOST'S SCREEN OPEN, AND UDP PORT 41700?");
+            Say(was ? "THE HOST NO LONGER ANSWERS" : g_foundLobby ? "THAT GAME IS OVER OR FULL - LOOK FOR ANOTHER ONE" : g_steamLobby ? "NO ANSWER - ASK FOR A NEW INVITE" : "NO ANSWER - IS THE HOST'S SCREEN OPEN, AND UDP PORT 41700?");
         }
     }
 }
@@ -786,7 +866,7 @@ void Fill(void* screen) {
     int rows = 0;
     g_filled = Rows();
     while (g_filled[rows] != NoRow) ++rows;
-    if (g_page == Page::Choose) rows = TestShown() ? 3 : 2;
+    if (g_page == Page::Choose) rows = TestShown() ? 4 : 3;
     for (int i = 0; i < rows; ++i) SetItem(ItemAt(list, i), static_cast<uint16_t>(kItemRow0 + i), kTextRow0 + i);
     for (int i = 2; i < rows; ++i)
         reinterpret_cast<void(__thiscall*)(void*, void*)>((*reinterpret_cast<void***>(list))[1])(list, ItemAt(list, i));
@@ -940,7 +1020,7 @@ int __fastcall Update(void* screen, void*) {
     if (pad & ~was & (1u << 13 | 1u << 17)) right = true;
     was = pad;
     const int at = At<int16_t>(list, 0x28);
-    if (page == Page::Host || (page == Page::Join && g_linked)) {
+    if (page == Page::Host || page == Page::Find || (page == Page::Join && g_linked)) {
         if (const int arrow = click::Arrow()) (arrow < 0 ? left : right) = true, row = -1;   // clicked beside the value: like the key
         if (RowAt(at) == Name) Type(true);
         else {
@@ -949,26 +1029,44 @@ int __fastcall Update(void* screen, void*) {
         }
     }
     if (page == Page::Choose) {
-        if (uint32_t v = 0; row != 1 && !Test() && keep::Get("OnlineDifficulty", v) && v < 3) g_difficulty = static_cast<int>(v);
-        if (uint32_t v = 0; row != 1 && keep::Get("OnlineTeam", v) && v < 2) g_team = static_cast<int>(v);
-        if (uint32_t v = 0; row != 1 && keep::Get("OnlineLater", v) && v < 2) g_later = v != 0;
+        if (uint32_t v = 0; row != 2 && !Test() && keep::Get("OnlineDifficulty", v) && v < 5) g_difficulty = static_cast<int>(v);
+        if (uint32_t v = 0; row != 2 && keep::Get("OnlineTeam", v) && v < 2) g_team = static_cast<int>(v);
+        if (uint32_t v = 0; row != 2 && keep::Get("OnlineLater", v) && v < 2) g_later = v != 0;
+        if (uint32_t v = 0; row == 0 && keep::Get("OnlineOpen", v) && v < 3) g_open = v;
         if (uint32_t v = 0; row == 0 && keep::Get("OnlineCheats", v) && v < 2) features::SetCheatsForAll(v != 0);
         if (static bool loaded = false; !loaded && !Test()) loaded = true, LoadOwners();
         if (row == 0) Host();
-        if (row == 1) g_page = Page::Join, Say("");
-        if (row == 2 && TestShown()) TestHere();
+        if (row == 1) FindGames();
+        if (row == 2) g_page = Page::Join, Say("");
+        if (row == 3 && TestShown()) TestHere();
+    } else if (page == Page::Find) {
+        const Row picked = RowAt(row);
+        const int step = (left ? -1 : 0) + (right ? 1 : 0), pages = GamesPages();
+        if (step && pages > 1) g_gamesPage = (g_gamesPage + step + pages) % pages, g_refill = true;
+        else if (picked == Search && !g_searching) SearchGames();
+        else if (picked >= Found0 && picked <= Found5 && g_gamesPage * kFound + picked - Found0 < static_cast<int>(g_games.size())) {
+            const Open_& g = g_games[g_gamesPage * kFound + picked - Found0];
+            if (!g.same) Say("YOU TWO DON'T HAVE THE SAME MODS AND VERSION - TURN ON THE SAME ONES ON THE MODS PAGE");
+            else if (g.here >= g.seats) Say("THAT GAME IS FULL");
+            else g_foundLobby = g.lobby, g_again = 0, g_page = Page::Join, ConnectSteam(g.lobby);
+        }
+        if (g_page == Page::Find) ListGames();
     } else if (page == Page::Host && !g_starting) {
         const int n = static_cast<int>(g_levels.size());
         const int step = (left ? -1 : 0) + (right ? 1 : 0);
         const Row picked = RowAt(row), on = RowAt(at);
         if (n && (picked == Mission || (step && on == Mission))) g_mission = (g_mission + (picked == Mission ? 1 : step) + n) % n;
-        if (picked == Difficulty || (step && on == Difficulty)) g_difficulty = (g_difficulty + (picked == Difficulty ? 1 : step) + 3) % 3, keep::Set("OnlineDifficulty", static_cast<uint32_t>(g_difficulty));
+        if (picked == Difficulty || (step && on == Difficulty)) g_difficulty = (g_difficulty + (picked == Difficulty ? 1 : step) + 5) % 5, keep::Set("OnlineDifficulty", static_cast<uint32_t>(g_difficulty));
         if (picked == Team || (step && on == Team)) g_team = 1 - g_team, keep::Set("OnlineTeam", static_cast<uint32_t>(g_team));
         for (int r = 0; r < 4; ++r)
             if (const Row it = static_cast<Row>(Soldier0 + r); picked == it || (step && on == it)) GiveTo(r, (Owners(PlayersNow())[r] + (picked == it ? 1 : step) + PlayersNow()) % PlayersNow());
         if (picked == Later || (step && on == Later)) g_later = !g_later, keep::Set("OnlineLater", g_later);
         if (picked == Cheats || (step && on == Cheats)) features::SetCheatsForAll(!features::CheatsForAll()), keep::Set("OnlineCheats", features::CheatsForAll());
         if (picked == Settings) g_sub = Sub::Settings;
+        if (!g_local && (picked == Open || (step && on == Open))) {
+            g_open = (g_open + (picked == Open ? 1 : step) + 3) % 3, keep::Set("OnlineOpen", g_open);
+            if (g_open && !steam::Start()) Say(steam::WhyNot());
+        }
         if (picked == Back) g_sub = Sub::Players, SaveName();
         if (picked == Remove) RemoveGuest(g_about), g_sub = Sub::Players;
         if (picked >= Player0 && picked <= Player3) {
@@ -1018,12 +1116,14 @@ int __fastcall Update(void* screen, void*) {
         if (g_page == Page::Choose) SetState(features::kStateMultiplayer);
         else if (g_page == Page::Host && g_sub != Sub::Players) g_sub = Sub::Players, SaveName();
         else {
-            Leave(), g_page = Page::Choose, g_steamLobby = 0, Say("");
+            const bool found = g_page == Page::Join && g_foundLobby;
+            Leave(), g_page = Page::Choose, g_steamLobby = g_foundLobby = 0, Say("");
+            if (found) FindGames();                         // back to the list
             if (g_local) g_local = g_startWhenHere = false, features::LocalTestEnd();
         }
     }
     if (g_sub == Sub::Soldiers && g_about && std::none_of(g_guests.begin(), g_guests.end(), [](const Guest& g) { return g.id == g_about; })) g_sub = Sub::Players, g_about = 0;
-    if (g_page != page || Rows() != g_filled) Fill(screen);
+    if (g_page != page || Rows() != g_filled || g_refill) g_refill = false, Fill(screen);
     return 0;
 }
 
@@ -1065,6 +1165,24 @@ void DrawPlayers(void* list, void* font) {
     if (Test() && told != Rows()) told = Rows(), dslog::Write("Test: lobby rows from %.0f %.0f, %.0f x %.0f, one every %.0f", x, s(0x3C), w, h, s(0x38));
 #endif
 }
+// The games' rows: host, mission, difficulty, players, how it stands.
+void DrawGames(void* list, void* font) {
+    const auto s = [&](int o) { return static_cast<float>(At<int16_t>(list, o)); };
+    const float w = s(0x32), h = s(0x34), x = s(0x3A), cap = static_cast<float>(overlay::TextWidth(font, "M"));
+    for (int i = 0; i < FoundRows(); ++i) {
+        const Open_& g = g_games[g_gamesPage * kFound + i];
+        const int base = static_cast<int>(s(0x3C) + s(0x38) * i + h * 0.5f + cap * 0.5f);
+        const bool full = g.here >= g.seats, can = g.same && !full;
+        const auto column = [&](float from, float to, const std::string& text, uint32_t colour) {
+            overlay::DrawLabel(font, overlay::Fit(font, lang::Tr(text.c_str()), w * (to - from)).c_str(), static_cast<int>(x + w * from), base, can ? colour : 0xFF909880);
+        };
+        column(0.02f, 0.26f, g.name[0] ? g.name : "PLAYER 1", g.friends ? 0xFF70E070 : 0xFFFFFFFF);
+        column(0.27f, 0.57f, g.same ? g_levels[g.mission].title : "-", 0xFFC8C8C8);
+        column(0.58f, 0.73f, features::DifficultyName(g.difficulty), 0xFFC8C8C8);
+        column(0.74f, 0.80f, std::to_string(g.here) + "/" + std::to_string(g.seats), 0xFFC8C8C8);
+        column(0.81f, 0.99f, !g.same ? "OTHER MODS" : full ? "FULL" : g.running ? "PLAYING" : "WAITING", g.running ? 0xFFFFC83C : 0xFF70E070);
+    }
+}
 void __fastcall Draw(void* screen, void*) {
     reinterpret_cast<void(__thiscall*)(void*, int, int)>(kDrawPanel)(screen, 6, 0);
     reinterpret_cast<void(__thiscall*)(void*, uint32_t, int)>(kDrawTitle)(screen, kTextTitle, 1);
@@ -1075,7 +1193,12 @@ void __fastcall Draw(void* screen, void*) {
     if (!r || !font) return;
     const int W = *reinterpret_cast<const int*>(r + 0x40688), H = *reinterpret_cast<const int*>(r + 0x4068C);
     if (RowAt(0) == Player0) DrawPlayers(list, font);
+    if (g_page == Page::Find) DrawGames(list, font);
+    const bool onOpen = g_page == Page::Host && RowAt(At<int16_t>(list, 0x28)) == Open;
     const char* help = g_page == Page::Choose ? "ONE PLAYER HOSTS AND INVITES UP TO THREE OTHERS THROUGH STEAM - NOTHING ELSE TO SET UP"
+                       : g_page == Page::Find ? "GAMES ANYBODY CAN JOIN, AND THOSE OF YOUR FRIENDS IN GREEN. THEY NEED THE SAME VERSION AND MODS AS YOU"
+                       : onOpen && g_open == steam::Everybody ? "PEOPLE YOU DON'T KNOW CAN FIND THIS GAME AND JOIN. YOU CAN REMOVE PLAYERS HERE AND IN THE PAUSE MENU"
+                       : onOpen ? g_open ? "YOUR STEAM FRIENDS SEE THIS GAME UNDER FIND A GAME AND CAN JOIN" : "ONLY PLAYERS YOU INVITE CAN JOIN THROUGH STEAM"
                        : g_page == Page::Host && g_sub == Sub::Soldiers ? "LEFT AND RIGHT GIVE A SOLDIER TO ANOTHER PLAYER - EVERYBODY KEEPS AT LEAST ONE"
                        : g_local ? "TWO WINDOWS ON THIS PC: F10 GOES FROM ONE PLAYER TO THE OTHER"
                        : g_page == Page::Host && g_sub == Sub::Settings ? "WITHOUT STEAM THE OTHERS TYPE YOUR ADDRESS. YOUR NAME: JUST TYPE IT"
@@ -1241,6 +1364,8 @@ void RunTest() {
         if (sscanf(v, "host,%d,%d,%d", &g_mission, &g_difficulty, &g_port) >= 2) Host();
         else if (sscanf(v, "here,%d,%d,%d", &g_mission, &g_difficulty, &g_distance) == 3) TestHere(), g_startWhenHere = features::LocalTestOtherRuns();
         else if (strncmp(v, "join,", 5) == 0) g_page = Page::Join, g_address = v + 5, Connect();
+        else if (!strncmp(v, "find", 4)) FindGames();
+        if (const char* o = testenv("DS_OPEN")) g_open = atoi(o) % 3;
         if (const char* n = testenv("DS_NAME")) g_name = n;
         if (const char* sub = testenv("DS_SUB"); sub && g_page == Page::Host) g_sub = *sub == 's' ? Sub::Settings : Sub::Soldiers;
         Fill(g_screen);
@@ -1249,6 +1374,11 @@ void RunTest() {
         sent = true;                                        // (only ever with the stand-in for Steam)
         for (int i = 0, n = testenv("DS_INVITES") ? atoi(testenv("DS_INVITES")) : 1; i < n && i < static_cast<int>(g_friends.size()); ++i) g_friend = g_friends[i].id, InviteFriend();
         dslog::Write("Test: invited");
+    } else if (step == 2 && g_page == Page::Find && !strncmp(v, "find", 4) && g_games.empty() && !g_searching && wait > 120) {
+        wait = 0, SearchGames();
+    } else if (step == 2 && g_page == Page::Find && !strcmp(v, "find") && !g_games.empty() && wait > 240) {
+        dslog::Write("Test: joins %s, %d of %d, mission %d", g_games[0].name, g_games[0].here, g_games[0].seats, g_games[0].mission);
+        g_foundLobby = g_games[0].lobby, g_again = 0, g_page = Page::Join, ConnectSteam(g_games[0].lobby), Fill(g_screen), step = -1;
     } else if (step == 2 && g_page == Page::Host && !g_local && static_cast<int>(g_guests.size()) >= (testenv("DS_GUESTS") ? atoi(testenv("DS_GUESTS")) : 1) && wait > 240) {
         if (static bool done = false; !done && testenv("DS_REMOVE")) done = true, wait = 0, RemoveGuest(g_guests[atoi(testenv("DS_REMOVE")) - 2].id);
         else PressStart(), step = -1;
@@ -1424,6 +1554,41 @@ features::Online features::OnlineNow() {
     for (int i = 0; i < o.players; ++i) o.names[i] = net::Active() ? net::NameOf(i) : NameOnRow(i);
     return o;
 }
+// This PC follows a host it found in the list and doesn't know.
+bool net::Strange() { return g_strange && Active() && !Hosting(); }
+bool net::JoinAgain() {
+    if (steam::Says(g_steamLobby, "later") != "1" || ++g_again > 2) return false;
+    dslog::Write("Online co-op: apart from a host nobody knows here: joining once more instead of a repair");
+    GoAlone("THE TWO GAMES NO LONGER MATCHED - JOINING ONCE MORE", true), ToMenu(nullptr, true);
+    return true;
+}
+// The host, while playing: sends somebody away for good. "" = nobody there.
+std::string features::RemoveRow(int step, bool press) {
+    static uint64_t chosen = 0, sure = 0;
+    static ULONGLONG sureAt = 0;
+    std::vector<size_t> all;
+    for (size_t i = 0; net::Hosting() && !net::Alone() && i < g_guests.size(); ++i)
+        if (g_guests[i].id) all.push_back(i);
+    if (all.empty()) return "";
+    const int n = static_cast<int>(all.size());
+    int at = 0;
+    while (at < n && g_guests[all[at]].id != chosen) ++at;
+    at = at == n ? 0 : (at + step + n) % n;
+    const Guest g = g_guests[all[at]];
+    const int player = PlayerOfGuest(all[at]);
+    if (step || GetTickCount64() - sureAt > 6000) sure = 0;
+    chosen = g.id;
+    if (press && sure != g.id) sure = g.id, sureAt = GetTickCount64();
+    else if (press) {
+        g_removed.push_back(g.id);
+        if (steam::Is(g.at)) g_removedAccounts.push_back(g.at.sin_addr.s_addr);
+        dslog::Write("Online co-op: the host removed player %d from the running game", player + 1);
+        if (net::Occupied(player)) net::LinkLost(player, "THE PLAYER WAS REMOVED FROM THE GAME");
+        else net::SayGoodbye(player), net::SeatFree(player);
+        return sure = chosen = 0, RemoveRow(0, false);
+    }
+    return std::string(sure == g.id ? "REMOVE - PRESS AGAIN:  < " : "REMOVE:  < ") + (g.name[0] ? g.name : "PLAYER " + std::to_string(player + 1)) + " >";
+}
 std::string features::InviteRow(int step, bool send) {
     bool room = false;
     for (int i = 1; net::OpenGame() && i < NetPlayers(); ++i) room |= !net::Occupied(i);
@@ -1437,16 +1602,15 @@ std::string features::InviteRow(int step, bool send) {
 uint32_t features::OnlineItemText() { return kTextItem; }
 const char* features::OnlineText(uint32_t hash) {
     if (hash == kTextItem) return "ONLINE CO-OP";
-    if (hash == kTextTitle) return g_local ? "TEST ON THIS PC" : g_page == Page::Host && g_sub == Sub::Soldiers ? "WHO PLAYS WHOM" : g_page == Page::Host && g_sub == Sub::Settings ? "SETTINGS" : g_page == Page::Host ? "HOST A GAME" : g_page == Page::Join ? "JOIN A GAME" : "ONLINE CO-OP";
+    if (hash == kTextTitle) return g_local ? "TEST ON THIS PC" : g_page == Page::Host && g_sub == Sub::Soldiers ? "WHO PLAYS WHOM" : g_page == Page::Host && g_sub == Sub::Settings ? "SETTINGS" : g_page == Page::Host ? "HOST A GAME" : g_page == Page::Join ? "JOIN A GAME" : g_page == Page::Find ? "FIND A GAME" : "ONLINE CO-OP";
     if (hash < kTextRow0 || hash >= kTextRow0 + kRows) return nullptr;
     static char rows[kRows][128];
-    static const char* const kDifficulties[] = {"EASY", "NORMAL", "HARD"};
     const int i = static_cast<int>(hash - kTextRow0);
     char* out = rows[i];
-    if (g_page == Page::Choose) return i == 0 ? "HOST A GAME" : i == 1 ? "JOIN A GAME" : "TEST ON THIS PC";
+    if (g_page == Page::Choose) return i == 0 ? "HOST A GAME" : i == 1 ? "FIND A GAME" : i == 2 ? "JOIN A GAME" : "TEST ON THIS PC";
     const Row row = RowAt(i);
     if (row == Mission) snprintf(out, sizeof rows[i], "MISSION:  < %s >", g_levels.empty() ? "NONE" : g_levels[g_mission].title.c_str());
-    if (row == Difficulty) snprintf(out, sizeof rows[i], "DIFFICULTY:  < %s >", kDifficulties[g_difficulty]);
+    if (row == Difficulty) snprintf(out, sizeof rows[i], "DIFFICULTY:  < %s >", features::DifficultyName(g_difficulty));
     if (row == Later) return g_later ? "OTHERS CAN JOIN LATER:  < YES >" : "OTHERS CAN JOIN LATER:  < NO >";
     if (row == Cheats) return features::CheatsForAll() ? "CHEATS:  < EVERYONE >" : "CHEATS:  < HOST ONLY >";
     if (row == Team) snprintf(out, sizeof rows[i], "TEAM:  < %s >", g_team ? "US DELTA FORCE" : "SAS");
@@ -1460,7 +1624,13 @@ const char* features::OnlineText(uint32_t hash) {
     const char* caret = GetTickCount() / 500 % 2 ? "_" : " ";
     const bool typing = g_built && RowAt(At<int16_t>(At<void*>(g_screen, 8), 0x28)) == row;
     if (row >= Player0 && row <= Player3) return " ";   // (DrawPlayers)
-    if (row == Settings || row == Game) snprintf(out, sizeof rows[i], "GAME:  %s - %s - %s", g_levels.empty() ? "NONE" : g_levels[g_mission].title.c_str(), kDifficulties[g_difficulty], g_team ? "US DELTA FORCE" : "SAS");
+    if (row >= Found0 && row <= Found5) return " ";      // (DrawGames)
+    if (row == Search) {
+        if (GamesPages() < 2) return "SEARCH AGAIN";
+        snprintf(out, sizeof rows[i], "SEARCH AGAIN:  < %d / %d >", g_gamesPage + 1, GamesPages());
+    }
+    if (row == Open) snprintf(out, sizeof rows[i], "WHO CAN JOIN:  < %s >", kOpen[g_open]);
+    if (row == Settings || row == Game) snprintf(out, sizeof rows[i], "GAME:  %s - %s - %s", g_levels.empty() ? "NONE" : g_levels[g_mission].title.c_str(), features::DifficultyName(g_difficulty), g_team ? "US DELTA FORCE" : "SAS");
     if (row == Ready) return g_ready ? "READY:  < YES >" : "READY:  < NO >";
     if (row == Remove) {
         std::string name;
@@ -1496,7 +1666,7 @@ void features::OnFrameOnline() {
 #endif
     }
     if (features::LocalTest() == 2) JoinHere();
-    else SteamInvites();
+    else SteamInvites(), Publish();
 #ifndef DS_DIST
     ++g_frames;
     if (Test()) RunTest();

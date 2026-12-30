@@ -37,7 +37,7 @@ void DrawTag(int other);
 void Draw() {
     const bool seen = g_seen;
     g_seen = false;
-    if (!seen || !features::PlayerTag() || features::HudHidden() || features::HudUnseen() || features::NetPlayers() < 2 || *reinterpret_cast<const int*>(kFrontEndState) != 0xE) return;
+    if (!seen || !features::PlayerTag() || features::NoHud() || features::HudHidden() || features::HudUnseen() || features::NetPlayers() < 2 || *reinterpret_cast<const int*>(kFrontEndState) != 0xE) return;
     for (int p = 0; p < features::NetPlayers(); ++p)
         if (p != features::NetPlayer()) DrawTag(p);
 }
