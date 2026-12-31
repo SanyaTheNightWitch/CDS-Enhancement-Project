@@ -4,6 +4,11 @@
 // Trigger: armed when a MissionN level loads. Opens the first frame the mission is in plain play (front-end state
 // [0x617C18] = 0xE and no cinematic bit [0x63C948]+0x1B8C) after an intro cutscene or briefing (0x14) - or within the
 // first frames when the mission has neither - so the level is never seen before the screen.
+// Hold: while the screen is open the world stands still, really: no enemies, shots, vehicles, mission script or mission clock
+// (WorldHeld, at the place where the game's own pause leaves its world out). Slow time alone wasn't enough: whatever counts
+// frames or looks at the clock went on, and squads were shot at behind the screen (0.5.0 and before).
+// Slots: LOADOUTS tab: the mission's own kit, the last used one, five slots (registry LoadoutSlot<n>_<role>, this PC's for
+// every mode). Online what a slot holds is sent over the screen's own channel (kData), so every PC applies it in the same frame.
 // Freeze: time multiplier [0x5F7E64] = 0.0001 (exactly 0 turns the scene into fog colour); input blocks off by their
 // device mask +0x38 = 0 (joystick +0x3C8 = -1 crashed on the first arrow key - some path indexes pads with it).
 // Screen: opaque backdrop with a window in the middle where the soldier stands; squad list left, options right, drawn
@@ -85,6 +90,10 @@ struct Screen {
     int tab = 0;
     bool open = false, ready = false;   // online
     bool amounts = false;   // Left / Right change how many, not what
+    int slot = 0;           // LOADOUTS tab: the chosen row
+    bool sure = false;      // ... SAVE pressed once on a slot that holds something
+    std::string coming;     // ... online: a slot on its way
+    const char* note = nullptr;
 } g_screens[4];
 Screen* S = &g_screens[0];
 int g_ticks = 0;   // online: frames since the game began, alike on both PCs
@@ -95,11 +104,11 @@ bool g_linkedLevel = false;   // this level continues g_linkedFrom
 bool g_scriptLevel = false;   // a Lua mission (scripthost.cpp)
 std::string g_linkedFrom;     // "Mission4"
 enum Row { kRowUniform, kRowFace, kRowVoice, kRowMain, kRowSidearm, kRowLauncher, kRowGrenades, kRowSpecial1, kRowSpecial2, kRowCount };
-enum Tab { kTabBriefing, kTabMission, kTabSquad, kTabOverview, kTabCount };
-const char* const kTabNames[kTabCount] = {"BRIEFING", "MISSION", "SQUAD", "OVERVIEW"};
+enum Tab { kTabBriefing, kTabMission, kTabSquad, kTabLoadouts, kTabOverview, kTabCount };
+const char* const kTabNames[kTabCount] = {"BRIEFING", "MISSION", "SQUAD", "LOADOUTS", "OVERVIEW"};
 bool MapTab() { return S->tab == kTabBriefing || S->tab == kTabMission || S->tab == kTabOverview; }
 bool g_mid = false;   // opened during the mission
-bool TabAvailable(int t) { return g_mid ? t == kTabSquad : t != kTabOverview || features::OverviewAvailable(); }
+bool TabAvailable(int t) { return g_mid ? t == kTabSquad || t == kTabLoadouts : t != kTabOverview || features::OverviewAvailable(); }
 
 // Co-op: players take turns (player 1 first); each edits only the soldiers they control (soldier +0x2B00 = owning
 // player, set by the game's squad-to-player mapping FUN_00436f70) with their own device. Single player: one turn.
@@ -696,7 +705,7 @@ std::string KeptChoice(const Member& m, const std::string& before) {
 }
 
 // Applies a kit string where it still fits (weapons found in this mode and loadable in this level).
-void ApplyChoice(const Member& m, const std::string& value) {
+void ApplyChoice(const Member& m, const std::string& value, bool exact = false) {   // exact: the mission's own amounts, however many
     std::vector<std::string> part;
     for (size_t a = 0; a <= value.size();) {
         size_t b = value.find(';', a);
@@ -746,7 +755,7 @@ void ApplyChoice(const Member& m, const std::string& value) {
         const char* p = part[8].c_str();
         for (int row = kRowMain; row < kRowCount && *p; ++row) {
             const int n = atoi(p);
-            if (n > 0 && n != Amount(m, row)) SetAmount(m, row, std::min(n, MostAmount(row)));
+            if (n > 0 && n != Amount(m, row)) SetAmount(m, row, exact ? n : std::min(n, MostAmount(row)));
             p += strcspn(p, ",");
             if (*p) ++p;
         }
@@ -789,11 +798,30 @@ void SetOwn(int own) {
 }
 // By role, as the screen opened: what he had, and what he saved last (offered: Triangle / Y / R).
 std::string g_atOpen[4], g_saved[4];
-bool g_savedOn[4] = {};
+std::string g_mission[4];      // what the mission itself gave him, before any choice; "" = not known (a loaded game)
+bool g_tookMission[4] = {};    // he wants that one: the next missions give him theirs, too
+std::map<std::string, std::string> g_names;   // of every weapon the squad has had, by id
+void NoteNames() {
+    for (int i = 0; i < g_squadCount; ++i)
+        for (Slot slot : {Slot::Main, Slot::Sidearm, Slot::Launcher, Slot::Grenades, Slot::Special})
+            for (auto& [item, def] : KitItems(g_squad[i].soldier, slot)) g_names[IdOf(def)] = WeaponLabel(def);
+}
+void NoteMission() {
+    NoteNames();
+    for (int i = 0; i < g_squadCount; ++i) {
+        for (Slot slot : {Slot::Main, Slot::Sidearm, Slot::Launcher, Slot::Grenades})   // the mission's own kits count as found
+            for (auto& [item, def] : KitItems(g_squad[i].soldier, slot)) features::KitUnlock(*reinterpret_cast<const char**>(def + 4));
+        if (const int role = g_squad[i].role; role >= 0 && role < 4) g_mission[role] = CurrentChoice(g_squad[i]);
+    }
+}
 void NoteOwn() {   // as it closes: who has something else now
     int own = Own();
     for (int i = 0; i < g_squadCount; ++i)
-        if (const int role = g_squad[i].role; role >= 0 && role < 4 && CurrentChoice(g_squad[i]) != g_atOpen[role]) own |= (Prisoner(g_squad[i].soldier) ? 16 : 1) << role;
+        if (const int role = g_squad[i].role; role >= 0 && role < 4) {
+            const std::string now = CurrentChoice(g_squad[i]);
+            if (g_tookMission[role] && now == g_mission[role]) own &= ~(17 << role);
+            else if (now != g_atOpen[role]) own |= (Prisoner(g_squad[i].soldier) ? 16 : 1) << role;
+        }
     SetOwn(own);
 }
 
@@ -854,7 +882,8 @@ void ApplyChoices() {
 }
 
 void NoteOpening() {
-    for (int i = 0; i < 4; ++i) g_atOpen[i].clear(), g_saved[i].clear(), g_savedOn[i] = false;
+    NoteNames();
+    for (int i = 0; i < 4; ++i) g_atOpen[i].clear(), g_saved[i].clear(), g_tookMission[i] = false;
     for (int i = 0; i < g_squadCount; ++i) {
         const int role = g_squad[i].role;
         if (role < 0 || role > 3) continue;
@@ -1080,10 +1109,7 @@ void Open(bool linked = false) {
         }
         S->sel = std::max(0, FirstMine());
     }
-    for (int i = 0; i < g_squadCount; ++i)   // the mission's own kits count as found
-        for (Slot slot : {Slot::Main, Slot::Sidearm, Slot::Launcher, Slot::Grenades})
-            for (auto& [item, def] : KitItems(g_squad[i].soldier, slot))
-                features::KitUnlock(*reinterpret_cast<const char**>(def + 4));
+    if (!linked) NoteMission();
     if (!OwnKits() && !BootCamp() && !linked) ApplyChoices();   // a linked level has the carried kit (ApplyCarry) instead
     ApplyScriptKits();   // a Lua mission's own kits win over the remembered choices
     for (int i = 0; i < g_squadCount; ++i) HoldMain(g_squad[i].soldier);
@@ -1202,10 +1228,11 @@ void Close(bool gone = false) {   // gone: the level was replaced under the open
 
 // ---- input ----
 enum : uint32_t { kUp = 1, kDown = 2, kLeft = 4, kRight = 8, kAccept = 16, kPrev = 32, kNext = 64, kTabPrev = 128, kTabNext = 256,
-                  kPlay = 512, kSaved = 1024 };
+                  kPlay = 512, kSaved = 1024, kData = 2048 /* online: the spot is two letters of a slot */, kLeave = 4096 };
 uint32_t g_prevPad[8] = {}, g_prevKeys = 0;
+enum SlotRow { kSlotMission, kSlotLast, kSlotFirst, kSlotRows = kSlotFirst + 5 };
 bool MouseHere() { return Linked() || !Players() || features::CoopJoystick(g_turn) < 0; }   // whoever is choosing now has the keyboard and the mouse
-enum Spot { kSpotRow = 0, kSpotSoldier = 20, kSpotTab = 40, kSpotPage = 60, kSpotObjective = 80, kSpotTime = 100, kSpotPlay = 110, kSpotAccept = 111, kSpotSaved = 112 };   // what a click may land on
+enum Spot { kSpotRow = 0, kSpotSoldier = 20, kSpotTab = 40, kSpotPage = 60, kSpotObjective = 80, kSpotTime = 100, kSpotPlay = 110, kSpotAccept = 111, kSpotSaved = 112, kSpotSlot = 113 };   // what a click may land on
 struct Area { int id; float x, y, w, h; };
 std::vector<Area> g_areas;   // as drawn last
 void Clickable(int id, float x, float y, float w, float h) { g_areas.push_back({id, x, y, w, h}); }
@@ -1223,13 +1250,14 @@ uint32_t ReadInput() {
         if (edge & (1u << 14 | 1u << 18)) in |= kDown;
         if (edge & (1u << 15 | 1u << 19)) in |= kLeft;
         if (edge & (1u << 13 | 1u << 17)) in |= kRight;
-        if (edge & (1u << 2) || (g_mid && edge & (1u << 1))) in |= kAccept;   // (during a mission Circle / B closes it, too)
+        if (edge & (1u << 2)) in |= kAccept;
+        if (edge & (1u << 1)) in |= kLeave;     // Circle / B: from the LOADOUTS tab back, during a mission closes the screen
         if (edge & (1u << 6)) in |= kPrev;      // L1
         if (edge & (1u << 7)) in |= kNext;      // R1
         if (edge & (1u << 4)) in |= kTabPrev;   // L2
         if (edge & (1u << 5)) in |= kTabNext;   // R2
         if (edge & (1u << 3)) in |= kPlay;      // Square / X: play the overview
-        if (edge & (1u << 0)) in |= kSaved;     // Triangle / Y: the saved loadout, and back
+        if (edge & (1u << 0)) in |= kSaved;     // Triangle / Y: the LOADOUTS tab, there: save
     }
     static const int map[][2] = {{VK_UP, kUp},       {VK_DOWN, kDown}, {VK_LEFT, kLeft},  {VK_RIGHT, kRight},
                                  {VK_RETURN, kAccept}, {'Q', kPrev},    {'E', kNext},      {VK_PRIOR, kPrev},
@@ -1239,7 +1267,7 @@ uint32_t ReadInput() {
     if (onlyPad < 0) {
         for (auto& k : map)
             if (features::KeyHeld(k[0])) keys |= k[1];
-        if (g_mid && features::KeyHeld(VK_ESCAPE)) keys |= kAccept, features::SwallowSkipKeys();
+        if (g_mid && features::KeyHeld(VK_ESCAPE)) keys |= kLeave, features::SwallowSkipKeys();
         if (features::KeyHeld(VK_TAB)) keys |= features::KeyHeld(VK_SHIFT) ? kTabPrev : kTabNext;   // Shift+Tab: back
     }
     if (g_primed) in |= keys & ~g_prevKeys;
@@ -1265,6 +1293,7 @@ bool RowLocked(const Member& m, int row) {
     return false;
 }
 const char* const kRowNames[kRowCount] = {"UNIFORM", "SOLDIER", "VOICE", "MAIN WEAPON", "SIDEARM", "LAUNCHER", "GRENADES", "SPECIAL 1", "SPECIAL 2"};
+constexpr float kSlotH = 0.085f;
 constexpr float kRowTop = 0.20f, kOptH = 0.068f;  // fractions of the screen height
 float RowY(int r, float H) { return H * (kRowTop + r * kOptH); }
 
@@ -1431,6 +1460,7 @@ void Fill(float x, float y, float w, float h, uint32_t argb) {   // drawn at onc
 using overlay::Wrap;
 
 void Change(int dir) {
+    if (S->tab == kTabLoadouts) return;
     if (S->tab == kTabMission) return ChangeMission(dir);
     if (S->tab == kTabBriefing) {
         S->textPage = std::max(0, std::min(S->textPages - 1, S->textPage + dir));
@@ -1556,31 +1586,134 @@ uint32_t Click(int id, int arrow) {
     else if (id == kSpotPlay) return kPlay;
     else if (id == kSpotAccept) return kAccept;
     else if (id == kSpotSaved) return kSaved;
+    else if (id >= kSpotSlot && id < kSpotSlot + kSlotRows) {   // a second click takes it
+        if (S->slot == id - kSpotSlot) return kAccept;
+        S->slot = id - kSpotSlot, S->sure = false, S->note = nullptr;
+    }
     if (id == kSpotPage && arrow) { S->textPage = std::max(0, std::min(S->textPages - 1, S->textPage + arrow)); return 0; }
     return arrow < 0 ? kLeft : arrow > 0 ? kRight : 0;
 }
 
-// The saved loadout for this player's soldiers, or back to what they had when the screen opened.
-bool SavedFits(int i) {
+void KitFrom(char (&to)[features::kKitText], const char (&from)[features::kKitText]) {   // from another PC: names, or nothing
+    memcpy(to, from, sizeof to), to[sizeof to - 1] = 0;
+    for (const char* c = to; *c; ++c)
+        if (static_cast<unsigned char>(*c) < ' ' || strchr("\\/:", *c)) return void(to[0] = 0);
+}
+// ---- LOADOUTS tab ----
+bool Fits(int i) {   // his kit is this player's to choose
     const int role = g_squad[i].role;
-    return Mine(i) && role >= 0 && role < 4 && !g_saved[role].empty() && g_saved[role] != g_atOpen[role] && !KitRule(g_squad[i].soldier) && !Prisoner(g_squad[i].soldier);
+    return Mine(i) && role >= 0 && role < 4 && !KitRule(g_squad[i].soldier) && !Prisoner(g_squad[i].soldier);
 }
-int SavedState() {   // 0 nothing to offer, 1 the saved one, 2 back
-    int state = 0;
-    for (int i = 0; i < g_squadCount; ++i)
-        if (SavedFits(i)) state = std::max(state, g_savedOn[g_squad[i].role] ? 2 : 1);
-    return state;
-}
-void TakeSaved() {
-    const int state = SavedState();
-    for (int i = 0; state && i < g_squadCount; ++i) {
-        if (!SavedFits(i)) continue;
-        const int role = g_squad[i].role;
-        g_savedOn[role] = state == 1;
-        ApplyChoice(g_squad[i], state == 1 ? g_saved[role] : g_atOpen[role]);
-        HoldMain(g_squad[i].soldier);
-        dslog::Write("Customise: %s - %s, now %s", kRoleNames[role], state == 1 ? "saved loadout" : "as it was", CurrentChoice(g_squad[i]).c_str());
+std::string SlotName(int row, int role) { return "LoadoutSlot" + std::to_string(row - kSlotFirst + 1) + "_" + std::to_string(role); }
+std::map<std::string, std::string> g_testSlots;   // tests leave the user's slots alone
+const std::string& SlotKit(int row, int role) {   // "" = nothing there; a slot: this PC's
+    static const std::string none;
+    if (role < 0 || role > 3) return none;
+    if (row == kSlotMission) return g_mission[role];
+    if (row == kSlotLast) return g_saved[role];
+    static std::map<std::string, std::string> read;
+    const std::string name = SlotName(row, role);
+    if (features::ProbeTest()) return g_testSlots[name];
+    auto it = read.find(name);
+    if (it == read.end()) {
+        char buf[512] = {};
+        it = read.emplace(name, GetChoiceString(name, buf, sizeof buf) && strlen(buf) < features::kKitText ? buf : "").first;
     }
+    return it->second;
+}
+bool SlotHolds(int row) {
+    for (int i = 0; i < g_squadCount; ++i)
+        if (Fits(i) && !SlotKit(row, g_squad[i].role).empty()) return true;
+    return false;
+}
+bool SlotEmpty(int row) {
+    for (int role = 0; role < 4; ++role)
+        if (!SlotKit(row, role).empty()) return false;
+    return true;
+}
+bool Here() { return !Linked() || g_turn == features::NetPlayer(); }   // the player at this PC
+
+void TakeKits(const std::string (&kit)[4], bool mission) {
+    bool any = false, all = true;
+    for (int i = 0; i < g_squadCount; ++i) {
+        const int role = g_squad[i].role;
+        if (!Fits(i) || kit[role].empty()) continue;
+        any = true, g_tookMission[role] = mission;
+        ApplyChoice(g_squad[i], kit[role], mission);
+        HoldMain(g_squad[i].soldier);
+        const std::string now = CurrentChoice(g_squad[i]);
+        const std::vector<std::string> want = SplitChoice(kit[role]), got = SplitChoice(now);
+        for (size_t k = 2; k < 8 && k < want.size() && k < got.size(); ++k) all = all && !_stricmp(want[k].c_str(), got[k].c_str());
+        dslog::Write("Customise: %s takes %s, now %s", kRoleNames[role], kit[role].c_str(), now.c_str());
+    }
+    S->sure = false;
+    if (!any) return;
+    S->note = all ? "LOADOUT TAKEN" : "TAKEN - NOT ALL OF IT IS POSSIBLE HERE";
+    S->tab = kTabSquad;
+}
+
+// Online a slot goes to every PC: "\1<role>=<kit>\n...\2", two letters a frame.
+std::string g_out;
+size_t g_outAt = 0;
+bool g_outShown = false;
+void Coming(uint16_t two) {
+    for (char c : {static_cast<char>(two & 255), static_cast<char>(two >> 8)}) {
+        if (c == 1) S->coming = "\1";
+        else if (c && !S->coming.empty() && c != 2) S->coming += c;
+        if (S->coming.size() > 4 * features::kKitText + 32) S->coming.clear();
+        if (c != 2 || S->coming.empty()) continue;
+        std::string kit[4];
+        const std::string all = std::exchange(S->coming, std::string());
+        for (size_t a = 1; a < all.size();) {
+            const size_t b = std::min(all.find('\n', a), all.size());
+            const int role = all[a] - '0';
+            char from[features::kKitText] = {}, to[features::kKitText] = {};
+            if (role >= 0 && role < 4 && a + 2 <= b && b - a - 2 < sizeof from) {
+                memcpy(from, all.data() + a + 2, b - a - 2);
+                KitFrom(to, from), kit[role] = to;
+            }
+            a = b + 1;
+        }
+        TakeKits(kit, false);
+    }
+}
+
+void UseSlot() {
+    S->sure = false, S->note = nullptr;
+    std::string kit[4];
+    if (S->slot < kSlotFirst) {   // known to every PC
+        for (int role = 0; role < 4; ++role) kit[role] = SlotKit(S->slot, role);
+        return TakeKits(kit, S->slot == kSlotMission);
+    }
+    if (!Here()) return;
+    if (!SlotHolds(S->slot)) return void(S->note = "THIS SLOT IS EMPTY");
+    for (int role = 0; role < 4; ++role) kit[role] = SlotKit(S->slot, role);
+    if (!Linked()) return TakeKits(kit, false);
+    g_out = "\1", g_outAt = 0;
+    for (int i = 0; i < g_squadCount; ++i)
+        if (const int role = g_squad[i].role; Fits(i) && !kit[role].empty()) g_out += std::to_string(role) + "=" + kit[role] + "\n";
+    g_out += "\2";
+}
+
+void SaveSlot() {   // the kits as they are now, of this player's soldiers; the others' in the slot stay
+    if (!Here()) return;
+    S->note = nullptr;
+    if (S->slot < kSlotFirst) return void(S->note = "CHOOSE A SLOT TO SAVE IN");
+    if (!SlotEmpty(S->slot) && !S->sure) return void(S->sure = true);
+    S->sure = false;
+    HKEY key = nullptr;
+    bool fallback = false, saved = false;
+    if (!features::ProbeTest() && !OpenChoiceKey(&key, &fallback)) return void(S->note = "SAVING FAILED");
+    for (int i = 0; i < g_squadCount; ++i) {
+        if (!Fits(i)) continue;
+        const std::string name = SlotName(S->slot, g_squad[i].role), kit = CurrentChoice(g_squad[i]);
+        if (kit.size() >= features::kKitText) continue;
+        if (key) SetChoiceString(key, fallback, name, kit);
+        const_cast<std::string&>(SlotKit(S->slot, g_squad[i].role)) = kit, saved = true;
+        dslog::Write("Customise: %s = %s", name.c_str(), kit.c_str());
+    }
+    if (key) RegCloseKey(key);
+    S->note = saved ? "SAVED" : "SAVING FAILED";
 }
 void Work(uint32_t in);
 void Update() {
@@ -1589,7 +1722,8 @@ void Update() {
             uint16_t keys = 0, spot = 0;
             if (!g_screens[p].open || !features::NetScreen(p, keys, spot)) continue;
             Turn(p);
-            const uint32_t in = keys | Clicked(spot);
+            if (keys & kData) Coming(std::exchange(spot, uint16_t(0)));
+            const uint32_t in = (keys & ~kData) | Clicked(spot);
             if (in) dslog::Write("Customise: player %d keys %X spot %X", p + 1, in, spot);
             Work(S->ready ? in & kAccept : in);
         }
@@ -1597,7 +1731,7 @@ void Update() {
         bool done = true;
         for (int p = 0; p < Players(); ++p) {
             if ((alone && p != features::NetPlayer()) || features::SeatEmpty(p)) g_screens[p].open = false;
-            done = done && (!g_screens[p].open || (!g_mid && g_screens[p].ready));
+            done = done && (!g_screens[p].open || (!g_mid && g_screens[p].ready && g_screens[p].coming.empty()));
         }
         if (done) Close();
         return;
@@ -1631,7 +1765,11 @@ void Work(uint32_t in) {
     }
     if (MapTab()) ReadObjectives();
     if (S->tab == kTabOverview && (in & kPlay)) features::StartOverview();
-    if (S->tab == kTabSquad && (in & kSaved)) TakeSaved();
+    if (in & kSaved) {
+        if (S->tab == kTabSquad) S->tab = kTabLoadouts, S->sure = false, S->note = nullptr, in &= ~(kSaved | kAccept);
+        else if (S->tab == kTabLoadouts) SaveSlot();
+    }
+    if (in & (kPrev | kNext | kTabPrev | kTabNext)) S->sure = false, S->note = nullptr;
     if (S->tab == kTabSquad && (in & kPlay)) S->amounts = !S->amounts;   // Square / X / Space: what or how many
     if (S->tab == kTabBriefing) {
         if (in & kUp) S->textPage = std::max(0, S->textPage - 1);
@@ -1641,13 +1779,20 @@ void Work(uint32_t in) {
         if (S->mrow >= n) S->mrow = n - 1;
         if (in & kUp) S->mrow = (S->mrow + n - 1) % n, S->textPage = 0;
         if (in & kDown) S->mrow = (S->mrow + 1) % n, S->textPage = 0;
+    } else if (S->tab == kTabLoadouts) {
+        const int step = (in & kDown ? 1 : 0) - (in & kUp ? 1 : 0);
+        if (step) S->slot = (S->slot + step + kSlotRows) % kSlotRows, S->sure = false, S->note = nullptr;
     } else {
+        if (in & (kUp | kDown | kLeft | kRight)) S->note = nullptr;
         if (in & kUp) S->row = (S->row + kRowCount - 1) % kRowCount;
         if (in & kDown) S->row = (S->row + 1) % kRowCount;
     }
     if (in & kLeft) Change(-1);
     if (in & kRight) Change(1);
-    if (in & kAccept) NextTurn();
+    if ((in & kLeave) && S->tab == kTabLoadouts) S->tab = kTabSquad, S->sure = false, S->note = nullptr;
+    else if ((in & kLeave) && g_mid) NextTurn();
+    else if ((in & kAccept) && S->tab == kTabLoadouts && !S->ready) UseSlot();
+    else if (in & kAccept) NextTurn();
 }
 
 // ---- drawing ----
@@ -1682,6 +1827,7 @@ void DrawShapes() {
         DrawMap({W * 0.04f + m, H * 0.14f + m, W * 0.50f - 2 * m, H * 0.72f - 2 * m}, H);
         return;
     }
+    if (S->tab == kTabLoadouts) return band(W * 0.04f, H * (0.20f + S->slot * kSlotH), W * 0.30f, H * kSlotH, kSel);
     const float rowH = H * 0.09f;
     band(W * 0.04f, H * 0.20f + S->sel * rowH, W * 0.30f, rowH, kSel);
     band(W * 0.66f, RowY(S->row, H), W * 0.30f, H * kOptH, kSel);
@@ -1718,7 +1864,7 @@ std::string PromptLine(bool last) {
     using overlay::Icon;
     int style = Players() && !Linked() ? features::CoopPromptStyle(g_turn) : -1;  // 0 keyboard, 1 PlayStation, 2 Xbox
     if (style < 0) style = features::KeyboardInUse() ? 0 : features::PadStyleXbox() ? 2 : 1;
-    const char* action = g_mid ? "BACK TO THE MISSION" : Linked() ? (S->ready ? "NOT READY AFTER ALL" : "READY") : last ? "START MISSION" : "NEXT PLAYER";
+    const char* action = S->tab == kTabLoadouts && !S->ready ? "USE THIS LOADOUT" : g_mid ? "BACK TO THE MISSION" : Linked() ? (S->ready ? "NOT READY AFTER ALL" : "READY") : last ? "START MISSION" : "NEXT PLAYER";
     if (!overlay::GlyphsReady()) {
         return std::string(style ? "D-PAD  CHOOSE / CHANGE     L1/R1  SOLDIER     L2/R2  TAB     CROSS  "
                                  : "UP/DOWN  CHOOSE     LEFT/RIGHT  CHANGE     Q/E  SOLDIER     TAB  NEXT TAB     ENTER  ") + action;
@@ -1727,6 +1873,11 @@ std::string PromptLine(bool last) {
     auto pad = [&](int button) {  // game button numbering (0 Triangle .. 7 R1)
         return static_cast<Icon>(static_cast<int>(style == 2 ? Icon::XbTriangle : Icon::PsTriangle) + button);
     };
+    if (S->tab == kTabLoadouts) {
+        const std::string upDown = style ? icon(style == 2 ? Icon::XbDpadVertical : Icon::PsDpadVertical) : icon(Icon::KbArrowUp) + icon(Icon::KbArrowDown);
+        return upDown + " CHOOSE     " + (style ? icon(pad(0)) : icon(Icon::KbR)) + " " + "SAVE HERE" + "     " +
+               (style ? icon(pad(4)) + icon(pad(5)) : icon(Icon::KbShift) + icon(Icon::KbTab) + icon(Icon::KbTab)) + " TAB     " + (style ? icon(pad(2)) : icon(Icon::KbEnter)) + " " + action;
+    }
     const std::string amounts = S->tab != kTabSquad ? std::string() : S->amounts ? "ITEM     " : "AMOUNT     ";
     if (!style)
         return (amounts.empty() ? amounts : "SPACE " + amounts) + icon(Icon::KbArrowUp) + icon(Icon::KbArrowDown) + " CHOOSE     " +
@@ -1900,6 +2051,58 @@ void LateDraw() {
     DrawScreen(W, H);
     if (MouseHere() && features::KeyboardInUse()) click::DrawPointer();
 }
+// A weapon's name by its id: as the game shows it if somebody here has one or had one, else out of the id.
+std::string NameOf(const std::string& id) {
+    if (auto it = g_names.find(id); it != g_names.end()) return it->second;
+    std::string name = id.starts_with("US_WPN_") || id.starts_with("UK_WPN_") || id.starts_with("IR_WPN_") ? id.substr(7) : id;
+    std::replace(name.begin(), name.end(), '_', ' ');
+    return name;
+}
+void DrawLoadouts(float W, float H) {
+    NoteNames();
+    constexpr uint32_t kWhite = 0xFFFFFFFF, kDim = 0xFFA0A8B0, kGoldText = 0xFFE8C060, kOff = 0xFF606870;
+    Text("LOADOUTS", W * 0.06f, H * 0.185f, kGoldText, true);
+    for (int r = 0; r < kSlotRows; ++r) {
+        const float y = H * (0.20f + r * kSlotH);
+        const bool holds = SlotHolds(r);
+        const std::string name = r == kSlotMission ? "DEFAULT LOADOUT" : r == kSlotLast ? "LAST USED" : "SLOT " + std::to_string(r - kSlotFirst + 1);
+        Text(name.c_str(), W * 0.06f, y + H * kSlotH * 0.45f, r == S->slot ? kWhite : holds ? kDim : kOff, true, false, W * 0.27f);
+        std::string sub;   // the main weapons in it
+        for (int role = 0; role < 4; ++role)
+            if (const std::vector<std::string> part = SplitChoice(SlotKit(r, role)); part.size() > 2 && part[2] != "-") sub += (sub.empty() ? "" : ", ") + NameOf(part[2]);
+        Text(sub.empty() ? "EMPTY" : sub.c_str(), W * 0.06f, y + H * kSlotH * 0.82f, sub.empty() ? kOff : kDim, false, false, W * 0.27f);
+        Clickable(kSpotSlot + r, W * 0.04f, y, W * 0.30f, H * kSlotH);
+    }
+    float y = H * 0.185f;
+    const float x = W * 0.68f, maxW = W * 0.27f, line = H * 0.027f;
+    for (int role = 0; role < 4; ++role) {
+        const std::vector<std::string> part = SplitChoice(SlotKit(S->slot, role));
+        if (part.size() < 8) continue;
+        bool mine = false;
+        for (int i = 0; i < g_squadCount; ++i) mine = mine || (g_squad[i].role == role && Fits(i));
+        Text(kRoleNames[role], x, y, mine ? kGoldText : kOff);
+        std::string all;
+        for (size_t k = 2; k < 8; ++k)
+            for (size_t a = 0; a < part[k].size() && part[k] != "-";) {
+                const size_t b = std::min(part[k].find('+', a), part[k].size());
+                all += (all.empty() ? "" : ", ") + NameOf(part[k].substr(a, b - a));
+                a = b + 1;
+            }
+        y += line;
+        int n = 0;
+        for (const std::string& l : Wrap(overlay::MenuFont(), all.empty() ? "-" : all, maxW)) {
+            if (++n > 5) break;
+            Text(l.c_str(), x, y, mine ? kWhite : kOff);
+            y += line;
+        }
+        y += H * 0.006f;
+    }
+    const char* say = S->sure ? "PRESS AGAIN TO REPLACE THIS SLOT" : S->note;
+    if (say) {
+        const std::vector<std::string> lines = Wrap(overlay::MenuFont(), say, maxW);
+        for (size_t i = 0; i < lines.size() && i < 2; ++i) Text(lines[i].c_str(), W * 0.06f, H * 0.815f + i * line, kGoldText);
+    }
+}
 void DrawScreen(float W, float H) {
     constexpr uint32_t kWhite = 0xFFFFFFFF, kDim = 0xFFA0A8B0, kGoldText = 0xFFE8C060;
     char title[64];
@@ -1939,6 +2142,10 @@ void DrawScreen(float W, float H) {
         DrawPrompt(PromptLine(lastTurn), W, H, kDim);
         return;
     }
+    if (S->tab == kTabLoadouts) {
+        DrawLoadouts(W, H);
+        return DrawPrompt(PromptLine(true), W, H, kDim);
+    }
     Text("SQUAD", W * 0.06f, H * 0.185f, kGoldText, true);
     Text("EQUIPMENT", W * 0.68f, H * 0.185f, kGoldText, true);
     const float rowH = H * 0.09f;
@@ -1960,11 +2167,15 @@ void DrawScreen(float W, float H) {
         Text(name, W * 0.06f, y + rowH * 0.45f, i == S->sel ? kWhite : Mine(i) ? kDim : 0xFF606870, true);
         Text(sub, W * 0.06f, y + rowH * 0.80f, Mine(i) ? kDim : 0xFF606870);
     }
-    if (const int saved = SavedState()) {   // what this player saved last, one press away
+    if (S->note) {
+        const std::vector<std::string> lines = Wrap(overlay::MenuFont(), S->note, W * 0.27f);
+        for (size_t i = 0; i < lines.size() && i < 2; ++i) Text(lines[i].c_str(), W * 0.06f, H * 0.73f + i * H * 0.029f, kWhite);
+    }
+    {
         int style = Players() && !Linked() ? features::CoopPromptStyle(g_turn) : -1;
         if (style < 0) style = features::KeyboardInUse() ? 0 : features::PadStyleXbox() ? 2 : 1;
         const std::string key = !overlay::GlyphsReady() ? (style ? "TRIANGLE" : "R") : !style ? overlay::IconChar(overlay::Icon::KbR) : overlay::IconChar(style == 2 ? overlay::Icon::XbTriangle : overlay::Icon::PsTriangle);
-        Text((key + "  " + (saved == 1 ? "SAVED LOADOUT" : "UNDO")).c_str(), W * 0.06f, H * 0.83f, kGoldText);
+        Text((key + "  " + "LOADOUTS").c_str(), W * 0.06f, H * 0.83f, kGoldText);
         Clickable(kSpotSaved, W * 0.04f, H * 0.79f, W * 0.30f, H * 0.06f);
     }
     const Member& m = g_squad[S->sel];
@@ -2029,8 +2240,18 @@ void features::RequestLoadout(int player) {
 bool features::LoadoutOf(int player) { return Linked() && g_phase == Phase::Open && player >= 0 && player < 4 && g_screens[player].open; }
 // This PC's player on his open screen: what he does goes to both.
 void features::ReadScreen(uint16_t& keys, uint16_t& spot) {
-    if (!LoadoutOf(NetPlayer()) || !GameFocused()) return;
+    g_outShown = false;
+    if (!LoadoutOf(NetPlayer())) return g_out.clear();
+    if (g_outAt < g_out.size()) {   // (nothing else meanwhile; the same two letters until they are really on their way: ScreenSent)
+        keys = kData, spot = static_cast<uint16_t>(static_cast<uint8_t>(g_out[g_outAt]) | (g_outAt + 1 < g_out.size() ? static_cast<uint8_t>(g_out[g_outAt + 1]) << 8 : 0));
+        g_outShown = true;
+        return;
+    }
+    if (!GameFocused()) return;
     keys = static_cast<uint16_t>(ReadInput()), spot = static_cast<uint16_t>(ClickHere());
+}
+void features::ScreenSent() {
+    if (g_outShown) g_outAt += 2, g_outShown = false;
 }
 void features::OwnKits(char (&kits)[4][kKitText]) {
     if (const char* t = ProbeTest() ? testenv("DS_KITS") : nullptr) {   // tests: "<Bradley's>|<Foley's>"
@@ -2046,13 +2267,6 @@ void features::OwnKits(char (&kits)[4][kKitText]) {
         if (GetChoiceString(name, buf, sizeof buf) && strlen(buf) < kKitText) strcpy_s(kits[role], buf);
     }
 }
-namespace {
-void KitFrom(char (&to)[features::kKitText], const char (&from)[features::kKitText]) {   // from another PC: names, or nothing
-    memcpy(to, from, sizeof to), to[sizeof to - 1] = 0;
-    for (const char* c = to; *c; ++c)
-        if (static_cast<unsigned char>(*c) < ' ' || strchr("\\/:", *c)) return void(to[0] = 0);
-}
-}  // namespace
 void features::UseKits(const char (&kits)[4][kKitText], int team) {
     for (int i = 0; i < 4; ++i) KitFrom(g_netKits[i], kits[i]);
     g_team = team != 0, g_newGame = true, g_netOwn = 0;
@@ -2174,6 +2388,76 @@ bool features::CustomiseHidesHud() {
     return (g_phase == Phase::Open && !features::OverviewPlaying()) || features::ScriptFilmPlaying();
 }
 
+// ---- the hold ----
+// The game's frame (0x40F830) updates its world only while its clock runs (0x40F9E9), and calls the mission's script before that
+// (0x40F95D). While the screen is open neither happens; the clock's elapsed time (+0x10, which the missions' timers read) is
+// put back each frame. The squad alone is updated as the game does (0x4CA2D0), so weapons and poses show in the window.
+namespace {
+int __cdecl WorldHeld() {
+    static bool held = false;
+    static uint32_t elapsed = 0;
+    auto* clock = *reinterpret_cast<uint8_t**>(0x63C954);
+    char level[32] = {};
+    memcpy(level, reinterpret_cast<const char*>(kLevelName), sizeof level - 1);
+    if (g_phase != Phase::Open || strcmp(level, g_level) || *reinterpret_cast<int8_t*>(kDispatchMode) != 0) {
+        if (held) dslog::Write("Customise: the mission goes on");
+        held = false;
+        return 0;
+    }
+    uint32_t& now = *reinterpret_cast<uint32_t*>(clock + 0x10);
+    if (!held) held = true, elapsed = now, dslog::Write("Customise: the mission stands still at %u ms", now);
+    now = elapsed;
+    if (features::OverviewPlaying()) return 1;
+    auto* mgr = *reinterpret_cast<uint8_t**>(kCharacters);
+    const uint8_t team = *reinterpret_cast<const uint8_t*>(kSquadTeam);
+    if (!mgr || team >= mgr[0x10] || 1 >= mgr[0x11] || !*reinterpret_cast<uint8_t***>(mgr + 4)) return 1;
+    auto each = [&](auto&& f) {
+        for (uint8_t* s = (*reinterpret_cast<uint8_t***>(mgr + 4))[team * mgr[0x11] + 1]; s;) {
+            uint8_t* next = *reinterpret_cast<uint8_t**>(s + 0x14);
+            f(s, next);
+            s = next;
+        }
+    };
+    using Each = void(__cdecl*)(void*);
+    each([](uint8_t* s, uint8_t*) { reinterpret_cast<Each>(0x403560)(s); });
+    each([](uint8_t* s, uint8_t*) { reinterpret_cast<Each>(0x403590)(s); });
+    each([&](uint8_t* s, uint8_t* next) {
+        *reinterpret_cast<uint8_t**>(mgr + 0xC) = next;
+        *reinterpret_cast<uint32_t*>(s + 0xC) &= ~0x40u;
+        (*reinterpret_cast<void(__thiscall***)(void*)>(s))[0](s);
+        if (reinterpret_cast<int(__thiscall*)(void*)>(0x4CA060)(s)) *reinterpret_cast<uint32_t*>(s + 0xC) |= 0x40;
+    });
+    return 1;
+}
+void __cdecl ScriptStep() {
+    if (g_phase == Phase::Open) return;
+    auto* script = *reinterpret_cast<uint8_t**>(0x60F578);
+    reinterpret_cast<void(__cdecl*)()>(*reinterpret_cast<uint32_t*>(script + 4))();
+}
+constexpr uint32_t kWorldSite = 0x40F9E9, kWorldOn = 0x40F9F1, kWorldOff = 0x40FC12, kScriptSite = 0x40F95D;
+constexpr uint8_t kWorldBytes[] = {0x39, 0x29, 0x0F, 0x84, 0x21, 0x02, 0x00, 0x00}, kScriptBytes[] = {0xA1, 0x78, 0xF5, 0x60, 0x00, 0xFF, 0x50, 0x04};
+__declspec(naked) void WorldStub() {   // cmp [ecx], ebp (0); je
+    __asm {
+        cmp dword ptr [ecx], ebp
+        je off
+        call WorldHeld
+        test eax, eax
+        jne off
+        mov eax, kWorldOn
+        jmp eax
+    off:
+        mov eax, kWorldOff
+        jmp eax
+    }
+}
+bool ApplyHold() {
+    if (!patch::Matches(kWorldSite, kWorldBytes, sizeof kWorldBytes) || !patch::Matches(kScriptSite, kScriptBytes, sizeof kScriptBytes)) return false;
+    uint8_t call[8] = {0xE8, 0, 0, 0, 0, 0x90, 0x90, 0x90};
+    *reinterpret_cast<int32_t*>(call + 1) = static_cast<int32_t>(reinterpret_cast<uint32_t>(&ScriptStep) - (kScriptSite + 5));
+    return patch::Write(kScriptSite, call, sizeof call) && patch::WriteJump(kWorldSite, reinterpret_cast<const void*>(&WorldStub));
+}
+}  // namespace
+
 // The level this one continues ("Mission4"), "" if it doesn't continue another.
 std::string features::LinkedFrom() { return g_linkedLevel ? g_linkedFrom : std::string(); }
 
@@ -2196,6 +2480,7 @@ void features::CustomiseStep() {
         g_scriptLevel = features::ScriptLevelActive();
         g_phase = _strnicmp(level, "Mission", 7) == 0 || g_scriptLevel ? Phase::Armed : Phase::Idle;
         g_linkedLevel = false;
+        for (std::string& kit : g_mission) kit.clear();
         g_briefingClosed = g_briefingMessageSent = false;
         if (g_phase == Phase::Armed && ChainNext(CarryFrom(), LevelBase(level))) {
             g_phase = Phase::Carry;
@@ -2312,6 +2597,7 @@ void features::CustomiseStep() {
     case Phase::CarryWaiting:   // the previous linked mission's kits, once the intro / briefing is over
         if (playing) {
             FindSquad();
+            NoteMission();
             ApplyCarry();
             dslog::Write("Customise: %s continues from %s - kits carried over", g_level, CarryFrom().c_str());
             Open(true);
@@ -2330,6 +2616,8 @@ void features::CustomiseStep() {
 }
 
 void features::ApplyCustomise() {
+    if (features::ProbeTest() && testenv("DS_NOHOLD")) dslog::Write("Customise: no hold");
+    else if (!ApplyHold()) dslog::Write("[fail] Customise: hold");
     if (!patch::HookCall(kSetViewSite, reinterpret_cast<const void*>(&SetView), kSetView))
         dslog::Write("[fail] Customise: camera hook");
     if (!patch::HookCall(kObjectiveBarSite, reinterpret_cast<const void*>(&ObjectiveBar), kObjectiveBar))

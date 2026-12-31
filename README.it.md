@@ -12,10 +12,10 @@ Questa pagina è la versione breve in italiano. È stata tradotta da un'IA e nes
 - La tua copia di Conflict: Desert Storm, **versione Steam o GOG**. Non è incluso nessun file del gioco.
 - Per la cooperativa, da due a quattro persone che possiedono tutte il gioco e hanno la stessa versione della mod.
 
-La mod è stata provata solo su Windows 11 e su uno Steam Deck. In cooperativa online due giocatori hanno finito finora 5 delle 15 missioni (1, 2, 3, 4 e 5A); nessuno ha ancora finito tutta la campagna. Lo stato di ogni missione è su GitHub, nella [tabella di marcia](ROADMAP.md) (in inglese). La versione GOG funziona per un giocatore, ma noi non l'abbiamo. **Le altre versioni del gioco non sono state provate.** Se il programma di installazione non riconosce la tua copia, lo dice e non cambia niente. Non serve una versione italiana: i testi e le voci delle missioni sono già nella versione Steam.
+La mod è stata provata solo su Windows 11 e su uno Steam Deck. In cooperativa online sono state finite finora 13 delle 15 missioni (tutte tranne 11A e 11B), 11 delle quali in tre. Lo stato di ogni missione è su GitHub, nella [tabella di marcia](ROADMAP.md) (in inglese). La versione GOG funziona per un giocatore, ma noi non l'abbiamo. **Le altre versioni del gioco non sono state provate.** Se il programma di installazione non riconosce la tua copia, lo dice e non cambia niente. Non serve una versione italiana: i testi e le voci delle missioni sono già nella versione Steam.
 
 ## Installare
-La versione attuale è la **0.5.0 beta**, con la scritta "Latest" in [Releases](../../releases). È più nuova della 0.26: ora le versioni hanno tre numeri. Tutti quelli che giocano insieme hanno bisogno della 0.5.0.
+La versione attuale è la **0.5.1 beta**, con la scritta "Latest" in [Releases](../../releases). È più nuova della 0.26: ora le versioni hanno tre numeri. Tutti quelli che giocano insieme hanno bisogno della 0.5.1.
 
 **Windows**
 1. Scarica il file ZIP ed estrailo.
@@ -64,7 +64,8 @@ Con il controller: tieni premuto View (Share) e premi la croce verso l'alto per 
 
 ## Da sapere
 - In cooperativa online **non si può salvare**. L'host può però scegliere qualsiasi missione.
-- Fino a quattro giocatori online (missioni 1 e 2: solo due). Si può entrare in una missione in corso, anche dopo una disconnessione. Se qualcuno esce, gli altri continuano. Nessuno l'ha ancora provato con tre o quattro giocatori veri.
+- Fino a quattro giocatori online (missioni 1 e 2: solo due). Si può entrare in una missione in corso, anche dopo una disconnessione. Se qualcuno esce, gli altri continuano. In tre si è già giocato; con quattro giocatori veri non l'ha ancora provato nessuno.
+- Novità della 0.5.1: la missione si ferma mentre scegli l'equipaggiamento. Prima continuava dietro la schermata e i nemici potevano colpire la tua squadra. La nuova scheda **EQUIPAGGIAMENTI** ha cinque spazi per salvare e l'**EQUIPAGGIAM. BASE** della missione. Inoltre il gioco non va più in crash dopo l'ultima missione in cooperativa online.
 - Novità della 0.5.0: altre due difficoltà, **ESTREMO** e **HARDCORE** (senza indicatori di salute né mappa). **TROVA UNA PARTITA** mostra un elenco delle partite aperte; con **CHI PUÒ UNIRSI** l'host sceglie tra giocatori invitati, amici o tutti, e può rimuovere un giocatore anche durante una missione (Esc). Nuovo trucco: veicoli invincibili. Entrare dall'elenco non è ancora stato provato tra due veri account Steam.
 - Novità della 0.4.2: sul PC di un giocatore il launcher dimenticava le impostazioni a ogni avvio, anche la lingua. Ora vengono salvate anche in un secondo posto. Se succede ancora, faccelo sapere. Il launcher non resta più davanti a tutte le altre finestre.
 - Novità della 0.4.1: in co-op, online e a schermo diviso, i nemici si comportano come in giocatore singolo. Nel gioco originale, più giocatori c'erano, prima ti notavano e più precise erano le loro granate.

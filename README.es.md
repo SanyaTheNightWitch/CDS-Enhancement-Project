@@ -12,10 +12,10 @@ Es un mod de aficionados, no oficial y sin terminar. Cuente con que haya errores
 - Su propia copia de Conflict: Desert Storm, la **versión de Steam o la de GOG**. No se incluye ningún archivo del juego.
 - Para el cooperativo, de dos a cuatro personas que tengan el juego y la misma versión del mod.
 
-Solo se ha probado en Windows 11 y en una Steam Deck. En el cooperativo en línea dos jugadores han terminado hasta ahora 5 de las 15 misiones (1, 2, 3, 4 y 5A); nadie ha terminado aún toda la campaña con él. El estado de cada misión está en GitHub, en la [hoja de ruta](ROADMAP.md) (en inglés). La versión de GOG le funciona a un jugador, pero nosotros no la tenemos. **Otras versiones del juego no están probadas.** Si el instalador no reconoce su copia, lo dice y no cambia nada. No hace falta una versión española: los textos y las voces de las misiones ya están en la versión de Steam.
+Solo se ha probado en Windows 11 y en una Steam Deck. En el cooperativo en línea se han terminado hasta ahora 13 de las 15 misiones (todas menos la 11A y la 11B), 11 de ellas entre tres jugadores. El estado de cada misión está en GitHub, en la [hoja de ruta](ROADMAP.md) (en inglés). La versión de GOG le funciona a un jugador, pero nosotros no la tenemos. **Otras versiones del juego no están probadas.** Si el instalador no reconoce su copia, lo dice y no cambia nada. No hace falta una versión española: los textos y las voces de las misiones ya están en la versión de Steam.
 
 ## Instalar
-La versión actual es la **0.5.0 beta**, marcada como «Latest» en [Releases](../../releases). Es más nueva que la 0.26: ahora las versiones tienen tres números. Todos los que jueguen juntos necesitan la 0.5.0.
+La versión actual es la **0.5.1 beta**, marcada como «Latest» en [Releases](../../releases). Es más nueva que la 0.26: ahora las versiones tienen tres números. Todos los que jueguen juntos necesitan la 0.5.1.
 
 **Windows**
 1. Descargue el archivo ZIP y descomprímalo.
@@ -64,7 +64,8 @@ Con mando: mantenga View (Share) y pulse la cruceta hacia arriba para abrir el t
 
 ## Conviene saber
 - En el cooperativo en línea **no se puede guardar**. El anfitrión puede elegir cualquier misión.
-- Hasta cuatro jugadores en línea (misiones 1 y 2: solo dos). Se puede entrar en una misión en curso, también tras una desconexión. Si alguien se va, los demás siguen jugando. Nadie lo ha probado aún con tres o cuatro jugadores reales.
+- Hasta cuatro jugadores en línea (misiones 1 y 2: solo dos). Se puede entrar en una misión en curso, también tras una desconexión. Si alguien se va, los demás siguen jugando. Ya se ha jugado con tres personas; con cuatro jugadores reales aún no lo ha probado nadie.
+- Nuevo en la 0.5.1: la misión se detiene mientras elige su equipamiento. Antes seguía detrás de la pantalla y los enemigos podían herir a su pelotón. La nueva pestaña **EQUIPAMIENTOS** tiene cinco ranuras para guardar y el **EQUIPO NORMAL** de la misión. Además, el juego ya no se cierra tras la última misión en el cooperativo en línea.
 - Nuevo en la 0.5.0: dos dificultades más, **EXTREMO** y **HARDCORE** (sin indicadores de salud ni mapa). **BUSCAR UNA PARTIDA** muestra una lista de partidas abiertas; con **QUIÉN PUEDE UNIRSE** el anfitrión elige entre jugadores invitados, amigos o todos, y puede quitar a un jugador también durante una misión (Esc). Nueva trampa: vehículos invencibles. Unirse desde la lista aún no se ha probado entre dos cuentas reales de Steam.
 - Nuevo en la 0.4.2: en el PC de un jugador, el lanzador olvidaba sus ajustes en cada inicio, también el idioma. Ahora se guardan además en un segundo lugar. Si aún ocurre, avísenos. El lanzador ya no se queda por encima de todas las demás ventanas.
 - Nuevo en la 0.4.1: en cooperativo, en línea y a pantalla dividida, los enemigos se comportan como en un jugador. En el juego original, cuantos más jugadores había, antes te descubrían y más precisas eran sus granadas.

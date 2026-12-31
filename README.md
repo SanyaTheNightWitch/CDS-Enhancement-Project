@@ -11,7 +11,7 @@
 ![The host's lobby with four players. Each row shows a name, a soldier, Steam or IP, the ping, and who is ready](docs/lobby.jpg)
 *The host's screen with four players. The names are made up.*
 
-**Current version: 0.5.0 beta.** An unfinished, unofficial fan mod, so expect bugs. Nobody has played with three or four real people yet.
+**Current version: 0.5.1 beta.** An unfinished, unofficial fan mod, so expect bugs. Three people have played it online from mission 3 to the end. Nobody has played with four real people yet.
 
 ### 📋 [Roadmap and testing](ROADMAP.md)
 Which missions are finished, what was tested and what wasn't, and what you can try for us.
@@ -25,6 +25,7 @@ Which missions are finished, what was tested and what wasn't, and what you can t
 
 **Enhancements**, in single player and co-op
 - **Two harder difficulties**: Extreme, and Hardcore without a HUD (new in 0.5.0)
+- **Save loadouts** in five slots, or take the mission's default one (new in 0.5.1)
 - **Call vehicles into any mission** and choose their paint. Tanks are aimed with the mouse
 - **Sandbox, free camera, weapon choice, mini map**, and C4 or mines in any mission
 - **Field of view, widescreen, controller support and a new launcher** (field of view and launcher are new in 0.4.0)
@@ -37,7 +38,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 You need your own copy of the game, the **Steam or GOG version**. No game files are included here.
 
 **Windows**
-1. Download `CDS-Enhancement-Project-0.5.0-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
+1. Download `CDS-Enhancement-Project-0.5.1-beta.zip` from [Releases](../../releases) (marked "Latest") and unzip it.
 2. Close the game, run `DesertStormModSetup.exe` and press **Install** (or **Update / repair** if you already have the mod).
    It finds the Steam version by itself; for GOG, choose the game's folder with **Browse**.
 3. Start the game as usual.
@@ -52,8 +53,8 @@ Windows may warn that the program isn't signed: **More info > Run anyway**. Only
 <details>
 <summary><b>Good to know before you install: versions, removing the mod, other copies of the game</b></summary>
 
-- **Everybody who plays together needs this same version.** It doesn't connect to 0.4.2 or any other version.
-- **Trouble with 0.5.0?** 0.3.3 beta stays on the [Releases](../../releases) page. To go back: press **Remove the mod** in the 0.5.0 setup, delete `HD Textures`
+- **Everybody who plays together needs this same version.** It doesn't connect to 0.5.0 or any other version.
+- **Trouble with 0.5.1?** 0.3.3 beta stays on the [Releases](../../releases) page. To go back: press **Remove the mod** in the 0.5.1 setup, delete `HD Textures`
   and `HD Models + Enhancements` from the game's `Mods` folder if you added them, then install 0.3.3. Everybody you play with has to go back too, and games saved with
   0.4.0 or newer may not load.
 - It takes the place of the version you have now. Your saved games and settings stay.
@@ -209,7 +210,7 @@ take 2 to 4 minutes. We haven't tried one that long yet.
 - **Going away? Pause first.** Without a pause you are out of the game after 10 seconds without a connection, for example when a Steam Deck goes
   to sleep.
 - **Films:** a film is skipped when everybody has pressed Enter, Space or A / Cross once. The votes are shown at the bottom right.
-- **Briefing:** each player chooses weapons for their own soldiers. The mission starts when all have pressed **READY**.
+- **Briefing:** each player chooses weapons for their own soldiers. The mission stands still until all have pressed **READY**. The tab **LOADOUTS** has five slots to save loadouts in, and **DEFAULT LOADOUT** for the mission's own.
 - **Cheats, vehicles, missions, free camera, sandbox:** only the host can use them, unless they allow it for everyone: settings of **HOST A GAME**, row **CHEATS**, or in a mission **F5 > CHEATS > Cheats for**. Tank settings, grenade arcs and the loadout are always each player's own.
 
 | Key | What it does |
@@ -250,7 +251,7 @@ The keys are the same as in co-op, see "Pause, films, briefing and keys" above.
 Everything else, like controller, tanks and sandbox: [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
 ## Tell us about problems
-Open an [issue](../../issues) and say it is about **0.5.0**. This helps us most:
+Open an [issue](../../issues) and say it is about **0.5.1**. This helps us most:
 
 - Which mission, how many players, and who was the host
 - What happened, and what you did just before

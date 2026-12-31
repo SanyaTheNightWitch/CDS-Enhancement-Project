@@ -12,10 +12,10 @@ Das ist eine unfertige, inoffizielle Fan-Mod. Rechnen Sie mit Fehlern.
 - Ihr eigenes Conflict: Desert Storm, die **Steam- oder die GOG-Version**. Es sind keine Spieldateien enthalten.
 - Für den Koop zwei bis vier Personen, die alle das Spiel besitzen und dieselbe Version der Mod haben.
 
-Getestet wurde nur unter Windows 11 und auf einem Steam Deck. Im Online-Koop haben zwei Spieler bisher 5 von 15 Einsätzen zu Ende gespielt (1, 2, 3, 4 und 5A); die ganze Kampagne hat noch niemand durchgespielt. Der Stand jedes Einsatzes steht auf GitHub im [Fahrplan](ROADMAP.md) (auf Englisch). Die GOG-Version funktioniert bei einem Spieler, wir selbst haben sie nicht. **Andere Versionen des Spiels, zum Beispiel die deutsche CD von 2002, sind nicht getestet.** Erkennt das Setup Ihr Spiel nicht, sagt es das und ändert nichts. Für Deutsch brauchen Sie keine deutsche Version: Die Texte und die Stimmen in den Einsätzen stecken schon in der Steam-Version.
+Getestet wurde nur unter Windows 11 und auf einem Steam Deck. Im Online-Koop wurden bisher 13 von 15 Einsätzen zu Ende gespielt (alle außer 11A und 11B), 11 davon zu dritt. Der Stand jedes Einsatzes steht auf GitHub im [Fahrplan](ROADMAP.md) (auf Englisch). Die GOG-Version funktioniert bei einem Spieler, wir selbst haben sie nicht. **Andere Versionen des Spiels, zum Beispiel die deutsche CD von 2002, sind nicht getestet.** Erkennt das Setup Ihr Spiel nicht, sagt es das und ändert nichts. Für Deutsch brauchen Sie keine deutsche Version: Die Texte und die Stimmen in den Einsätzen stecken schon in der Steam-Version.
 
 ## Installieren
-Die aktuelle Version ist **0.5.0 beta**, unter [Releases](../../releases) mit „Latest“ markiert. Sie ist neuer als 0.26: Versionen haben jetzt drei Zahlen. Alle, die zusammen spielen, brauchen 0.5.0.
+Die aktuelle Version ist **0.5.1 beta**, unter [Releases](../../releases) mit „Latest“ markiert. Sie ist neuer als 0.26: Versionen haben jetzt drei Zahlen. Alle, die zusammen spielen, brauchen 0.5.1.
 
 **Windows**
 1. Die ZIP-Datei herunterladen und entpacken.
@@ -64,7 +64,8 @@ Mit dem Controller: View (Share) halten und Steuerkreuz nach oben öffnet den Tr
 
 ## Gut zu wissen
 - Im Online-Koop kann man **nicht speichern**. Der Host kann aber jeden Einsatz wählen.
-- Es spielen bis zu vier Leute online (Einsatz 1 und 2: nur zwei). Freunde können in einen laufenden Einsatz einsteigen, auch wer herausgefallen ist. Geht einer, spielen die anderen weiter. Mit drei oder vier echten Spielern hat es noch niemand ausprobiert.
+- Es spielen bis zu vier Leute online (Einsatz 1 und 2: nur zwei). Freunde können in einen laufenden Einsatz einsteigen, auch wer herausgefallen ist. Geht einer, spielen die anderen weiter. Zu dritt wurde schon gespielt, mit vier echten Spielern hat es noch niemand ausprobiert.
+- Neu in 0.5.1: Der Einsatz steht still, solange Sie Ihre Ausrüstung wählen. Vorher lief er dahinter weiter, und Gegner konnten Ihren Trupp treffen. Der neue Reiter **AUSRÜSTUNGEN** hat fünf Plätze zum Speichern und die **STANDARDAUSRÜSTUNG** des Einsatzes. Und nach dem letzten Einsatz stürzt das Spiel im Online-Koop nicht mehr ab.
 - Neu in 0.5.0: Zwei schwerere Stufen, **EXTREM** und **HARDCORE** (ohne Anzeigen für Leben und Karte). **SPIEL SUCHEN** zeigt eine Liste offener Koop-Spiele; der Host legt mit **WER BEITRETEN KANN** fest, ob nur eingeladene Spieler, Freunde oder alle hineinkommen, und kann Spieler auch im Einsatz entfernen (Esc). Neuer Cheat: unzerstörbare Fahrzeuge. Der Beitritt über die Liste wurde noch nicht zwischen zwei echten Steam-Konten ausprobiert.
 - Neu in 0.4.2: Auf dem PC eines Spielers vergaß der Launcher bei jedem Start seine Einstellungen, auch die Sprache. Sie werden jetzt zusätzlich an einem zweiten Ort gespeichert. Falls es trotzdem noch passiert, sagen Sie uns bitte Bescheid. Der Launcher bleibt außerdem nicht mehr vor allen anderen Fenstern.
 - Neu in 0.4.1: Gegner sind im Koop, online und im geteilten Bildschirm, wie im Einzelspieler. Im Original bemerkten sie einen schneller und warfen Granaten genauer, je mehr Spieler dabei waren.

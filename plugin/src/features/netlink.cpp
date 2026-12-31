@@ -1690,6 +1690,7 @@ void Take(int delay) {
     uint32_t& have = g_have[g_me];
     g_folded = have > g_tick + delay;
     if (g_folded) g_fold = now;
+    else features::ScreenSent();
     while (have <= g_tick + delay) {
         g_inputs[g_me][have++ % kKeep] = now;
         memset(now.button[0], 0, sizeof now.button[0]), memset(now.button[2], 0, sizeof now.button[2]);

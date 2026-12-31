@@ -192,6 +192,7 @@ void TimeCarry(float& hour, int32_t& ruled, bool put);   // timeofday.cpp: the h
 void CloseLoadout(int player);        // online: he is gone
 void UseKits(const char (&kits)[4][kKitText], int team);   // the session's, for both PCs; team 0 SAS, 1 US
 void ReadScreen(uint16_t& keys, uint16_t& spot);   // this PC's player on the open loadout screen, to be sent
+void ScreenSent();                                 // what ReadScreen gave goes out with this frame
 bool NetScreen(int player, uint16_t& keys, uint16_t& spot);
 bool PlainTest();                  // a test run without films and briefings (DS_BRIEF: with them)
 void OnFrameLoadoutDev();   // dev: F8 spawns an MP5SD, F7 swaps the uniform (loadout.cpp)

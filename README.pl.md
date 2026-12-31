@@ -12,10 +12,10 @@ To nieukończony, nieoficjalny mod fanowski. Spodziewaj się błędów.
 - Własnej kopii Conflict: Desert Storm, **w wersji Steam lub GOG**. Mod nie zawiera żadnych plików gry.
 - Do kooperacji: od dwóch do czterech osób, które mają grę i tę samą wersję moda.
 
-Mod sprawdzono tylko w Windows 11 i na Steam Decku. W kooperacji online dwóch graczy ukończyło dotąd 5 z 15 misji (1, 2, 3, 4 i 5A); nikt nie przeszedł z nim jeszcze całej kampanii. Stan każdej misji jest na GitHubie, w [planie prac](ROADMAP.md) (po angielsku). Wersja GOG działa u jednego gracza, sami jej nie mamy. **Innych wersji gry nie sprawdzano.** Jeśli instalator nie rozpozna gry, powie o tym i niczego nie zmieni. Polska wersja gry nie jest potrzebna: polskie teksty są już w plikach wersji Steam.
+Mod sprawdzono tylko w Windows 11 i na Steam Decku. W kooperacji online ukończono dotąd 13 z 15 misji (wszystkie oprócz 11A i 11B), w tym 11 we trzech graczy. Stan każdej misji jest na GitHubie, w [planie prac](ROADMAP.md) (po angielsku). Wersja GOG działa u jednego gracza, sami jej nie mamy. **Innych wersji gry nie sprawdzano.** Jeśli instalator nie rozpozna gry, powie o tym i niczego nie zmieni. Polska wersja gry nie jest potrzebna: polskie teksty są już w plikach wersji Steam.
 
 ## Instalacja
-Aktualna wersja to **0.5.0 beta**, oznaczona „Latest” na stronie [Releases](../../releases). Jest nowsza niż 0.26: wersje mają teraz trzy liczby. Wszyscy, którzy grają razem, potrzebują wersji 0.5.0.
+Aktualna wersja to **0.5.1 beta**, oznaczona „Latest” na stronie [Releases](../../releases). Jest nowsza niż 0.26: wersje mają teraz trzy liczby. Wszyscy, którzy grają razem, potrzebują wersji 0.5.1.
 
 **Windows**
 1. Pobierz plik ZIP i rozpakuj go.
@@ -64,7 +64,8 @@ Na kontrolerze: przytrzymaj View (Share) i naciśnij krzyżak w górę, aby otwo
 
 ## Warto wiedzieć
 - W kooperacji online **nie można zapisywać gry**. Gospodarz może jednak wybrać dowolną misję.
-- Online gra do czterech graczy (misje 1 i 2: tylko dwóch). Do trwającej misji można dołączyć, także po utracie połączenia. Gdy ktoś wyjdzie, pozostali grają dalej. Nikt jeszcze nie sprawdził gry z trzema lub czterema prawdziwymi graczami.
+- Online gra do czterech graczy (misje 1 i 2: tylko dwóch). Do trwającej misji można dołączyć, także po utracie połączenia. Gdy ktoś wyjdzie, pozostali grają dalej. We trzech już grano, ale nikt jeszcze nie sprawdził gry z czterema prawdziwymi graczami.
+- Nowość w 0.5.1: misja stoi w miejscu, gdy wybierasz wyposażenie. Wcześniej toczyła się dalej za ekranem i wrogowie mogli trafić twoją drużynę. Nowa karta **ZESTAWY** ma pięć miejsc do zapisu oraz **DOMYŚLNY ZESTAW** misji. Poza tym w kooperacji online gra nie wyłącza się już z błędem po ostatniej misji.
 - Nowość w 0.5.0: dwa trudniejsze poziomy, **EKSTREMALNY** i **HARDCORE** (bez wskaźników zdrowia i mapy). **ZNAJDŹ GRĘ** pokazuje listę otwartych gier; w wierszu **KTO MOŻE DOŁĄCZYĆ** gospodarz wybiera: zaproszeni gracze, znajomi albo wszyscy, i może usunąć gracza także w trakcie misji (Esc). Nowe ułatwienie: niezniszczalne pojazdy. Dołączania z listy nie sprawdzono jeszcze między dwoma prawdziwymi kontami Steam.
 - Nowość w 0.4.2: na komputerze jednego z graczy launcher przy każdym uruchomieniu zapominał ustawienia, także język. Teraz są zapisywane również w drugim miejscu. Jeśli to się nadal zdarza, daj nam znać. Launcher nie pozostaje już na wierzchu wszystkich innych okien.
 - Nowość w 0.4.1: w kooperacji, online i na podzielonym ekranie, wrogowie zachowują się jak w grze jednoosobowej. W oryginale im więcej było graczy, tym szybciej cię zauważali i tym celniej rzucali granatami.

@@ -161,6 +161,14 @@ dashed line shows its way and a ring where it lands; red means it goes off in th
 air. Let go to throw. Changing the weapon calls it off. Each player chooses for
 themselves, also in co-op; it isn't there in split screen.
 Weapons: choose them in the briefing before a mission, or with F7 during one.
+The game stands still meanwhile. On the SQUAD tab, R (Triangle / Y) opens the
+LOADOUTS tab:
+- DEFAULT LOADOUT is what the mission itself gives your soldiers. The next
+  missions then start with theirs, too. After loading a saved game it is empty.
+- LAST USED is the loadout you had last.
+- SLOT 1 to 5: R (Triangle / Y) saves your soldiers' uniforms, weapons and
+  amounts there, Enter (Cross / A) takes them. Weapons a mission doesn't have are
+  left out. In co-op a slot is for your own soldiers. The slots stay on your PC.
 
 ## 5 Tanks
 
@@ -314,7 +322,7 @@ Everybody needs the game in their own Steam account.
 - Cutscenes play for everybody. To skip one, everybody presses Enter, Space or
   Enter (pad: A / Cross) once. The vote is shown at the bottom right.
 - The briefing comes up for everybody. Each player looks through it and changes
-  their own soldiers; the mission starts when all have pressed READY.
+  their own soldiers; the mission stands still until all have pressed READY.
   All weapons the mission can load are there to choose.
 - F7 (or "Change loadout" in the F5 menu) changes your soldiers' weapons during
   a mission. The game stands still for everybody until you are done.
@@ -385,18 +393,18 @@ are welcome to try it, but we haven't tested it with this mod.
   can pick any mission, so the ones you finished don't have to be played again.
 - Old saves from the middle of a mission can crash the game while loading, if
   the mod has changed that mission since. Start the mission again instead.
-- This is a beta. With older versions two people have finished 5 of the
-  15 missions in co-op (1, 2, 3, 4 and 5A). Nobody has finished one with three or
-  four players yet.
+- This is a beta. With older versions people have finished 13 of the 15 missions
+  in co-op, all but 11A and 11B, 11 of them with three players. Nobody has
+  finished one with four players yet.
 - If the host leaves, co-op ends for everybody.
 - Missions 1 and 2 are for two players only.
 - Joining a running game: tried up to 2 minutes into a mission, in missions 1, 4,
   5A, 5B, 6, 8 and 10. Later and elsewhere it may take long or go wrong.
 - Joining through FIND A GAME hasn't been tried between two real Steam accounts
   yet, only with a stand-in for Steam.
-- Two people have played over the internet, by Steam invite and on a Steam Deck,
-  and it worked. Not tried yet: three or four real people, Steam invites with more
-  than two players, going on with CONTINUE after a mission with four players.
+- Two and three people have played over the internet by Steam invite, two of them
+  also with a Steam Deck, and it worked. Not tried yet: four real people, and
+  going on with CONTINUE after a mission with four players.
 - The invite is answered in Steam's chat or friends window. Steam's overlay
   inside the game may not open.
 - "THE TWO GAMES DIFFERED - BACK IN STEP": the games had drifted apart, and

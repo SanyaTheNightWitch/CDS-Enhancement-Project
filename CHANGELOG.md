@@ -1,5 +1,19 @@
 # Changes
 
+## 0.5.1 beta
+Everybody who plays together needs this version; it doesn't connect to 0.5.0 or older ones.
+
+New
+- Loadout screen: new tab **LOADOUTS** with five slots to save your squad's loadout in and take it from, before a mission and with F7 during one. On the squad page, R (Triangle / Y) opens it. In co-op a slot is for your own soldiers. The slots stay on your PC
+- **DEFAULT LOADOUT** on the same tab gives your soldiers what the mission itself gives them, as in the original game. The next missions then start with theirs, too
+
+Fixed
+- The mission no longer goes on behind the loadout screen. Enemies could see and hit your squad while you were still choosing, before a mission and with F7. Now everything stands still until you start (online: until everybody is ready), also while the mission's overview film plays
+- Online co-op: the game crashed after the last mission (12B), when the closing film began. Now the film plays and everybody gets back to the main menu. Reported by a group of three who had played from mission 3 to the end
+
+Changed
+- SAVED LOADOUT and UNDO on the squad page are gone. The last loadout you used is on the LOADOUTS tab as LAST USED
+
 ## 0.5.0 beta
 Made from the suggestions in our Discord. Everybody who plays together needs this version; it doesn't connect to 0.4.2 or older ones.
 

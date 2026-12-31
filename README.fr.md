@@ -12,10 +12,10 @@ C'est un mod de fans, non officiel et inachevé. Attendez-vous à des bugs.
 - Votre propre exemplaire de Conflict: Desert Storm, **version Steam ou GOG**. Aucun fichier du jeu n'est fourni.
 - Pour la coopération, deux à quatre personnes qui possèdent toutes le jeu et ont la même version du mod.
 
-Le mod n'a été testé que sous Windows 11 et sur un Steam Deck. En coopération en ligne, deux joueurs ont terminé 5 des 15 missions jusqu'ici (1, 2, 3, 4 et 5A) ; personne n'a encore fini toute la campagne avec. L'état de chaque mission est sur GitHub, dans la [feuille de route](ROADMAP.md) (en anglais). La version GOG fonctionne chez un joueur, mais nous ne l'avons pas nous-mêmes. **Les autres versions du jeu ne sont pas testées.** Si l'installateur ne reconnaît pas votre jeu, il le dit et ne change rien. Pas besoin d'une version française : les textes et les voix des missions se trouvent déjà dans la version Steam.
+Le mod n'a été testé que sous Windows 11 et sur un Steam Deck. En coopération en ligne, 13 des 15 missions ont été terminées jusqu'ici (toutes sauf 11A et 11B), dont 11 à trois joueurs. L'état de chaque mission est sur GitHub, dans la [feuille de route](ROADMAP.md) (en anglais). La version GOG fonctionne chez un joueur, mais nous ne l'avons pas nous-mêmes. **Les autres versions du jeu ne sont pas testées.** Si l'installateur ne reconnaît pas votre jeu, il le dit et ne change rien. Pas besoin d'une version française : les textes et les voix des missions se trouvent déjà dans la version Steam.
 
 ## Installer
-La version actuelle est la **0.5.0 beta**, marquée « Latest » sous [Releases](../../releases). Elle est plus récente que la 0.26 : les versions ont maintenant trois nombres. Tous ceux qui jouent ensemble ont besoin de la 0.5.0.
+La version actuelle est la **0.5.1 beta**, marquée « Latest » sous [Releases](../../releases). Elle est plus récente que la 0.26 : les versions ont maintenant trois nombres. Tous ceux qui jouent ensemble ont besoin de la 0.5.1.
 
 **Windows**
 1. Téléchargez le fichier ZIP et décompressez-le.
@@ -64,7 +64,8 @@ Ne donnez votre adresse qu'à des personnes de confiance. Le plus sûr est de ne
 
 ## Bon à savoir
 - **Pas de sauvegarde** en coopération en ligne. L'hôte peut toutefois choisir n'importe quelle mission.
-- Jusqu'à quatre joueurs en ligne (missions 1 et 2 : deux seulement). On peut rejoindre une mission en cours, aussi après une déconnexion. Si quelqu'un part, les autres continuent. Personne n'a encore essayé à trois ou quatre vrais joueurs.
+- Jusqu'à quatre joueurs en ligne (missions 1 et 2 : deux seulement). On peut rejoindre une mission en cours, aussi après une déconnexion. Si quelqu'un part, les autres continuent. On y a déjà joué à trois ; personne n'a encore essayé à quatre vrais joueurs.
+- Nouveau dans la 0.5.1 : la mission s'arrête pendant que vous choisissez votre équipement. Avant, elle continuait derrière l'écran et les ennemis pouvaient toucher votre escouade. Le nouvel onglet **EQUIPEMENTS** a cinq emplacements de sauvegarde et l'**EQUIPEMENT NORMAL** de la mission. Et le jeu ne plante plus après la dernière mission en coopération en ligne.
 - Nouveau dans la 0.5.0 : deux difficultés de plus, **EXTREME** et **HARDCORE** (sans affichage de la santé ni de la carte). **TROUVER UNE PARTIE** montre une liste des parties ouvertes ; avec **QUI PEUT REJOINDRE**, l'hôte choisit entre joueurs invités, amis ou tout le monde, et il peut retirer un joueur même pendant une mission (Échap). Nouvelle triche : véhicules invincibles. Rejoindre par la liste n'a pas encore été essayé entre deux vrais comptes Steam.
 - Nouveau dans la 0.4.2 : sur le PC d'un joueur, le lanceur oubliait ses réglages à chaque démarrage, la langue aussi. Ils sont maintenant enregistrés aussi à un second endroit. Si cela arrive encore, dites-le-nous. Le lanceur ne reste plus au premier plan devant toutes les autres fenêtres.
 - Nouveau dans la 0.4.1 : en coopération, en ligne et en écran partagé, les ennemis se comportent comme en solo. Dans le jeu original, plus il y avait de joueurs, plus ils vous remarquaient vite et plus leurs grenades étaient précises.

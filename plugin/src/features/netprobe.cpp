@@ -215,7 +215,10 @@ int features::ProbeFps() {
     }
     return g_fps ? g_fps : g_sync ? 60 : 0;
 }
-bool features::PlainTest() { static const bool films = testenv("DS_BRIEF") != nullptr; return ProbeTest() && !films; }
+bool features::PlainTest() {   // DS_OUTRO: only the ending film is played
+    static const bool films = testenv("DS_BRIEF") != nullptr, outro = testenv("DS_OUTRO") != nullptr;
+    return ProbeTest() && !films && !(outro && _strnicmp(reinterpret_cast<const char*>(0x606880), "outro", 5) == 0);
+}
 bool features::ProbeTest() { return ProbeFps() && g_fps > 0; }
 bool features::ProbeClock() { return g_level; }
 
@@ -506,7 +509,29 @@ void LogCarried() {
         }
 }
 
+// A player's place (input block +0x310) keeps the soldier of the last level until the new one gives it another. The ending film (Outro) has no
+// squad and never does: the pointer goes on to memory that is free, and whoever looked at him there (the name tag, 0.5.0: everybody crashed after
+// the last mission online) read rubbish. So in a level's first frame, before anything looks: who isn't in this level is let go, as the game does (0x44F260).
+void DropGhosts() {
+    static uint32_t seen = 0;
+    auto* mgr = *reinterpret_cast<uint8_t**>(kManager);
+    if (seen == features::LevelStarts() || !mgr || *reinterpret_cast<int8_t*>(0x60EC8C) != 0) return;
+    seen = features::LevelStarts();
+    auto** lists = *reinterpret_cast<uint8_t***>(mgr + 4);
+    for (int i = 0; i < 4; ++i) {
+        auto* block = reinterpret_cast<uint8_t*>(0x60F5B8 + i * 0x478);
+        auto*& man = *reinterpret_cast<uint8_t**>(block + 0x310);
+        if (!man) continue;
+        bool here = false;
+        for (int team = 0; lists && mgr[0x11] > 1 && team < mgr[0x10] && !here; ++team)
+            for (uint8_t* s = lists[team * mgr[0x11] + 1]; s && !here; s = *reinterpret_cast<uint8_t**>(s + 0x14)) here = s == man;
+        if (here) continue;
+        dslog::Write("Player slot %d: its soldier isn't in this level, let go", i + 1);
+        man = nullptr, *reinterpret_cast<uint32_t*>(block + 0x374) = 0;
+    }
+}
 void features::ProbeFrame() {   // before each frame
+    DropGhosts();
     if (!g_level) return;
     ++g_tick, g_calls = 0;
     void* mgr = *reinterpret_cast<void**>(kManager);
