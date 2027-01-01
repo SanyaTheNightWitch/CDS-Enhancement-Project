@@ -9,7 +9,7 @@
 // (never past 50, never nothing). Some men took 20 s to bring a heavy rifle down again (2.4 degrees a second for the Barrett), which
 // only that fault hid: 25 degrees a second more. The rest as it was.
 //
-// HOLD BREATH: X, or the left stick pressed (unless ZOOM is on it, the Classic layout), while looking through the scope. FUN_0044f400
+// HOLD BREATH: X, the key of the weapon list (Shift, as in other games: it doesn't open the list in a sniper's scope), or the left stick pressed (unless ZOOM is on it, the Classic layout), while looking through the scope. FUN_0044f400
 // (block; how fast he steadies himself) makes a circle of a size (0x44F62C) that the view follows on a soft spring (+0x334, speed
 // +0x34C). Held: a tenth of the size, and the view goes to the middle within about half a second. Nothing of our own is remembered
 // between frames, and online the key comes with the player's input (kHoldBreath): alike on both PCs.
@@ -113,6 +113,31 @@ bool Holds(uint8_t* block, int player, int action) {
     return features::GameFocused() && (((At<uint32_t>(block, 0x38) & 1) && KeyOf(player, action)) || PadOf(player, player == 0 ? 0 : features::CoopJoystick(player), action));
 }
 
+// Looking through a sniper rifle's scope, the keyboard's weapon list key holds the breath and the list stays shut, until the key is let go (and
+// a moment more, for the game's own "released"). Asked on the PC of whoever presses it: online the answer travels with his input.
+constexpr int kWeaponList = 43;
+bool Scoped(uint8_t* block) {
+    auto* man = At<uint8_t*>(block, 0x310);
+    return man && At<uint8_t*>(block, 0x30) && At<int>(block, 0x318) == 1 && reinterpret_cast<int(__thiscall*)(void*)>(0x44D170)(block) && PlayersSniper(man);
+}
+}  // namespace
+bool features::BreathByListKey(void* of) {
+    auto* block = static_cast<uint8_t*>(of);
+    const uint32_t slot = (reinterpret_cast<uint32_t>(block) - kBlock0) / kBlockSize;
+    static bool on[4] = {};
+    static DWORD last[4] = {};
+    if (slot >= 4 || !(At<uint32_t>(block, 0x38) & 1)) return false;
+    const DWORD now = GetTickCount();
+    const bool was = on[slot];
+    if (GameFocused() && KeyOf(At<int>(block, 0x3C0), kWeaponList)) {
+        if (!on[slot]) on[slot] = Scoped(block);
+        last[slot] = now;
+    } else if (now - last[slot] > 100) on[slot] = false;
+    if (was != on[slot] && testenv("DS_PROBE")) dslog::Write("Test: breath by the list's key %s", on[slot] ? "on" : "off");
+    return on[slot];
+}
+namespace {
+
 float g_size = 1.0f;   // set before every call of the game's function, for that call
 __declspec(naked) void SizeStub() {   // instead of fmul [1/3]; the size is the caller's [esp + 0xC]
     __asm {
@@ -130,7 +155,7 @@ void __fastcall Sway(uint8_t* block, void*, float much) {
     float a, b, c, d;
     bool held;
     if (features::NetCam(player, keys, a, b, c, d)) held = (keys & features::kHoldBreath) != 0;
-    else held = features::NetPlayers() < 2 && Holds(block, player, padlayout::kBreath);
+    else held = features::NetPlayers() < 2 && (Holds(block, player, padlayout::kBreath) || features::BreathByListKey(block));
     g_size = held ? kSteady : 1.0f;
     reinterpret_cast<void(__thiscall*)(void*, float)>(kSway)(block, much);
     if (!held) return;
@@ -269,7 +294,8 @@ void features::DrawScopeHint() {
     std::string text = button(25, 10, lang::Tr("Mouse wheel")) + "  " + lang::Tr("Zoom in");
     if (PlayersSniper(man)) {
         const char* icon = ControlIconText(0, padlayout::kBreath);
-        const std::string key = icon ? icon : ActionKeys(padlayout::kBreath);
+        std::string key = icon ? icon : ActionKeys(padlayout::kBreath);
+        if (const std::string list = ActionKeys(kWeaponList); KeyboardInUse() && list != "-" && list != key) key = key == "-" ? list : list + " / " + key;
         if (KeyboardInUse() ? key != "-" : padlayout::ButtonOf(padlayout::Get(0), padlayout::kBreath) >= 0) text += "      " + button(padlayout::kBreath, 9, key.c_str()) + "  " + lang::Tr("Hold breath");
     }
     net::Hint(text.c_str());

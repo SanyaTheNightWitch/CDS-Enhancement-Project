@@ -79,7 +79,7 @@ void features::ApplyLocalTestSide() {
     unsigned long process = 0;
     if (!v || sscanf(v, "%d,%lu", &g_port, &process) != 2) return;
     g_other = OpenProcess(SYNCHRONIZE, FALSE, process), g_otherId = process;
-    if (!g_other) ExitProcess(0);
+    if (!g_other) features::EndProcess(0);
     g_side = 2;
 }
 void features::ApplyLocalTest() {

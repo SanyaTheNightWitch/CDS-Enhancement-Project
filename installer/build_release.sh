@@ -2,7 +2,7 @@
 # Builds release/CDS-Enhancement-Project-<version>[-debug].zip out of an already built plugin (plugin/build-clean or plugin/build).
 # build_release.sh <plugin source, configured> <PivotalModKit> <built Mods folder> <unzipped dgVoodoo 2 download>
 set -e
-here="$(cd "$(dirname "$0")" && pwd)"; psx="$1"; kit="$2"; mods="$3"; dgv="$4"; ver="${VER:-0.5.1-beta}"   # LABEL="Multi-language test": a test version, called that instead of by its number
+here="$(cd "$(dirname "$0")" && pwd)"; psx="$1"; kit="$2"; mods="$3"; dgv="$4"; ver="${VER:-0.6.0-beta}"   # LABEL="Multi-language test": a test version, called that instead of by its number
 out="$here/../release"; t="$(mktemp -d)"; name="CDS-Enhancement-Project-$ver"; title="${ver/-/ }"; [ -z "$LABEL" ] || { title="$LABEL"; name="CDS-Enhancement-Project-$(echo "$LABEL" | tr "A-Z " "a-z-")"; }
 case "${EDITION:-clean}" in   # clean: for players. debug: the same with the test tools (the two can play together)
   clean) build="$psx/build-clean"; note="" ;; debug) build="$psx/build"; name="$name-debug"; note=" - DEBUG VERSION" ;; *) echo "EDITION is clean or debug"; exit 1 ;; esac

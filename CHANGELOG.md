@@ -1,5 +1,31 @@
 # Changes
 
+## 0.6.0 beta
+Everybody who plays together needs this version; it doesn't connect to 0.5.1 or older ones.
+
+New
+- **Eight camouflage uniforms** on the loadout screen, for each of the four soldiers: SAS WOODLAND, SAND, OLIVE and BLACK, DELTA DESERT, WOODLAND, NIGHT and BLACK. Hats, backpacks and pouches change with them. They are painted on your PC from the game's own uniforms, once at the first start (a few seconds)
+- **MEDIKITS** on the loadout screen: how many each soldier carries, 0 to 20 (the game gives 6)
+- **GEAR** on the loadout screen: night vision goggles and binoculars for any soldier, in any mission
+- **TIME OF DAY** is a slider now, in steps of half an hour, in every mission: campaign, split screen, online (the host chooses), custom missions and boot camp
+- New cheat **MAX EXPERIENCE**, in the CHEATS menu and under **F5 > CHEATS**: your soldiers have the highest rank and are trained with every weapon. In split screen and online each player has his own switch, for his own soldiers (online, guests only if the host allows cheats for everyone). What your soldiers have earned themselves stays as it is
+
+Fixed
+- Aiming got stuck near walls, most of all with rocket launchers and long rifles: as soon as the muzzle was close to something, you could not aim higher or lower or turn further. Now you can
+- The camera behind your soldier jumped back and forth along walls and looked into them. It now keeps some distance, comes in at once and goes out again slowly, and the view no longer tips down
+- Online: looking up and down quickly, the view got stuck and then jumped back. It now moves the way it does when you play alone
+- The gunner of a tank or another tracked vehicle was blinded by a white screen with every shot, machine guns included. That is gone, and in the first person view from a seat you no longer see your own muzzle flash and smoke. The other players still do
+- The drive wheels at the back of the Abrams wobbled when it drove. They were up to 2 cm off their axle. Also with the HD Pack
+- Windows: after you closed the game, it could stay behind without a window, so Steam thought it was still running, or crash while closing
+- The Skorpion hurt and killed the soldier who fired it: its barrel is so short that the shots hit his own left hand
+- Steam Deck and Linux: the game stood still for several seconds at the first picture and when the loadout screen opened for the first time, and online everybody had to wait
+- Online: typing your name or an address also moved the menu. Press Enter on the row, type, and press Enter again; Esc leaves it as it was
+- Keyboard: Shift in a sniper scope opened the weapon list. In the scope it now holds your breath, like X, and the list stays shut. Outside the scope it opens the list as before
+- Two anti-tank mines could be chosen, one of them huge. Only the normal one is left
+- The difficulty screen showed only three rows, so EXTREME and HARDCORE were hidden in single player and split screen. Reported in our Discord
+- The chosen time of day now also works in online missions, split screen and custom missions
+- Long uniform names no longer run out of the squad list
+
 ## 0.5.1 beta
 Everybody who plays together needs this version; it doesn't connect to 0.5.0 or older ones.
 

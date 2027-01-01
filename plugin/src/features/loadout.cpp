@@ -502,7 +502,12 @@ void* __cdecl NewHlo(uint8_t* record) {
     return obj;
 }
 
+// The game has two anti-tank mines: one 20 cm across, which the missions hand out, and one of 48 cm, which nobody gets. Only the small one is offered,
+// and a kit that still has the big one gets it instead.
+constexpr char kBigMine[] = "US_WPN_MineAntiTank", kMine[] = "US_WPN_MineAntiTank_Small";
+
 void* SpawnWeapon(const char* stat) {
+    if (!_stricmp(stat, kBigMine)) stat = kMine;
     if (g_weaponRecord.empty()) return nullptr;
     std::vector<uint8_t> rec = g_weaponRecord;
     char* name = reinterpret_cast<char*>(rec.data() + 0xAB);
@@ -529,8 +534,11 @@ void* SpawnWeapon(const char* stat) {
     return obj;
 }
 
-// C4 is set off with a separate item, "C4Detonator", which the game only makes in missions that have C4 of their own.
-uint8_t* FindDetonator(uint8_t* soldier) {
+// Equipment (Inven.txt) the loadout screen and C4 need, made without a record of the level's: name, stat type, model.
+struct Equipment { const char* id; int type; const char* model; };
+constexpr Equipment kDetonator = {"C4Detonator", 9, "Detonator01_C4"}, kMedikit = {"MediKit", 8, "MediKit"},
+                    kGear[] = {{"Night_Vision_Goggles", 17, "AN_NightVisionGoggles"}, {"Binoculars", 16, "Binoculars"}};
+uint8_t* FindEquipment(uint8_t* soldier, const char* what) {
     auto* inv = *reinterpret_cast<uint8_t**>(soldier + 0x26B8);
     for (int k = 0; inv && k < 25; ++k) {
         auto* it = *reinterpret_cast<uint8_t**>(inv + 4 * k);
@@ -538,30 +546,34 @@ uint8_t* FindDetonator(uint8_t* soldier) {
         __try {
             const auto* def = *reinterpret_cast<const uint8_t* const*>(it + 0x24);
             const char* id = def ? *reinterpret_cast<const char* const*>(def + 4) : nullptr;
-            if (id && _stricmp(id, "C4Detonator") == 0) return it;
+            if (id && _stricmp(id, what) == 0) return it;
         } __except (EXCEPTION_EXECUTE_HANDLER) {
         }
     }
     return nullptr;
 }
+// C4 is set off with a separate item, "C4Detonator", which the game only makes in missions that have C4 of their own.
+uint8_t* FindDetonator(uint8_t* soldier) { return FindEquipment(soldier, kDetonator.id); }
 
-void GiveDetonator(uint8_t* soldier) {
-    if (FindDetonator(soldier)) return;
+bool GiveEquipment(uint8_t* soldier, const Equipment& e) {
+    if (FindEquipment(soldier, e.id)) return true;
     static std::vector<uint8_t> rec;
     rec.assign(kRecordSize, 0);
     *reinterpret_cast<int*>(rec.data()) = -1;          // no scene object
-    strcpy_s(reinterpret_cast<char*>(rec.data() + 0xAB), 0x20, "C4Detonator");
-    *reinterpret_cast<int*>(rec.data() + 0xD0) = 9;    // its stat type
-    strcpy_s(reinterpret_cast<char*>(rec.data() + 0x1C), 0x44, "Detonator01_C4");   // the model (blank = none, an error)
+    strcpy_s(reinterpret_cast<char*>(rec.data() + 0xAB), 0x20, e.id);
+    *reinterpret_cast<int*>(rec.data() + 0xD0) = e.type;
+    strcpy_s(reinterpret_cast<char*>(rec.data() + 0x1C), 0x44, e.model);   // (blank = none, an error)
     void* obj = reinterpret_cast<NewHloFn>(kNewHlo)(rec.data());
-    dslog::Write("Loadout: C4 detonator %s", obj ? "made" : "can't be made");
-    if (!obj) return;
+    dslog::Write("%sLoadout: %s %s", obj ? "" : "[fail] ", e.id, obj ? "made" : "can't be made");
+    if (!obj) return false;
     reinterpret_cast<void(__cdecl*)(void*)>(0x495EC0)(obj);
     reinterpret_cast<void(__thiscall*)(void*, void*, int)>(0x54A3E0)(*reinterpret_cast<void**>(0x63C930), nullptr, 0);
     g_kitSwapping = true;
     reinterpret_cast<void(__thiscall*)(void*, void*, int, int)>(0x4314D0)(soldier, obj, 0, 0);
     g_kitSwapping = false;
+    return true;
 }
+void GiveDetonator(uint8_t* soldier) { GiveEquipment(soldier, kDetonator); }
 
 void GiveWeapon(uint8_t* soldier, uint8_t* item, int mags, bool hold = true) {
     using AddItem = void(__thiscall*)(void*, void*, int, int);
@@ -722,7 +734,7 @@ std::vector<std::string> features::KitWeaponIds() {
 std::vector<std::string> features::KitChoices(int slot) {
     std::vector<std::string> out;
     auto add = [&](const std::string& w) {
-        if (KitSlotOf(w.c_str()) == slot && Available(w) &&
+        if (_stricmp(w.c_str(), kBigMine) && KitSlotOf(w.c_str()) == slot && Available(w) &&
             std::find_if(out.begin(), out.end(), [&](const std::string& o) { return _stricmp(o.c_str(), w.c_str()) == 0; }) == out.end())
             out.push_back(w);
     };
@@ -828,6 +840,34 @@ bool features::KitSwap(void* soldier, void* oldItem, const std::string& weapon, 
     return true;
 }
 
+// Medikits: one item, however many; how many uses are left is on the soldier (+0x2DA0), not on the item (0x4A4AE0).
+int features::KitMedikits(void* soldier) {
+    auto* s = static_cast<uint8_t*>(soldier);
+    return FindEquipment(s, kMedikit.id) ? std::max(0, *reinterpret_cast<int*>(s + 0x2DA0)) : 0;
+}
+void features::SetKitMedikits(void* soldier, int n) {
+    auto* s = static_cast<uint8_t*>(soldier);
+    uint8_t* item = FindEquipment(s, kMedikit.id);
+    if (n > 0 && !item && (!GiveEquipment(s, kMedikit) || !(item = FindEquipment(s, kMedikit.id)))) return;
+    if (item && n <= 0) reinterpret_cast<void(__thiscall*)(void*, void*, int, int)>(0x4318A0)(s, item, 0, 0);
+    else if (item) *reinterpret_cast<int*>(item + 0x54) = n;
+    *reinterpret_cast<int*>(s + 0x2DA0) = std::max(0, n);
+}
+// Night vision goggles (1) and binoculars (2).
+int features::KitGear(void* soldier) {
+    int has = 0;
+    for (int k = 0; k < 2; ++k) has |= FindEquipment(static_cast<uint8_t*>(soldier), kGear[k].id) ? 1 << k : 0;
+    return has;
+}
+void features::SetKitGear(void* soldier, int want) {
+    auto* s = static_cast<uint8_t*>(soldier);
+    for (int k = 0; k < 2; ++k) {
+        uint8_t* item = FindEquipment(s, kGear[k].id);
+        if ((want >> k & 1) && !item) GiveEquipment(s, kGear[k]);
+        else if (!(want >> k & 1) && item) reinterpret_cast<void(__thiscall*)(void*, void*, int, int)>(0x4318A0)(s, item, 0, 0);
+    }
+}
+
 // A weapon for a soldier outside the kit system (followers.cpp: Franklin's / the Emir's pistol), in his hands, not
 // counted as an unlock.
 void* features::GiveSpawnedWeapon(void* soldier, const char* weapon, int mags) {
@@ -839,17 +879,9 @@ void* features::GiveSpawnedWeapon(void* soldier, const char* weapon, int mags) {
     return item;
 }
 
-// A MediKit (cloned from the level's first MediKit record) into a soldier's inventory.
-bool features::GiveSpawnedMedikit(void* soldier) {
-    if (g_medikitRecord.empty()) return false;
-    std::vector<uint8_t> rec = g_medikitRecord;
-    void* obj = reinterpret_cast<NewHloFn>(kNewHlo)(rec.data());
-    if (!obj) return false;
-    reinterpret_cast<void(__cdecl*)(void*)>(0x495EC0)(obj);
-    g_kitSwapping = true;
-    reinterpret_cast<void(__thiscall*)(void*, void*, int, int)>(0x4314D0)(soldier, obj, 0, 0);
-    g_kitSwapping = false;
-    return true;
+bool features::GiveSpawnedMedikit(void* soldier) {   // Franklin's and the Emir's
+    if (!KitMedikits(soldier)) SetKitMedikits(soldier, 1);
+    return KitMedikits(soldier) > 0;
 }
 
 bool features::PickUpTest(void* soldier) {
@@ -914,6 +946,9 @@ void CaptureSquadKits(std::vector<SavedWeapon>& out) {
                 out.push_back({role, id, *reinterpret_cast<int*>(it + 0x54), *reinterpret_cast<int*>(it + 0x80),
                                *reinterpret_cast<uint8_t**>(soldier + 0x26B0) == it});
             }
+            if (const int n = features::KitMedikits(soldier)) out.push_back({role, kMedikit.id, n, 0, false});
+            for (const Equipment& e : kGear)
+                if (uint8_t* it = FindEquipment(soldier, e.id); it && *reinterpret_cast<int*>(it + 8) == -1) out.push_back({role, e.id, 1, 0, false});
         });
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         dslog::Write("[fail] Loadout: reading the squad's spawned weapons for a save faulted");
@@ -968,6 +1003,9 @@ int __fastcall LoadGameHook(void* self, void*, const char* path) {
 }
 
 void GiveSaved(uint8_t* soldier, const SavedWeapon& w) {
+    if (_stricmp(w.id.c_str(), kMedikit.id) == 0) return dslog::Write("Loadout: role %d has %d medikit(s), saved %d", w.role, features::KitMedikits(soldier), w.reserve), features::SetKitMedikits(soldier, w.reserve);
+    for (const Equipment& e : kGear)
+        if (_stricmp(w.id.c_str(), e.id) == 0) return void(GiveEquipment(soldier, e));
     auto* item = static_cast<uint8_t*>(SpawnWeapon(w.id.c_str()));
     if (!item) {
         dslog::Write("[fail] Loadout: saved weapon %s couldn't be made (%s)", w.id.c_str(),

@@ -1,19 +1,50 @@
 CDS ENHANCEMENT PROJECT - a mod for Conflict: Desert Storm
 Online co-op for up to four, new vehicles, sharper graphics. Formerly
 CDS Online Co-op.
-Version 0.5.1 beta. Unfinished. Unofficial fan mod.
+Version 0.6.0 beta. Unfinished. Unofficial fan mod.
 =====================================================================
 
 THIS IS A BETA
-0.5.1 is the current version and takes the place of 0.5.0. Versions have three
-numbers now, so 0.5.1 is newer than 0.26. People have finished 13 of the 15
+0.6.0 is the current version and takes the place of 0.5.1. Versions have three
+numbers now, so 0.6.0 is newer than 0.26. People have finished 13 of the 15
 missions online with older versions, by Steam with two and three players, also on
 a Steam Deck. Four players have only been tried by automatic players, not by
 real people yet. Expect problems, and please tell us about them (part 9).
 
-- Everybody who plays together needs 0.5.1. It doesn't connect to 0.5.0 or any
+- Everybody who plays together needs 0.6.0. It doesn't connect to 0.5.1 or any
   other version.
 - It takes the place of the version you have. Your settings and saved games stay.
+
+NEW IN 0.6.0
+- Eight camouflage uniforms on the loadout screen, for each of the four soldiers:
+  SAS WOODLAND, SAND, OLIVE and BLACK, DELTA DESERT, WOODLAND, NIGHT and BLACK.
+  Hats, backpacks and pouches change with them. They are painted on your PC from
+  the game's own uniforms at the first start, which takes a few seconds.
+- MEDIKITS on the loadout screen: 0 to 20 for each soldier (the game gives 6).
+- GEAR on the loadout screen: night vision goggles and binoculars for any
+  soldier, in any mission.
+- TIME OF DAY is a slider in steps of half an hour (MISSION tab of the briefing),
+  in every mission: campaign, split screen, online (the host chooses), custom
+  missions and boot camp.
+- New cheat: Max experience (F5 > CHEATS, or the CHEATS menu). Your soldiers
+  have the highest rank and are trained with every weapon. With several players
+  each has his own switch, for his own soldiers.
+- Aiming no longer gets stuck near walls with launchers and long rifles, and the
+  camera no longer jumps along walls or looks into them.
+- Online, the view no longer gets stuck and jumps when you look up and down
+  quickly.
+- Gunners in vehicles are no longer blinded by their own shots: no white screen,
+  and no muzzle flash in the first person view.
+- The back wheels of the Abrams no longer wobble.
+- The game closes completely. It could stay behind without a window, so Steam
+  thought it was still running.
+- The Skorpion no longer hurts the soldier who fires it.
+- Steam Deck: no more long pauses at the first picture and the loadout screen.
+- Shift in a sniper scope holds your breath instead of opening the weapon list.
+- Your name and a host's address: press Enter on the row, type, Enter again. The
+  menu stands still meanwhile.
+- EXTREME and HARDCORE show on the difficulty screen in single player and split
+  screen. They were there, but out of sight.
 
 NEW IN 0.5.1
 - The mission stands still while you choose your loadout, before a mission and
@@ -210,7 +241,8 @@ F5           Trainer menu: call vehicles, cheats, tank settings, missions
              Delete sends the chosen vehicle away
 F6           Free camera on and off
 F6, then F5  Sandbox
-X (hold)     Hold your breath in a sniper scope: the sway almost stops
+X (hold)     Hold your breath in a sniper scope: the sway almost stops. Shift
+             does the same there and doesn't open the weapon list
 M            Zoom the mini map: 30 m, 50 m, 80 m, as far as the radar sees
              X and M can be changed: KEY ASSIGNMENT, page COMBAT
 F7           Change your squad's weapons during a mission
@@ -289,8 +321,8 @@ LOADOUTS tab:
 - DEFAULT LOADOUT is what the mission itself gives your soldiers. The next
   missions then start with theirs, too. After loading a saved game it is empty.
 - LAST USED is the loadout you had last.
-- SLOT 1 to 5: R (Triangle / Y) saves your soldiers' uniforms, weapons and
-  amounts there, Enter (Cross / A) takes them. Weapons a mission doesn't have are
+- SLOT 1 to 5: R (Triangle / Y) saves your soldiers' uniforms, weapons, medikits,
+  gear and amounts there, Enter (Cross / A) takes them. Weapons a mission doesn't have are
   left out. In co-op a slot is for your own soldiers. The slots stay on your PC.
 
 

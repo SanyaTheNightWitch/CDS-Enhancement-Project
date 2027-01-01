@@ -571,6 +571,9 @@ local hint = 0
 local CHEATS = {{"invulnerable", "Invulnerable"}, {"infinite_health", "Infinite health"},
                 {"infinite_ammo", "Infinite ammo"}, {"enemy_ai", "Enemy AI"},
                 {"shoot_moving", "Shoot while moving"}, {"invincible_vehicles", "Invincible vehicles"}}
+if pcall(game.cheat, "max_experience", game.cheat("max_experience")) then   -- each player's own, for his soldiers (an older plugin doesn't know it)
+    CHEATS[#CHEATS + 1] = {"max_experience", "Max experience"}
+end
 -- the driver's preferences, percent (game.tank_setting, kept by the plugin); row 0 of the page is its title
 local TANK = {{"turret_speed", "Turret speed"}, {"turret_weight", "Turret weight"}, {"aim_speed", "Mouse speed"}, {"stick_speed", "Controller speed"},
               {"camera_follow", "Camera follow speed"}, {"camera_distance", "Camera distance"}, {"scope_zoom", "Scope zoom"},
@@ -660,7 +663,7 @@ local function draw_menu()                              -- (changes nothing: eac
                 or i == first + SHOWN - 1 and i < #MISSIONS and "..." or "", sel}
         end
     else
-        for i, c in ipairs(CHEATS) do rows[i] = {c[2], game.cheat(c[1]) and "ON" or "OFF", i == menu.cheat, dim = not may_cheat(mine)} end
+        for i, c in ipairs(CHEATS) do rows[i] = {c[2], game.cheat(c[1], nil, mine) and "ON" or "OFF", i == menu.cheat, dim = not may_cheat(mine)} end
         if ARCS then rows[#rows + 1] = {"Grenade arcs", game.tank_setting(ARCS, nil, mine) ~= 0 and "ON" or "OFF", menu.cheat == ARC_ROW} end
         if can_edit() then rows[#rows + 1] = {"Change loadout", key("loadout", ""), menu.cheat == EDIT_ROW} end
         if last_row() == FOR_ROW then
@@ -838,7 +841,7 @@ local function update_menu()
             if game.is_host(who) then game.cheats_for_all(not game.cheats_for_all()) end
         elseif hit.enter and may_cheat(who) then
             local name = CHEATS[menu.cheat][1]
-            game.cheat(name, not game.cheat(name))
+            game.cheat(name, not game.cheat(name, nil, who), who)
         end
     end
 end

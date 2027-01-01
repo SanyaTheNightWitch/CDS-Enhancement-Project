@@ -1,4 +1,4 @@
-// Time of day: play any mission at dawn, by day, at dusk or at night, or with a running day / night cycle (TIME OF DAY
+// Time of day: play any mission at any hour, in steps of half an hour, or with a running day / night cycle (TIME OF DAY
 // and TIME FLOW rows on the Squad Loadout screen, remembered in the registry).
 //
 // The engine already has a full 24-hour atmosphere: every level's .env holds 4 colour keys (night, dawn 6 h, noon 12 h,
@@ -16,10 +16,13 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
+#include <string>
 
 #include "core/log.h"
 #include "core/patch.h"
 #include "features/features.h"
+#include "features/translate.h"
 
 namespace {
 constexpr uint32_t kEnvironment = 0x63C948, kAtmosphere = 0x1A58;
@@ -30,9 +33,9 @@ constexpr uint32_t kLevelName = 0x606880, kDispatchMode = 0x60EC8C, kFrontEndSta
 constexpr uint32_t kTimer = 0x6406B8, kDtGetter = 0x4BA480;  // the atmosphere update's dt (seconds, game time)
 constexpr char kRegKey[] = "SOFTWARE\\Pivotal Games\\Conflict Desert Storm\\Enhancements";
 
-// TIME OF DAY: 0 = the mission's own, then fixed start hours.
-const float kStartHours[features::kTimeOfDayCount] = {-1.0f, 6.5f, 12.0f, 17.6f, 23.0f};
-const char* const kTimeLabels[features::kTimeOfDayCount] = {"MISSION DEFAULT", "DAWN", "DAY", "DUSK", "NIGHT"};
+// TIME OF DAY: 0 = the mission's own, then every half hour of the day from midnight on.
+float StartHour(int time) { return (time - 1) * 0.5f; }
+constexpr int kOldTimes[] = {0, 14, 25, 36, 47};   // (until 0.5.1: dawn, day, dusk, night)
 // TIME FLOW: 0 = as the mission runs it (or stopped at a chosen hour), then one game hour per 10 / 5 / 2 / 1 real minutes.
 const float kFlowSpeeds[features::kTimeFlowCount] = {0.0f, 6.0f, 12.0f, 30.0f, 60.0f};
 const char* const kFlowLabels[features::kTimeFlowCount] = {"MISSION DEFAULT", "1 HOUR PER 10 MIN", "1 HOUR PER 5 MIN",
@@ -65,9 +68,10 @@ void Load() {
     if (g_loaded) return;
     g_loaded = true;
     DWORD v = 0, size = sizeof v;
-    if (RegGetValueA(HKEY_LOCAL_MACHINE, kRegKey, "TimeOfDay", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS &&
-        v < features::kTimeOfDayCount)
-        g_time = static_cast<int>(v);
+    if (RegGetValueA(HKEY_LOCAL_MACHINE, kRegKey, "TimeOfDayHalfHours", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS) {
+        if (v < features::kTimeOfDayCount) g_time = static_cast<int>(v);
+    } else if (size = sizeof v; RegGetValueA(HKEY_LOCAL_MACHINE, kRegKey, "TimeOfDay", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS && v < std::size(kOldTimes))
+        g_time = kOldTimes[v];
     size = sizeof v;
     if (RegGetValueA(HKEY_LOCAL_MACHINE, kRegKey, "TimeFlow", RRF_RT_REG_DWORD, nullptr, &v, &size) == ERROR_SUCCESS &&
         v < features::kTimeFlowCount)
@@ -75,11 +79,12 @@ void Load() {
 }
 
 void Save() {
+    if (features::ProbeTest()) return;   // test runs leave the user's choice alone
     HKEY key;
     if (RegCreateKeyExA(HKEY_LOCAL_MACHINE, kRegKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr) != ERROR_SUCCESS)
         return;
     const DWORD t = g_time, f = g_flow;
-    RegSetValueExA(key, "TimeOfDay", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&t), sizeof t);
+    RegSetValueExA(key, "TimeOfDayHalfHours", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&t), sizeof t);
     RegSetValueExA(key, "TimeFlow", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&f), sizeof f);
     RegCloseKey(key);
 }
@@ -89,7 +94,13 @@ bool Cutscene() {
     return env && (*reinterpret_cast<uint32_t*>(env + 0x1B8C) & 1);
 }
 
-bool MissionLevel() { return _strnicmp(reinterpret_cast<const char*>(kLevelName), "Mission", 7) == 0; }
+// Every mission: the campaign's, the same ones online and in split screen ("VS_MISSION3.ENV"), custom ones and boot camp; not the
+// menu, the outro and the versus maps.
+bool MissionLevel() {
+    const char* level = reinterpret_cast<const char*>(kLevelName);
+    if (_strnicmp(level, "VS_", 3) == 0) level += 3;
+    return *level && _strnicmp(level, "FrontEnd", 8) && _strnicmp(level, "Outro", 5) && _strnicmp(level, "Intro", 5) && _strnicmp(level, "MP_", 3);
+}
 
 // Takes over the atmosphere with the current choices (keepHour: a running cycle from the mission's hour stays where it is).
 void Rule() {
@@ -112,11 +123,11 @@ void Rule() {
         return;
     }
     g_ruling = true;
-    At<float>(a, kHour) = g_time ? kStartHours[g_time] : g_scriptHour;
+    At<float>(a, kHour) = g_time ? StartHour(g_time) : g_scriptHour;
     if (g_continued && g_prevHour >= 0) At<float>(a, kHour) = g_prevHour;
     At<float>(a, kSpeed) = kFlowSpeeds[g_flow];
     At<int>(a, kRunFlag) = 0;
-    dslog::Write("Time of day: %s, %s (hour %.2f)", kTimeLabels[g_time], kFlowLabels[g_flow], At<float>(a, kHour));
+    dslog::Write("Time of day: %s, %s (hour %.2f)", features::TimeOfDayLabel(g_time).c_str(), kFlowLabels[g_flow], At<float>(a, kHour));
 }
 
 // ---- script API replacements (cdecl, float argument) ----
@@ -162,7 +173,13 @@ void Replace(uint32_t slot, uint32_t original, const void* fn) {
 }
 }  // namespace
 
-const char* features::TimeOfDayLabel(int i) { return kTimeLabels[i]; }
+std::string features::TimeOfDayLabel(int i) {
+    if (i <= 0) return "MISSION DEFAULT";
+    const float h = StartHour(i);
+    char text[64];
+    snprintf(text, sizeof text, "%02d:%02d - %s", static_cast<int>(h), i & 1 ? 0 : 30, lang::Tr(h < 5 || h >= 20 ? "NIGHT" : h < 8 ? "DAWN" : h < 17 ? "DAY" : "DUSK"));
+    return text;
+}
 const char* features::TimeFlowLabel(int i) { return kFlowLabels[i]; }
 int features::TimeOfDay() { Load(); return g_time; }
 bool features::TimeContinues() { return g_continued; }

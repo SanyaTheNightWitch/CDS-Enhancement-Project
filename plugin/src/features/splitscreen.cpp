@@ -417,6 +417,12 @@ constexpr uint32_t kMouseDeltaSites[] = {0x44B396, 0x44F8D7};
 // The driver of a one-seat turret vehicle (turret.cpp) aims with the mouse, it doesn't steer.
 void __fastcall MouseRead(void* smoother, uint8_t* block, float* dx, float* dy) {
     reinterpret_cast<void(__thiscall*)(void*, float*, float*)>(kMouseDelta)(smoother, dx, dy);
+#ifndef DS_DIST
+    static const float turn = testenv("DS_CAMTURN") ? static_cast<float>(atof(testenv("DS_CAMTURN"))) : 0;   // tests: the mouse goes on like this (camera.cpp)
+    if (turn && features::ProbeTest()) *dx = turn;
+    static const float tilt = testenv("DS_CAMTILT") ? static_cast<float>(atof(testenv("DS_CAMTILT"))) : 0;   // up and down
+    if (static int n = 0; tilt && features::ProbeTest()) *dy = ++n / 20 % 2 ? tilt : -tilt;
+#endif
     features::NetMouse(block, *dx, *dy);
     if (features::TurretMouse(block)) *dx = *dy = 0.0f;
 }

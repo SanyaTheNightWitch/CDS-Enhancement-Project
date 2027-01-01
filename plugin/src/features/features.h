@@ -51,6 +51,7 @@ void ApplyShadows();      // shadow volumes end below the caster (no shadows thr
 void ApplyAnyKey();       // anykey.cpp: "press any key" wait sees keys under DirectInput, window keeps answering
 void ApplyMarksman();    // sniper rifles: the kick, hold breath
 bool BreathHeld();
+bool BreathByListKey(void* block);   // a sniper's scope: the weapon list's key holds the breath instead (netlink.cpp, Button)
 constexpr uint32_t kTextMapZoom = 0xC0080021, kTextBreath = 0xC0080020;   // its name in the lists of keys
 const void* KeyActions();   // the rows of KEY ASSIGNMENT (the game's table with ours)
 void ApplyTooltips();    // inventory: "use" hints (MediKit on yourself, fire mode)
@@ -70,9 +71,9 @@ std::string SkinBody(const char* texture);        // mods.cpp: body model a .ski
 std::string SkinNormalMap(const char* texture);  // mods.cpp: normal map a .skin gives its body ("" = the soldier's own)
 void ApplyBodies();                          // bodies.cpp: soldier bodies from .skin files
 void OnFrameBodies();
-// Time of day (timeofday.cpp): TIME OF DAY 0 mission default, 1 dawn, 2 day, 3 dusk, 4 night; TIME FLOW 0 mission
+// Time of day (timeofday.cpp): TIME OF DAY 0 mission default, 1 to 48 every half hour from midnight on; TIME FLOW 0 mission
 // default (stopped at a chosen hour), 1-4 one game hour per 10 / 5 / 2 / 1 real minutes.
-constexpr int kTimeOfDayCount = 5, kTimeFlowCount = 5;
+constexpr int kTimeOfDayCount = 49, kTimeFlowCount = 5;
 void ApplyTimeOfDay();
 void OnFrameTimeOfDay();
 int TimeOfDay();
@@ -80,7 +81,7 @@ int TimeFlow();
 void SetTimeOfDay(int time, int flow);  // applied at once in a mission, remembered (not on a linked level)
 bool TimeContinues();                   // this linked level continues the previous one's hour
 void RuleTimeOfDay();                   // apply the setting now (the briefing screen opened)
-const char* TimeOfDayLabel(int i);
+std::string TimeOfDayLabel(int i);      // "06:30 - DAWN"
 const char* TimeFlowLabel(int i);
 // menuback.cpp
 void ApplyMenuBack();
@@ -93,6 +94,13 @@ void OnFrameSwallow();
 bool GameFile(const char* name, std::string& out);                   // mods.cpp: a file out of the game's archives
 bool GameFile(uint32_t hash, std::string& out);                      // by the hash of its name
 bool FileOfMod(const char* name, std::string& out);                    // a mod's own file; the name in capitals
+void ShotPastHand(void* weapon, void* shooter, float* point);        // camera.cpp: where a Skorpion's shot begins
+int NetCamera();                                                       // netlink.cpp: the camera of this PC's player online, -1 if none
+struct CameraWas { int camera = -1, count = 0; float out[6] = {}, start[3] = {}; };   // camera.cpp: how far out it was, where its line starts from the point looked at
+const CameraWas& CameraLast();
+float CameraOut(void* soldier, const float* from, const float* way);
+void ApplyMuzzleFlash();                                               // flash.cpp
+void ApplyWallCamera();                                              // camera.cpp: the camera behind a soldier at walls
 void ApplyPaint();                                                   // paint.cpp: another paint for a vehicle
 void RegisterPaintFunctions(::lua_State* L);
 void ForgetPaints();
@@ -206,6 +214,10 @@ std::vector<std::string> KitChoices(int slot);            // weapons this level 
 bool KitSwap(void* soldier, void* oldItem, const std::string& weapon, int slot, int mags = 0);
 int KitAmount(void* item);                                // magazines / rockets / grenades / charges an item holds
 void SetKitAmount(void* item, int amount);
+int KitMedikits(void* soldier);                           // how many he carries
+void SetKitMedikits(void* soldier, int n);
+int KitGear(void* soldier);                               // bit 0 night vision goggles, 1 binoculars
+void SetKitGear(void* soldier, int want);
 int KitRounds(void* item);                                // rounds an item holds (reserve + magazine)
 // Uniform variants from .skin files with "uniform name = ..." (mods.cpp): rows of the skin tables (uniform 0 SAS /
 // 1 US Delta, role = squad slot) that the customise screen offers on its UNIFORM row, not as other soldiers.
@@ -214,6 +226,11 @@ struct SkinVariant {
     std::string texture, name;  // name as shown, upper case
 };
 const std::vector<SkinVariant>& SkinVariants();
+struct Camo { int side, role, number; std::string texture, path, name; };   // camos.cpp: the camouflage uniforms, painted from the game's own
+std::vector<Camo> MakeCamos(const std::string& dir, bool (*read)(const std::string&, std::string&));
+void ApplyCamos();
+int CamoDye(const char* texture);
+void OnFrameGear();             // paint.cpp: hats, packs and pouches go with it
 // Mod weapon pictures (weaponicons.cpp): HUD weapon panel, inventory, pick-up icon.
 int AddWeaponIcon(const std::string& path, const std::string& baseIcon);  // -> n for Weaps.txt "DSFIX_ICON_<n>"
 void* WeaponIconTexture(const void* sheet, int image);  // the texture to bind for that image, or null
@@ -281,8 +298,10 @@ void ForgetJoystick(int joystick);  // slot j emptied / re-filled (hot-plug): fo
 void ApplyCheats();                     // cheats.cpp: OPTIONS > CHEATS (unlock code from any pad, extra rows, cheat saves)
 bool CheatsActive();                    // any cheat on (save names get "Cheats ")
 bool CheatsUnlocked();
-bool CheatOn(const char* name);             // invulnerable, infinite_health, infinite_ammo, enemy_ai
-bool SetCheat(const char* name, bool on);   // false = no such cheat
+bool CheatOn(const char* name, int player = 0);             // invulnerable, infinite_health, infinite_ammo, enemy_ai
+bool SetCheat(const char* name, bool on, int player = 0);
+int Experts();                              // MAX EXPERIENCE: a bit for each player who has it
+void SetExperts(int players);   // false = no such cheat
 void* DeveloperScreen();                // developer.cpp: CHEATS > DEVELOPER (state 0x46)
 const char* DeveloperText(uint32_t hash);
 void ApplyFreeCam();
@@ -311,6 +330,7 @@ bool ProbeClock();
 void NetSync(bool on);   // clocks and random numbers in step
 void ApplyProbe();
 void ApplyCrashLog();   // netprobe.cpp
+void __stdcall EndProcess(unsigned code);   // the same: the end of the program, without taking the DLLs down
 bool InstallNetSame();   // netsame.cpp: nothing that depends on the PC while online
 void NetSame(bool on);
 bool NetYaw(int player, float& yaw);

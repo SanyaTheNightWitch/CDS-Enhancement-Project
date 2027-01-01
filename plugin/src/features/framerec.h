@@ -15,6 +15,7 @@ void BeginFrame(double capWaitMs);
 // Events inside the frame.
 void AddRender(double ms);                      // the render loop call (includes presents made inside it)
 void AddPresent(double vblankWaitMs, double presentMs);
+void AddWaited(double ms);                      // online: waited for another player
 void AddFile(const char* name, double ms, bool found);
 void AddTexture(uint32_t w, uint32_t h, uint32_t format, double ms);
 void AddOverlay(double ms);                     // performance overlay redraw (GDI) - measured so it can be told apart

@@ -198,6 +198,64 @@ int SetOfDrawn() {
         if (p.object == g_drawn) return p.set;
     return 0;
 }
+
+// The squad's hats, packs and pouches go with a camouflage uniform (camos.cpp): greener with the green ones, black with the black one.
+// They are drawn as parts of the soldier himself; known by their contents too (Texture Resolution high and low).
+enum Dye { kDyeGreen = 1, kDyeBlack };
+constexpr uint64_t kGear[] = {
+    0x07ae3b9ecc669e99, 0x0e2acd13078256ad, 0x14d493172d4daa45, 0x18eb25b152abdc16, 0x1c8907a8baeaad51, 0x2465c33841f4e396,
+    0x30b334d1cfebe014, 0x3996370e82219acf, 0x40b12cdf0559c2ac, 0x46d9d00f388c90c4, 0x4ac5e8c424eab51b, 0x4b2af6e359841a01,
+    0x51fe47c9986c1199, 0x57c0284585bf1e18, 0x5fcff3b96548e0b3, 0x633d31a797259d88, 0x6e9e3de8a1c0ffcc, 0x7097a2b219c94bfb,
+    0x7b468e4b1836837f, 0x7b5df1f12dfe8804, 0x838967e13e869142, 0x8791e7f39a71299f, 0x8fb4bfa32137b4e3, 0x9d51b6204dbe3026,
+    0xa2375d184524c634, 0xa3b2df26b898067b, 0xa8eec37e328761b7, 0xb64ae00a57b3b03e, 0xb69ebc12ac91fd9c, 0xb6b2afe15b7e1974,
+    0xb95cf8f2a5f18fb3, 0xbafb30ad6f97ba27, 0xbe0a8556672d3ae6, 0xbea6a6c5551ef893, 0xce01a0805262711f, 0xce0d9d0db9ec1d23,
+    0xd2beeed11133a2a7, 0xd3e8d8003ddbd62d, 0xd7e1597c1a02f76f, 0xd80d33fc0ffa1937, 0xdabb441454c781e3, 0xde0ed1f504c5f332,
+    0xed88a3c0e4136162, 0xf1069d4cdc78ef91, 0xf2f0a2c4207fd003, 0xf44e12f9f674def3, 0xfa743f7007e91980, 0xffb675d04824dbd2};
+struct Wearer { uint32_t soldier; int dye; };
+Wearer g_wearers[4];
+struct Dyed { bool gear; DWORD at; int tries; void* tex[2]; };
+std::unordered_map<void*, Dyed> g_dyed;
+int g_dyedGeneration = -1;
+uint16_t Black(uint16_t c) {
+    const int l = ((c >> 11) * 2 * 3 + (c >> 5 & 63) * 6 + (c & 31) * 2) / 11, v = 4 + l * 32 / 100;   // of 63
+    return static_cast<uint16_t>(v / 2 << 11 | v << 5 | v / 2);
+}
+uint16_t Drab(uint16_t c) {   // the green of webbing: mostly by brightness, a little of the old pattern stays
+    const int r = (c >> 11) * 2, g = c >> 5 & 63, b = (c & 31) * 2, l = (r * 3 + g * 6 + b * 2) / 11;
+    const auto mix = [](int own, int to) { return (own * 25 + to * 60) / 100; };
+    return static_cast<uint16_t>(mix(r, l * 78 / 100) / 2 << 11 | mix(g, l * 86 / 100) << 5 | mix(b, l * 56 / 100) / 2);
+}
+int DyeOfDrawn() {
+    for (const Wearer& w : g_wearers)
+        if (w.dye && w.soldier == g_drawn) return w.dye;
+    return 0;
+}
+void ForgetDyed() {
+    for (auto& [tex, d] : g_dyed) {
+        for (void* t : d.tex) if (t) Release(t);
+        if (d.gear) Release(tex);
+    }
+    g_dyed.clear();
+}
+void* DyedGear(void* tex, int dye) {
+    if (g_dyedGeneration != features::ModsGeneration()) g_dyedGeneration = features::ModsGeneration(), ForgetDyed();
+    const DWORD now = GetTickCount();
+    auto it = g_dyed.find(tex);
+    if (it == g_dyed.end()) it = g_dyed.emplace(tex, Dyed{}).first;
+    Dyed& d = it->second;
+    if (!d.gear) {
+        if (d.tries > 5 || (d.tries && now - d.at < 1000)) return tex;   // (one just being loaded: looked at again)
+        d.at = now, ++d.tries;
+        SurfaceDesc s{};
+        if (!Plain(tex, s) || s.width > 128 || s.height > 128) return tex;
+        const uint64_t hash = Hash(tex, s);
+        if (std::find(std::begin(kGear), std::end(kGear), hash) == std::end(kGear)) return tex;
+        AddRef(tex), d.gear = true;
+    }
+    void*& made = d.tex[dye - 1];
+    if (!made) made = Repaint(tex, dye == kDyeBlack ? Black : Drab, [](float, float) { return true; });
+    return made ? made : tex;
+}
 Row* RowOf(void* tex) {
     const DWORD now = GetTickCount();
     auto it = g_known.find(tex);
@@ -212,6 +270,7 @@ Row* RowOf(void* tex) {
     return nullptr;
 }
 void* __cdecl Exchange(void* tex) {
+    if (const int dye = tex ? DyeOfDrawn() : 0) return DyedGear(tex, dye);
     const int set = tex ? SetOfDrawn() : 0;
     if (!set) return tex;
     if (g_generation != features::ModsGeneration()) g_generation = features::ModsGeneration(), LetGo();
@@ -226,7 +285,7 @@ void* __cdecl Exchange(void* tex) {
 }
 std::unordered_map<const void*, uint32_t> g_queued;   // an entry of the queue -> the painted vehicle it belongs to
 void __cdecl NoteQueued(const void* entry) {
-    if (SetOfDrawn()) g_queued[entry] = g_drawn;
+    if (SetOfDrawn() || DyeOfDrawn()) g_queued[entry] = g_drawn;
     else if (!g_queued.empty()) g_queued.erase(entry);
 }
 void __cdecl FromQueue(const void* entry) {
@@ -292,7 +351,7 @@ int LuaPaint(lua_State* L) {
     if (object) {
         std::erase_if(g_painted, [&](const Painted& p) { return p.object == object; });
         if (set) g_painted.push_back({object, set});
-        g_paintOn = !g_painted.empty();
+        g_paintOn = !g_painted.empty() || std::any_of(std::begin(g_wearers), std::end(g_wearers), [](const Wearer& w) { return w.dye != 0; });
     }
     lua_pushboolean(L, object != 0);
     return 1;
@@ -303,7 +362,24 @@ void features::RegisterPaintFunctions(lua_State* L) {
     lua_pushcfunction(L, LuaPaint);
     lua_setfield(L, -2, "paint");
 }
+// Each frame: who of the squad wears which.
+void features::OnFrameGear() {
+    int n = 0;
+    Wearer now[4]{};
+    const auto* mgr = *reinterpret_cast<const uint8_t* const*>(0x63C9A0);
+    const uint8_t team = *reinterpret_cast<const uint8_t*>(0x5F9B94);
+    const auto* lists = mgr && team < mgr[0x10] && 1 < mgr[0x11] ? *reinterpret_cast<const uintptr_t* const*>(mgr + 4) : nullptr;
+    for (uintptr_t s = lists ? lists[team * mgr[0x11] + 1] : 0; s && n < 4; s = *reinterpret_cast<const uintptr_t*>(s + 0x14)) {
+        auto* soldier = reinterpret_cast<uint8_t*>(s);
+        const auto* entry = *reinterpret_cast<const uint8_t* const*>(soldier + 0x2A68);
+        if (const int dye = entry ? features::CamoDye(reinterpret_cast<const char*>(entry + 4)) : 0) now[n++] = {reinterpret_cast<uint32_t>(soldier), dye};
+    }
+    if (!n && !g_wearers[0].dye) return;
+    memcpy(g_wearers, now, sizeof now);
+    g_paintOn = n || !g_painted.empty();
+}
 void features::ForgetPaints() {
+    memset(g_wearers, 0, sizeof g_wearers), ForgetDyed();
     g_painted.clear(), g_queued.clear(), g_paintOn = 0, g_drawn = 0;
     LetGo();
 }

@@ -489,6 +489,7 @@ void features::OnFrame() {
     Timed("followpad", [] { FollowActivePad(); });
     Timed("customise", [] { OnFrameCustomise(); });
     Timed("timeofday", [] { OnFrameTimeOfDay(); });
+    Timed("gear", [] { OnFrameGear(); });
     Timed("voices", [] { OnFrameVoices(); });
     Timed("overview", [] { OnFrameOverview(); });
     Timed("dev", [] { OnFrameDev(); });

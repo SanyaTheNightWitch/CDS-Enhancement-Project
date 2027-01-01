@@ -1370,8 +1370,8 @@ bool CopyBody(const std::string& source, const std::string& newName, const std::
     return true;
 }
 
+constexpr int kOwnMod = -1;   // files of the project's own: no mod in the list the co-op check compares
 void BuildSkins() {
-    if (g_skinFiles.empty()) return;
     static const char* const kRoles[][3] = {{"bradley", "rifleman", "R"}, {"foley", "sniper", "S"},
                                             {"connors", "heavy", "H"},    {"jones", "engineer", "C"}};
     std::unordered_map<std::string, std::string> tables;  // table name -> new rows
@@ -1523,11 +1523,25 @@ void BuildSkins() {
         }
     }
     if (g_mergedRoot.empty()) g_mergedRoot = TempDir();
+    for (const features::Camo& c : features::MakeCamos(g_mergedRoot + "\\uniforms", &ReadGameFile)) {   // ours, after the mods' own
+        static const char* const kKeys[4] = {"Bradley", "Foley", "Ramirez", "Jones"};
+        static const char* const kPortraits[2][4] = {{"BradleySASPortrait", "FoleySASPortrait", "RamirezSASPortrait", "JonesSASPortrait"},
+                                                     {"BradleyPortrait", "FoleyPortrait", "RamirezPortrait", "JonesPortrait"}};
+        const std::string table = std::string("CSkins_") + (c.side ? "US" : "SAS") + "_" + kRoles[c.role][2] + ".txt";
+        std::string rows;
+        ReadGameFile(table, rows);
+        const std::vector<std::string> hero = SplitRow(rows.substr(0, rows.find_first_of("\r\n")));
+        if (hero.size() < 5) continue;
+        tables[table] += std::string(kKeys[c.role]) + "Camo" + (c.side ? "US" : "UK") + std::to_string(c.number) + "," + c.texture + "," + kPortraits[c.side][c.role] + "," + hero[3] + "," +
+                         hero[4] + "," + std::to_string(1900 + c.side * 100 + c.role * 10 + c.number) + "\r\n";
+        g_files[Upper(c.texture + ".dds")] = {c.path, kOwnMod};
+        g_skinVariants.push_back({c.side, c.role, c.texture, c.name});
+    }
     CreateDirectoryA((g_mergedRoot + "\\skins").c_str(), nullptr);
     for (auto& [name, rows] : tables) {
         if (rows.empty()) continue;
         const std::string path = g_mergedRoot + "\\skins\\" + name;
-        if (WriteAll(path, rows)) g_tables[Upper(name)].push_back({path, g_skinFiles.back().mod});
+        if (WriteAll(path, rows)) g_tables[Upper(name)].push_back({path, g_skinFiles.empty() ? kOwnMod : g_skinFiles.back().mod});
     }
 }
 
@@ -1863,6 +1877,70 @@ bool CutPiece(const std::string& model, int index, const std::string& name, std:
     return true;
 }
 
+// The Abrams' two drive wheels (at the back): the toothed disc is a picture on a square, and the square's middle is up to 1.9 cm beside the axle, in
+// the game's model and in the HD pack's alike, so the wheel staggered when the tank drove. Moved onto the axle, whichever of the two is in use. The
+// teeth's own middle is a little below the picture's (0.507). Vertices: 36 bytes, place first, the picture's u v last.
+bool CentreWheel(std::string& d) {
+    bool changed = false;
+    for (size_t at = d.find("VBUF"); at != std::string::npos; at = d.find("VBUF", at + 4)) {
+        uint32_t h[10];   // version, external, flags, material, texture, strip?, vertices, strip's and list's length, -
+        if (at + 44 > d.size()) break;
+        memcpy(h, &d[at + 4], sizeof h);
+        const uint32_t n = h[6];
+        if (h[0] < 2 || n < 3 || n > 5000 || at + 44 + n * 36 > d.size()) continue;
+        const auto v = [&](uint32_t i, int k) { float f; memcpy(&f, &d[at + 44 + i * 36 + k * 4], 4); return f; };
+        const auto move = [&](uint32_t i, float y, float z) {
+            const float to[2] = {v(i, 1) - y, v(i, 2) - z};
+            memcpy(&d[at + 44 + i * 36 + 4], to, 8), changed = true;
+        };
+        if (n != 16) {   // the hub: the middle of all
+            float low[2] = {1e9f, 1e9f}, high[2] = {-1e9f, -1e9f};
+            for (uint32_t i = 0; i < n; ++i)
+                for (int k = 0; k < 2; ++k) low[k] = std::min(low[k], v(i, k + 1)), high[k] = std::max(high[k], v(i, k + 1));
+            const float y = (low[0] + high[0]) / 2, z = (low[1] + high[1]) / 2;
+            if (std::abs(y) < 3.0f && std::abs(z) < 3.0f && std::abs(y) + std::abs(z) > 0.05f)
+                for (uint32_t i = 0; i < n; ++i) move(i, y, z);
+            continue;
+        }
+        bool done[16] = {};
+        for (uint32_t i = 0; i < n; ++i) {   // the disc: one square on each side of the tracks
+            if (done[i]) continue;
+            int corner[3] = {-1, -1, -1};    // u v = 0 0, 1 0, 0 1
+            for (uint32_t j = i; j < n; ++j) {
+                if (std::abs(v(j, 0) - v(i, 0)) > 1.0f) continue;
+                const int which = v(j, 7) < 0.5f ? (v(j, 8) < 0.5f ? 0 : 2) : v(j, 8) < 0.5f ? 1 : -1;
+                if (which >= 0) corner[which] = static_cast<int>(j);
+            }
+            if (corner[0] < 0 || corner[1] < 0 || corner[2] < 0) return false;
+            float mid[2];
+            for (int k = 0; k < 2; ++k) mid[k] = v(corner[0], k + 1) + (v(corner[1], k + 1) - v(corner[0], k + 1)) * 0.5f + (v(corner[2], k + 1) - v(corner[0], k + 1)) * 0.507f;
+            if (std::abs(mid[0]) > 5.0f || std::abs(mid[1]) > 5.0f) return false;
+            const float side = v(i, 0);
+            for (uint32_t j = i; j < n; ++j)
+                if (!done[j] && std::abs(v(j, 0) - side) <= 1.0f) done[j] = true, move(j, mid[0], mid[1]);
+        }
+    }
+    return changed;
+}
+void CentreWheels() {
+#ifndef DS_DIST
+    if (testenv("DS_WHEELOLD")) return;
+#endif
+    for (const char* name : {"VHABRAMS_WHEEL02LEFT.EVO", "VHABRAMS_WHEEL02RIGHT.EVO"}) {
+        const auto own = g_files.find(name);
+        std::string data;
+        if (!(own != g_files.end() ? ReadAll(own->second.path, data) : ReadGameFile(name, data))) continue;
+        const std::string path = GameDataDir() + "\\" + name;
+        const int mod = own != g_files.end() ? own->second.mod : 0;
+        if (!CentreWheel(data) || !WriteAll(path, data)) {
+            features::ModLog("[fail] Mods: %s: not centred", name);
+            continue;
+        }
+        g_files[name] = {path, mod};
+        features::ModLog("Mods: %s turns round its axle", name);
+    }
+}
+
 void BuildReferences() {
     for (const ModFile& m : g_binPatches) {                 // before the .uses files: the fixed copy wins over the plain one
         std::string patch, out, base;
@@ -1966,6 +2044,7 @@ void BuildAll() {
     BeginReport(GameDir() + "\\Mods");
     BuildIndex();
     BuildReferences();
+    CentreWheels();
     BuildWeapons();
     BuildSkins();
     MergeTables();

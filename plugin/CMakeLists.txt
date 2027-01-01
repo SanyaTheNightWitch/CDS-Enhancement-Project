@@ -17,7 +17,7 @@ option(DS_DIST "Build the release package (no diagnostics)" OFF)
 option(DS_CLEAN "Clean version: no test hooks, no DEVELOPER page, no TEST ON THIS PC" OFF)
 # With DS_CLEAN, for automatic tests only: the clean version, but steerable by the DS_... variables and able to run hidden. Not for a release.
 option(DS_CLEANTEST "Clean version that tests can steer" OFF)
-set(DS_MOD_VERSION "0.5.1")
+set(DS_MOD_VERSION "0.6.0")
 
 # Lua 5.4.7 (MIT, third_party/lua): mission scripts (src/features/scripthost.cpp). Library sources only.
 file(GLOB LUA_SOURCES CONFIGURE_DEPENDS third_party/lua/*.c)
@@ -82,6 +82,8 @@ add_library(dinput8 SHARED
     src/features/display.cpp
     src/features/cinematics.cpp
     src/features/graphics.cpp
+    src/features/camopaint.cpp
+    src/features/camos.cpp
     src/features/coop.cpp
     src/features/overlay.cpp
     src/features/fontsharp.cpp
@@ -98,6 +100,8 @@ add_library(dinput8 SHARED
     src/features/pausemenu.cpp
     src/features/stats.cpp
     src/features/keep.cpp
+    src/features/camera.cpp
+    src/features/flash.cpp
     src/features/fov.cpp
     src/features/followers.cpp
     src/features/enemypace.cpp

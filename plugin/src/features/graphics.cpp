@@ -872,8 +872,23 @@ Direct3DCreate8Fn Vulkan8() {
     return nullptr;
 }
 
+// A new DXVK draws games from before shaders with one shader that can do everything, and builds it anew for every way of drawing. A Steam Deck that
+// hasn't got it stored yet stood still for it: 2 s at the first picture, 4 in the first scene, 6 when the squad screen opened, and online everybody
+// with it. Built small, each for what it has to do (as DXVK did before), they take no time worth a mention. Read when Direct3D begins; what somebody
+// has set himself stays.
+void SmallShaders() {
+    const HMODULE nt = GetModuleHandleA("ntdll.dll");
+    if (!nt || !GetProcAddress(nt, "wine_get_version")) return;
+    char set[2048] = "";
+    GetEnvironmentVariableA("DXVK_CONFIG", set, sizeof set);
+    if (strstr(set, "ffUbershader")) return;
+    const std::string all = std::string(set) + (set[0] ? ";" : "") + "d3d9.ffUbershaderFS = False;d3d9.ffUbershaderVS = False";
+    SetEnvironmentVariableA("DXVK_CONFIG", all.c_str());
+}
+
 void* WINAPI Direct3DCreate8Hook(UINT sdkVersion) {
     void* d3d = nullptr;
+    SmallShaders();
     static const Direct3DCreate8Fn vulkan = Vulkan8();
     if (vulkan && (d3d = vulkan(sdkVersion)) != nullptr) g_create8 = vulkan, dslog::Write("[ok]   Graphics: Proton draws by Vulkan (DXVK)");
     if (!d3d) d3d = g_create8(sdkVersion);

@@ -103,7 +103,7 @@ bool g_briefingClosed = false, g_briefingMessageSent = false;   // the game's br
 bool g_linkedLevel = false;   // this level continues g_linkedFrom
 bool g_scriptLevel = false;   // a Lua mission (scripthost.cpp)
 std::string g_linkedFrom;     // "Mission4"
-enum Row { kRowUniform, kRowFace, kRowVoice, kRowMain, kRowSidearm, kRowLauncher, kRowGrenades, kRowSpecial1, kRowSpecial2, kRowCount };
+enum Row { kRowUniform, kRowFace, kRowVoice, kRowMain, kRowSidearm, kRowLauncher, kRowGrenades, kRowSpecial1, kRowSpecial2, kRowMedikits, kRowGear, kRowCount };
 enum Tab { kTabBriefing, kTabMission, kTabSquad, kTabLoadouts, kTabOverview, kTabCount };
 const char* const kTabNames[kTabCount] = {"BRIEFING", "MISSION", "SQUAD", "LOADOUTS", "OVERVIEW"};
 bool MapTab() { return S->tab == kTabBriefing || S->tab == kTabMission || S->tab == kTabOverview; }
@@ -514,12 +514,15 @@ void ChangeSpecial(const Member& m, int k, int dir) {
     SetSpecial(m, k, choices[(idx + dir + n) % n]);
 }
 
+bool IsSpecial(int row) { return row == kRowSpecial1 || row == kRowSpecial2; }
+constexpr int kMostMedikits = 20;
+uint8_t g_choseItems = 0;   // whose medikits and gear were chosen on the screen, by role: else the next mission gives him its own
 // The items a row's amount is about, one group per type (a stack of launchers is several items of one type).
 std::vector<std::vector<uint8_t*>> AmountItems(const Member& m, int row) {
     const Slot slot = row == kRowMain ? Slot::Main : row == kRowSidearm ? Slot::Sidearm : row == kRowLauncher ? Slot::Launcher
                       : row == kRowGrenades ? Slot::Grenades : Slot::Special;
     std::vector<std::vector<uint8_t*>> out;
-    if (row < kRowMain) return out;
+    if (row < kRowMain || row > kRowSpecial2) return out;
     const std::string only = slot == Slot::Special ? SpecialAt(m, row - kRowSpecial1) : "";
     std::vector<std::string> ids;
     for (auto& [item, def] : KitItems(m.soldier, slot)) {
@@ -543,7 +546,7 @@ int Amount(const Member& m, int row) {
 }
 
 void SetAmount(const Member& m, int row, int n) {
-    if (row == kRowLauncher || row >= kRowSpecial1) {   // one item per rocket / charge: all out, then n anew
+    if (row == kRowLauncher || IsSpecial(row)) {   // one item per rocket / charge: all out, then n anew
         const int slot = row == kRowLauncher ? 2 : 4;
         for (const auto& group : AmountItems(m, row)) {
             const std::string id = IdOf(*reinterpret_cast<uint8_t**>(group[0] + 0x24));
@@ -681,7 +684,8 @@ std::string CurrentChoice(const Member& m) {
         const std::string id = SpecialAt(m, k);
         v += ";" + (id.empty() ? "-" : id);
     }
-    for (int row = kRowMain; row < kRowCount; ++row) v += (row == kRowMain ? ";" : ",") + std::to_string(Amount(m, row));
+    for (int row = kRowMain; row <= kRowSpecial2; ++row) v += (row == kRowMain ? ";" : ",") + std::to_string(Amount(m, row));
+    v += ";" + std::to_string(features::KitMedikits(m.soldier)) + "," + std::to_string(features::KitGear(m.soldier));
     return v;
 }
 
@@ -696,7 +700,12 @@ int Own();
 // What is remembered of him for the next mission: a prisoner's empty hands aren't a choice, his weapons stay as they were. The same for one of
 // whom only the looks were chosen (LooksOnly): the mission's weapons he carries aren't a choice either.
 std::string KeptChoice(const Member& m, const std::string& before) {
-    const std::string now = CurrentChoice(m);
+    std::string now = CurrentChoice(m);
+    if (!(g_choseItems >> m.role & 1)) {   // the medikits left at this moment aren't a choice
+        const auto items = [](const std::string& kit) { size_t at = 0; for (int k = 0; k < 9 && at != std::string::npos; ++k) at = kit.find(';', at ? at + 1 : 0); return at; };
+        const size_t old = items(before);
+        now = now.substr(0, items(now)) + (old == std::string::npos ? "" : before.substr(old));
+    }
     if (!Prisoner(m.soldier) && (Own() >> m.role & 17) != 16) return now;
     size_t a = now.find(';'), b = before.find(';');
     if (a != std::string::npos) a = now.find(';', a + 1);
@@ -705,12 +714,13 @@ std::string KeptChoice(const Member& m, const std::string& before) {
 }
 
 // Applies a kit string where it still fits (weapons found in this mode and loadable in this level).
-void ApplyChoice(const Member& m, const std::string& value, bool exact = false) {   // exact: the mission's own amounts, however many
+void ApplyChoice(const Member& m, const std::string& value, bool exact = false, bool carried = false) {   // exact: the mission's own amounts, however many; carried: from the mission before
     std::vector<std::string> part;
     for (size_t a = 0; a <= value.size();) {
         size_t b = value.find(';', a);
         if (b == std::string::npos) b = value.size();
         part.push_back(value.substr(a, b - a));
+        if (part.back() == "US_WPN_MineAntiTank") part.back() += "_Small";   // (chosen before: loadout.cpp, kBigMine)
         a = b + 1;
     }
     if (part.size() < 2) return;
@@ -753,12 +763,20 @@ void ApplyChoice(const Member& m, const std::string& value, bool exact = false) 
     }
     if (part.size() > 8) {   // amounts, one per row from the main weapon on; 0 = leave
         const char* p = part[8].c_str();
-        for (int row = kRowMain; row < kRowCount && *p; ++row) {
+        for (int row = kRowMain; row <= kRowSpecial2 && *p; ++row) {
             const int n = atoi(p);
             if (n > 0 && n != Amount(m, row)) SetAmount(m, row, exact ? n : std::min(n, MostAmount(row)));
             p += strcspn(p, ",");
             if (*p) ++p;
         }
+    }
+    int medikits = 0, gear = 0;   // (used up in the mission before: he still gets this one's)
+    if (part.size() > 9 && sscanf_s(part[9].c_str(), "%d,%d", &medikits, &gear) == 2) {
+        const int has = features::KitMedikits(m.soldier), wears = features::KitGear(m.soldier);
+        medikits = std::clamp(medikits, 0, exact ? 999 : kMostMedikits), gear &= 3;
+        if (carried) medikits = std::max(medikits, has), gear |= wears;
+        if (medikits != has) features::SetKitMedikits(m.soldier, medikits);
+        if (gear != wears) features::SetKitGear(m.soldier, gear);
     }
 }
 
@@ -883,6 +901,7 @@ void ApplyChoices() {
 
 void NoteOpening() {
     NoteNames();
+    g_choseItems = 0;
     for (int i = 0; i < 4; ++i) g_atOpen[i].clear(), g_saved[i].clear(), g_tookMission[i] = false;
     for (int i = 0; i < g_squadCount; ++i) {
         const int role = g_squad[i].role;
@@ -1029,9 +1048,9 @@ void ApplyCarry() {
     for (int i = 0; i < g_squadCount; ++i) {
         char buf[512] = {};
         if (features::NetPlayers() >= 2) {
-            if (g_carried[g_squad[i].role][0]) ApplyChoice(g_squad[i], g_carried[g_squad[i].role]);
+            if (g_carried[g_squad[i].role][0]) ApplyChoice(g_squad[i], g_carried[g_squad[i].role], false, true);
         } else if (GetChoiceString(CarryValue(std::to_string(g_squad[i].role).c_str()), buf, sizeof buf))
-            ApplyChoice(g_squad[i], buf);
+            ApplyChoice(g_squad[i], buf, false, true);
     }
 }
 
@@ -1232,11 +1251,12 @@ enum : uint32_t { kUp = 1, kDown = 2, kLeft = 4, kRight = 8, kAccept = 16, kPrev
 uint32_t g_prevPad[8] = {}, g_prevKeys = 0;
 enum SlotRow { kSlotMission, kSlotLast, kSlotFirst, kSlotRows = kSlotFirst + 5 };
 bool MouseHere() { return Linked() || !Players() || features::CoopJoystick(g_turn) < 0; }   // whoever is choosing now has the keyboard and the mouse
-enum Spot { kSpotRow = 0, kSpotSoldier = 20, kSpotTab = 40, kSpotPage = 60, kSpotObjective = 80, kSpotTime = 100, kSpotPlay = 110, kSpotAccept = 111, kSpotSaved = 112, kSpotSlot = 113 };   // what a click may land on
+enum Spot { kSpotRow = 0, kSpotSoldier = 20, kSpotTab = 40, kSpotPage = 60, kSpotObjective = 80, kSpotTime = 100, kSpotPlay = 110, kSpotAccept = 111, kSpotSaved = 112, kSpotSlot = 113, kSpotHour = 130 /* and the 48 after it: the slider */ };   // what a click may land on
 struct Area { int id; float x, y, w, h; };
 std::vector<Area> g_areas;   // as drawn last
 void Clickable(int id, float x, float y, float w, float h) { g_areas.push_back({id, x, y, w, h}); }
 
+bool OnTimeRow();
 uint32_t ReadInput() {
     const int count = features::PadCount();
     int onlyPad = Players() && !Linked() ? features::CoopJoystick(g_turn) : -2;   // -1 = keyboard player, -2 = anyone
@@ -1271,6 +1291,15 @@ uint32_t ReadInput() {
         if (features::KeyHeld(VK_TAB)) keys |= features::KeyHeld(VK_SHIFT) ? kTabPrev : kTabNext;   // Shift+Tab: back
     }
     if (g_primed) in |= keys & ~g_prevKeys;
+    // Left / Right held on the slider: it runs on
+    static DWORD held = 0;
+    static uint32_t which = 0;
+    uint32_t down = keys & (kLeft | kRight);
+    for (int j = 0; j < count; ++j)
+        down |= (g_prevPad[j] & (1u << 15 | 1u << 19) ? uint32_t(kLeft) : 0u) | (g_prevPad[j] & (1u << 13 | 1u << 17) ? uint32_t(kRight) : 0u);
+    const DWORD now = GetTickCount();
+    if (down != which || !g_primed || !OnTimeRow()) which = down, held = now + 400;
+    else if ((down == kLeft || down == kRight) && static_cast<int>(now - held) > 0) in |= down, held = now + 70;
     g_prevKeys = keys;
     g_primed = true;
     return in;
@@ -1292,9 +1321,10 @@ bool RowLocked(const Member& m, int row) {
     if (row == kRowGrenades) return !k->slot[3].empty();
     return false;
 }
-const char* const kRowNames[kRowCount] = {"UNIFORM", "SOLDIER", "VOICE", "MAIN WEAPON", "SIDEARM", "LAUNCHER", "GRENADES", "SPECIAL 1", "SPECIAL 2"};
+const char* const kRowNames[kRowCount] = {"UNIFORM", "SOLDIER", "VOICE", "MAIN WEAPON", "SIDEARM", "LAUNCHER", "GRENADES", "SPECIAL 1", "SPECIAL 2", "MEDIKITS", "GEAR"};
+const char* const kGearNames[4] = {"-", "NIGHT VISION GOGGLES", "BINOCULARS", "GOGGLES AND BINOCULARS"};
 constexpr float kSlotH = 0.085f;
-constexpr float kRowTop = 0.20f, kOptH = 0.068f;  // fractions of the screen height
+constexpr float kRowTop = 0.20f, kOptH = 0.056f;  // fractions of the screen height
 float RowY(int r, float H) { return H * (kRowTop + r * kOptH); }
 
 // ---- tabs ----
@@ -1365,6 +1395,10 @@ void ReadObjectives() {
     }
 }
 
+bool OnTimeRow() {   // on this PC's screen
+    const Screen& s = Linked() ? g_screens[features::NetPlayer()] : *S;
+    return s.tab == kTabMission && s.mrow == static_cast<int>(g_objectives.size());
+}
 int MissionRows() { return static_cast<int>(g_objectives.size()) + 2; }
 
 // World (cm) -> point on the drawn map; false if outside it.
@@ -1437,19 +1471,22 @@ void DrawMap(const Rect& area, float H) {
     }
 }
 
+void SetTime(int t, int f) {
+    if (Linked() && g_turn != 0) return;   // the host's
+    if (g_linkedLevel) return;   // the time continues from the last mission
+    if (Linked() && features::NetPlayer() != 0) features::SetTimeForNow(t, f), features::RuleTimeOfDay();   // (not remembered here)
+    else features::SetTimeOfDay(t, f);
+}
 void ChangeMission(int dir) {
     const int n = static_cast<int>(g_objectives.size());
     if (S->mrow < n) {   // briefing / objective rows: Left / Right turn the text's pages
         S->textPage = std::max(0, std::min(S->textPages - 1, S->textPage + dir));
         return;
     }
-    if (Linked() && g_turn != 0) return;   // the host's
-    if (g_linkedLevel) return;   // the time continues from the last mission
     int t = features::TimeOfDay(), f = features::TimeFlow();
     if (S->mrow == n) t = (t + dir + features::kTimeOfDayCount) % features::kTimeOfDayCount;
     else f = (f + dir + features::kTimeFlowCount) % features::kTimeFlowCount;
-    if (Linked() && features::NetPlayer() != 0) features::SetTimeForNow(t, f), features::RuleTimeOfDay();   // (not remembered here)
-    else features::SetTimeOfDay(t, f);
+    SetTime(t, f);
 }
 
 void Fill(float x, float y, float w, float h, uint32_t argb) {   // drawn at once (late draw: under the text that follows)
@@ -1481,11 +1518,17 @@ void Change(int dir) {
         dslog::Write("Customise: %s voice -> %s", kRoleNames[m.role], features::VoiceLabel(v));
         return;
     }
-    if (S->amounts && S->row >= kRowMain) {
+    if (S->amounts && S->row >= kRowMain && S->row <= kRowSpecial2) {
         ChangeAmount(m, S->row, dir);
         return;
     }
-    if (S->row >= kRowSpecial1) {
+    if (S->row == kRowMedikits || S->row == kRowGear) {
+        g_choseItems |= 1 << (m.role & 3);
+        if (S->row == kRowGear) return features::SetKitGear(m.soldier, (features::KitGear(m.soldier) + dir) & 3);
+        const int cur = features::KitMedikits(m.soldier);
+        return features::SetKitMedikits(m.soldier, std::clamp(cur + dir, 0, std::max(cur, kMostMedikits)));
+    }
+    if (IsSpecial(S->row)) {
         ChangeSpecial(m, S->row - kRowSpecial1, dir);
         return;
     }
@@ -1583,6 +1626,7 @@ uint32_t Click(int id, int arrow) {
     else if (id < kSpotPage) { if (id - kSpotTab < kTabCount && TabAvailable(id - kSpotTab)) S->tab = id - kSpotTab, S->textPage = 0; }
     else if (id >= kSpotObjective && id < kSpotTime) S->mrow = id - kSpotObjective, S->textPage = 0;
     else if (id >= kSpotTime && id < kSpotPlay) S->mrow = static_cast<int>(g_objectives.size()) + id - kSpotTime;
+    else if (id >= kSpotHour && id < kSpotHour + features::kTimeOfDayCount) S->mrow = static_cast<int>(g_objectives.size()), SetTime(id - kSpotHour, features::TimeFlow());
     else if (id == kSpotPlay) return kPlay;
     else if (id == kSpotAccept) return kAccept;
     else if (id == kSpotSaved) return kSaved;
@@ -1640,6 +1684,8 @@ void TakeKits(const std::string (&kit)[4], bool mission) {
         if (!Fits(i) || kit[role].empty()) continue;
         any = true, g_tookMission[role] = mission;
         ApplyChoice(g_squad[i], kit[role], mission);
+        if (mission) g_choseItems &= ~(1 << role);
+        else if (SplitChoice(kit[role]).size() > 9) g_choseItems |= 1 << role;
         HoldMain(g_squad[i].soldier);
         const std::string now = CurrentChoice(g_squad[i]);
         const std::vector<std::string> want = SplitChoice(kit[role]), got = SplitChoice(now);
@@ -1899,8 +1945,9 @@ bool HasOptions(const Member& m, int row) {
     const bool known = CurrentSkin(m.soldier, m.role, u, idx);
     if (row == kRowUniform) return known && UniformOptions(m.role).size() > 1;
     if (row == kRowFace) return known && StepSkin(u, m.role, idx, 1, OptionOf(u, m.role, idx)) != idx;
+    if (row == kRowMedikits || row == kRowGear) return true;
     if (S->amounts && row >= kRowMain) return Amount(m, row) > 0;
-    if (row >= kRowSpecial1) return SpecialChoices(m, row - kRowSpecial1).size() > 1;
+    if (IsSpecial(row)) return SpecialChoices(m, row - kRowSpecial1).size() > 1;
     if (row == kRowGrenades) {
         const std::string cur = GrenadeSet(m.soldier);
         for (const std::string& c : GrenadeChoices())
@@ -2004,17 +2051,30 @@ void MissionLateDraw(float W, float H) {
         }
     }
     for (int r = 0; r < 2; ++r) {
-        const float ry = ty + r * H * 0.07f;
+        const float ry = r ? ty + H * 0.095f : ty - H * 0.005f, rowTall = H * (r ? 0.068f : 0.098f);
         const bool sel = S->mrow == n + r;
-        if (sel) Fill(W * 0.56f, ry - H * 0.03f, W * 0.40f, H * 0.068f, 0xFF3A4652);
+        if (sel) Fill(W * 0.56f, ry - H * 0.03f, W * 0.40f, rowTall, 0xFF3A4652);
         Text(r ? "TIME FLOW" : "TIME OF DAY", x, ry, kDim);
-        const std::string label = r ? features::TimeFlowLabel(features::TimeFlow()) : features::TimeOfDayLabel(features::TimeOfDay());
-        std::string value = "< " + label + " >";
+        Clickable(kSpotTime + r, W * 0.56f, ry - H * 0.03f, W * 0.40f, rowTall);
+        const int time = features::TimeOfDay();
+        const std::string label = r ? features::TimeFlowLabel(features::TimeFlow()) : features::TimeOfDayLabel(time);
+        std::string value = "< " + std::string(lang::Tr(label.c_str())) + " >";
         if (g_linkedLevel)
             value = features::TimeContinues() && r == 0 ? "CONTINUES FROM " + Upper(features::LevelDisplayName(g_linkedFrom.c_str())) : label;
-        Text(value.c_str(), x, ry + H * 0.032f, sel ? kWhite : kDim);
-        Clickable(kSpotTime + r, W * 0.56f, ry - H * 0.03f, W * 0.40f, H * 0.068f);
-        click::Note(overlay::MenuFont(), value.c_str(), static_cast<int>(x), static_cast<int>(ry + H * 0.032f), kSpotTime + r);
+        Text(value.c_str(), x, ry + H * 0.030f, sel ? kWhite : kDim);
+        if (!r && !g_linkedLevel) {   // the slider: the mission's own time at the left end, then the day from midnight to midnight
+            const float bx = x, bw = maxW, by = ry + H * 0.046f, bh = H * 0.012f, step = bw / features::kTimeOfDayCount;
+            for (int k = 0; k < features::kTimeOfDayCount; ++k) {
+                const float h = (k - 1) * 0.5f, light = k ? std::clamp(1.0f - (fabsf(h - 12.5f) - 5.0f) / 2.5f, 0.0f, 1.0f) : 0.0f;
+                const auto mix = [&](int night, int day) { return static_cast<uint32_t>(night + (day - night) * light); };
+                const bool low = k && ((h >= 5 && h < 8) || (h >= 17 && h < 20));
+                const uint32_t c = !k ? 0xFF6A7480 : low ? 0xFFC07838 : 0xFF000000 | mix(0x24, 0xD8) << 16 | mix(0x30, 0xC8) << 8 | mix(0x54, 0x90);
+                Fill(bx + k * step, by, k ? step + 1 : step - 2, bh, c);
+                Clickable(kSpotHour + k, bx + k * step, by - H * 0.006f, step, bh + H * 0.012f);
+            }
+            Fill(bx + (time + 0.5f) * step - H * 0.003f, by - H * 0.005f, H * 0.006f, bh + H * 0.010f, sel ? 0xFFE8C060 : kWhite);
+        }
+        click::Note(overlay::MenuFont(), value.c_str(), static_cast<int>(x), static_cast<int>(ry + H * 0.030f), kSpotTime + r);
     }
 }
 
@@ -2088,6 +2148,10 @@ void DrawLoadouts(float W, float H) {
                 all += (all.empty() ? "" : ", ") + NameOf(part[k].substr(a, b - a));
                 a = b + 1;
             }
+        if (int medikits = 0, gear = 0; part.size() > 9 && sscanf_s(part[9].c_str(), "%d,%d", &medikits, &gear) == 2) {
+            if (medikits > 0) all += (all.empty() ? "" : ", ") + std::to_string(medikits) + " x " + lang::Tr("MEDIKIT");
+            if (gear & 3) all += (all.empty() ? "" : ", ") + std::string(lang::Tr(kGearNames[gear & 3]));
+        }
         y += line;
         int n = 0;
         for (const std::string& l : Wrap(overlay::MenuFont(), all.empty() ? "-" : all, maxW)) {
@@ -2165,7 +2229,7 @@ void DrawScreen(float W, float H) {
             Text(tag, W * 0.315f, y + rowH * 0.45f, Mine(i) ? kGoldText : 0xFF606870, true);
         }
         Text(name, W * 0.06f, y + rowH * 0.45f, i == S->sel ? kWhite : Mine(i) ? kDim : 0xFF606870, true);
-        Text(sub, W * 0.06f, y + rowH * 0.80f, Mine(i) ? kDim : 0xFF606870);
+        Text(Fit(overlay::MenuFont(), sub, W * 0.265f).c_str(), W * 0.06f, y + rowH * 0.80f, Mine(i) ? kDim : 0xFF606870);
     }
     if (S->note) {
         const std::vector<std::string> lines = Wrap(overlay::MenuFont(), S->note, W * 0.27f);
@@ -2195,6 +2259,8 @@ void DrawScreen(float W, float H) {
         case kRowSidearm: KitText(m.soldier, Slot::Sidearm, value, sizeof value); break;
         case kRowLauncher: KitText(m.soldier, Slot::Launcher, value, sizeof value); break;
         case kRowGrenades: KitText(m.soldier, Slot::Grenades, value, sizeof value); break;
+        case kRowMedikits: snprintf(value, sizeof value, "%d", features::KitMedikits(m.soldier)); break;
+        case kRowGear: strcpy_s(value, lang::Tr(kGearNames[features::KitGear(m.soldier)])); break;
         case kRowSpecial1:
         case kRowSpecial2: {
             const std::string id = SpecialAt(m, r - kRowSpecial1);

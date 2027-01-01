@@ -80,6 +80,8 @@ void Init() {
     features::ApplyMouse();
     features::ApplyMenus();
     features::ApplyMenuBack();
+    features::ApplyWallCamera();
+    features::ApplyMuzzleFlash();
     features::ApplyPaint();
     features::ApplyFollowers();
     features::ApplyEnemyPace();
@@ -92,6 +94,7 @@ void Init() {
     features::ApplyMods();
     features::ApplyWeaponIcons();  // after ApplyMods: the .weapon files name the icons
     features::ApplyBodies();       // .skin "body": soldier meshes from mods
+    features::ApplyCamos();
     features::ApplyTimeOfDay();
     features::ApplyVoices();
     features::ApplyLanguage();

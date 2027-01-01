@@ -10,7 +10,7 @@ How far online co-op has come, what was tested, and what you can try. Click a li
 
 **Finished: all but 11A and 11B. The goal is 15 of 15.**
 
-Three people played from mission 3 to the last one with 0.5.0. The game went from mission 10 straight to 12A, so 11A and 11B are still open.
+Three people played from mission 3 to the last one with 0.5.0. The game went from mission 10 straight to 12A, so 11A and 11B are still open. Three people also played missions 3 to 9 with test builds of 0.6.0, in step to the end.
 
 <details>
 <summary><b>Every mission, and how it went</b></summary>
@@ -78,7 +78,9 @@ others the whole time.
 | **Joining from the list between real Steam accounts** | **Not yet** |
 | New in 0.5.1: the mission stands still behind the loadout screen, loadout slots | Tested with automatic players: missions 2, 3, 6 and 7, online with four in mission 6. Not yet with a controller on the new tab |
 | New in 0.5.1: the closing film after the last mission | Tested with three automatic players: the film plays, or is skipped, and then the main menu comes |
-| **0.5.1 played online by people** | **Not yet** |
+| New in 0.6.0: camouflage uniforms, medikits, gear, time of day, max experience | Tested with automatic players, online and alone |
+| Test builds of 0.6.0, three on real PCs and a Steam Deck | Played by people, missions 3 to 9, in step to the end |
+| **The last fixes of 0.6.0 played by people** (view online, gunner's white screen, Abrams' back wheels, closing the game on Windows) | **Not yet**, only tried with automatic players on a Steam Deck |
 | **Playing a whole mission** with four | **Not yet** |
 | CONTINUE after a finished mission with three | Tested by players, works |
 | **CONTINUE** after a finished mission with four | **Not yet** |
@@ -96,7 +98,7 @@ others the whole time.
 | One player in English, the other in German | Works. Missions 1 to 5A |
 | By IP address through a VPN program (Radmin VPN) | Works. Mission 3, with version 0.1 |
 | Steam Deck as the host | Hosted a short automatic test. Nobody has played like that yet |
-| Three players, by Steam invite | Works. Missions 3 to 12B with 0.5.0, at about 45 and 110 ms ping |
+| Three players, by Steam invite | Works. Missions 3 to 12B with 0.5.0, at about 45 and 110 ms ping, and 3 to 9 with test builds of 0.6.0 |
 | Four players | Only automatic tests so far. Missions 1 and 2 are for two players only |
 | Home network (LAN) | A short automatic test between a Windows PC and a Steam Deck worked. Nobody has reported playing it yet |
 | GOG version | One player uses the mod with it alone. Nobody has tried co-op yet |
@@ -133,4 +135,4 @@ Whatever you try helps, and "it just worked" is worth telling us too.
 Did you play a mission that is still open here? [Tell us](../../issues): which mission and version, how many you were and what you played on, whether it went well to
 the end, and `DesertStormFix.log` from every PC. Look through the logs first, they can hold Steam names and network addresses.
 
-*As of 30 December 2026, version 0.5.1 beta. The missions above were finished with older versions; mission 1 with 0.3.3.*
+*As of 1 January 2027, version 0.6.0 beta. The missions above were finished with older versions; mission 1 with 0.3.3.*

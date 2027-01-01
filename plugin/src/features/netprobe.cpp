@@ -10,6 +10,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
+#include <thread>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -63,6 +64,11 @@ DWORD WINAPI TickCount() { return g_level ? Virtual() : g_getTickCount(); }
 // The keyboard, scripted: forward, turns, now and then a jump of keys. DirectInput codes; replaces "is this key held".
 int __cdecl ScriptedKey(uint32_t code) {
     if (const uint32_t v = code < 512 ? reinterpret_cast<const uint32_t*>(0x753940)[code] : 0; v == 1 || v == 2 || v == 4) return 1;   // posted by a test
+    static const char* const held = testenv("DS_HELDKEYS");   // "<from>-<to>:<code>,...": held from tick to tick, codes as the game's (decimal)
+    for (const char* p = held; p && *p; p = strchr(p, ',') ? strchr(p, ',') + 1 : nullptr) {
+        uint32_t from = 0, to = 0, key = 0;
+        if (sscanf(p, "%u-%u:%u", &from, &to, &key) == 3 && key == code && g_tick >= from && g_tick < to) return 1;
+    }
     if (!g_level || g_tick < 300 || *reinterpret_cast<uint32_t*>(0x617C18) != 0xE) return 0;
     static const bool still = testenv("DS_STILL") != nullptr;
     if (still) return 0;
@@ -278,9 +284,34 @@ LONG WINAPI Crashed(EXCEPTION_POINTERS* e) {
 }
 }  // namespace
 
+// The very last thing the game does (0x567BB4, its library's exit(): everything is saved, closed and given back). Windows then takes the DLLs down one
+// by one, with all other threads already gone, and there it went wrong twice: Steam's own waited for such a thread for ever (the game stayed in the
+// Task Manager, without a window, and Steam thought it still ran), and Windows' controller part crashed in our release of it (2027-01-01). Nothing
+// of that is needed any more: end at once.
+void __stdcall features::EndProcess(unsigned code) {
+    dslog::Write("The game has ended");
+    fflush(nullptr);
+    TerminateProcess(GetCurrentProcess(), code);
+}
+namespace {
+void ApplyEnd() {
+    static constexpr uint8_t was[] = {0xFF, 0x15, 0x48, 0x81, 0x5D, 0x00};
+    uint8_t now[] = {0xE8, 0, 0, 0, 0, 0x90};
+    const uint32_t to = reinterpret_cast<uint32_t>(&features::EndProcess) - (0x567BB4 + 5);
+    memcpy(now + 1, &to, 4);
+#ifndef DS_DIST
+    if (static const char* const quit = testenv("DS_QUIT"); quit)   // seconds: then the window is closed
+        std::thread([] { Sleep(atoi(quit) * 1000); dslog::Write("Test: closing"); PostMessageA(*reinterpret_cast<HWND*>(0x606A60), WM_CLOSE, 0, 0); }).detach();
+    if (testenv("DS_ENDOLD")) return;
+#endif
+    dslog::Write(patch::Matches(0x567BB4, was, sizeof was) && patch::Write(0x567BB4, now, sizeof now) ? "[ok]   Closing: ends at once" : "[fail] Closing");
+}
+}  // namespace
+
 // From the start on. Under Wine also what goes wrong before the first picture, even if somebody handles it or the game just ends.
 void features::ApplyCrashLog() {
     if (auto* f = SetUnhandledExceptionFilter(&Crashed); f != &Crashed) g_oldFilter = f;
+    ApplyEnd();
     if (!GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version")) return;
     AddVectoredExceptionHandler(0, [](EXCEPTION_POINTERS* e) -> LONG {
         static int left = 12;
@@ -293,7 +324,6 @@ void features::ApplyCrashLog() {
         }
         return EXCEPTION_CONTINUE_SEARCH;
     });
-    atexit([] { dslog::Write("The game has ended"); });
 }
 
 void features::NetSync(bool on) {

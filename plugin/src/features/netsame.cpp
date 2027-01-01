@@ -82,7 +82,7 @@ net::Rules net::OwnRules() {
         features::TankPercents(p, tank);
         for (int i = 0; i < features::kTankSettings; ++i) r.tank[p][i] = static_cast<uint16_t>(tank[i]);
     }
-    r.cheats = static_cast<uint8_t>(features::CheatBits());
+    r.cheats = static_cast<uint8_t>(features::CheatBits()), r.experts = static_cast<uint8_t>(features::Experts());
     r.trooper = static_cast<uint16_t>(*reinterpret_cast<int*>(kTrooper)), r.enemyZero = *reinterpret_cast<int*>(kEnemyZero) != 0;
     r.time = static_cast<uint8_t>(features::TimeOfDay()), r.flow = static_cast<uint8_t>(features::TimeFlow());
     return r;
@@ -96,7 +96,7 @@ void net::UseRules(const Rules* rules, int me, bool host) {
     if (rules) mine = me, hosted = host;
     else {
         const Rules last = OwnRules();
-        if (hosted) own = last;                                              // what the host changed on the way stays
+        if (hosted) own = last, own.experts = last.experts >> mine & 1;                                              // what the host changed on the way stays
         memcpy(own.tank[0], last.tank[mine], sizeof own.tank[0]);            // this player's own, as he left them
     }
     const Rules r = rules ? *rules : own;
@@ -106,7 +106,7 @@ void net::UseRules(const Rules* rules, int me, bool host) {
         for (int i = 0; i < features::kTankSettings; ++i) tank[p][i] = r.tank[p][i];
         features::SetTankPercents(p, tank[p]);
     }
-    features::SetCheatBits(r.cheats);
+    features::SetCheatBits(r.cheats), features::SetExperts(r.experts);
     *reinterpret_cast<int*>(kTrooper) = r.trooper > 9 ? 0 : r.trooper, *reinterpret_cast<int*>(kEnemyZero) = r.enemyZero != 0;
     if (r.time < features::kTimeOfDayCount && r.flow < features::kTimeFlowCount) features::SetTimeForNow(r.time, r.flow);
     dslog::Write("Net: %s rules: tank %d %d %d %d %d %d stick %d aim %d (player 2 %d %d %d %d %d %d stick %d aim %d), cheats %X, trooper %d, enemy level 0 %d, time %d %d", rules ? "the session's" : "own", tank[0][0], tank[0][1],

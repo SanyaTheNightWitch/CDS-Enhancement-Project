@@ -659,7 +659,9 @@ int __fastcall ShotSlot(uint8_t* vehicle, void*, uint8_t* weapon) {
 }
 int __fastcall ShotMuzzle(uint8_t* weapon, void*, void* shooter, Vec* out) {
     if (g_barrel && g_tip && OnGun(static_cast<uint8_t*>(shooter), g_barrel, g_tip, out)) return 1;
-    return reinterpret_cast<int(__thiscall*)(void*, void*, Vec*)>(0x4A2830)(g_barrel ? g_barrel : weapon, shooter, out);
+    const int found = reinterpret_cast<int(__thiscall*)(void*, void*, Vec*)>(0x4A2830)(g_barrel ? g_barrel : weapon, shooter, out);
+    if (found && !g_barrel) features::ShotPastHand(weapon, shooter, &out->x);
+    return found;
 }
 
 // The BMP-1's shell does 490 (the other tanks' 750) and every tank and BMP takes 500 to 700 off a hit (its armour, by side: 0x4424A0), so it

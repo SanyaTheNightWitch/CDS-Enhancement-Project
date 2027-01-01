@@ -67,6 +67,11 @@ void __fastcall Setup(void* screen, void*) {
         reinterpret_cast<void(__thiscall*)(void*, int, int, int, int, uint32_t, int, uint32_t, int)>(kItemSet)(pool[3 + i], kFirstRow + 3 + i, static_cast<int>(kTextBase + i), 0, 0x24, 0, 0, kRowDraw, 0);
         reinterpret_cast<void(__thiscall*)(void*, void*)>((*reinterpret_cast<void***>(list))[1])(list, pool[3 + i]);
     }
+    // The game measured the box for its three rows: once more for five, or ours are below its edge (0.5.0 and 0.5.1).
+    At<int16_t>(list, 0x40) = static_cast<int16_t>(At<int16_t>(list, 0x40) + 2 * At<int16_t>(list, 0x38));
+    if (At<int16_t>(list, 0x42) < 5) At<int16_t>(list, 0x42) = 5;
+    reinterpret_cast<void(__thiscall*)(void*, uint32_t, int, int, int)>((*reinterpret_cast<void***>(screen))[20])(screen, kTitle, 0, 0, 0x7FFF);
+    reinterpret_cast<void(__thiscall*)(void*)>(kRelayout)(list);
 }
 
 bool Training() {

@@ -22,7 +22,7 @@
 //   game.box(x0, y0, x1, y1, argb)         a rectangle drawn right away (game.fill is queued: it would cover the text)
 //   game.label(text, x, y, argb [, large]) the game's own font, y = baseline; game.label_width(text [, large])
 //   game.key_down(vk[, player])                 a Windows virtual key is down (only while the game is in front)
-//   game.cheat(name [, on])                -> state; invulnerable, infinite_health, infinite_ammo, enemy_ai, shoot_moving, invincible_vehicles
+//   game.cheat(name [, on [, player]])                -> state; invulnerable, infinite_health, infinite_ammo, enemy_ai, shoot_moving, invincible_vehicles, max_experience (each player his own)
 #include <windows.h>
 #include <mmsystem.h>
 
@@ -353,9 +353,9 @@ int LuaEditLoadout(lua_State* L) {
 
 int LuaCheat(lua_State* L) {
     const char* name = luaL_checkstring(L, 1);
-    if (!lua_isnoneornil(L, 2) && !features::SetCheat(name, lua_toboolean(L, 2) != 0))
+    if (!lua_isnoneornil(L, 2) && !features::SetCheat(name, lua_toboolean(L, 2) != 0, static_cast<int>(luaL_optinteger(L, 3, 0))))
         return luaL_error(L, "game.cheat: no cheat called '%s'", name);
-    lua_pushboolean(L, features::CheatOn(name));
+    lua_pushboolean(L, features::CheatOn(name, static_cast<int>(luaL_optinteger(L, 3, 0))));
     return 1;
 }
 

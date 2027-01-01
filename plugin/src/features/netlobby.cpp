@@ -118,7 +118,7 @@ void Say(const char* text) {
 
 // ---- the lobby's packets ----
 constexpr uint32_t kMagic = 0x4C344431;   // the four-player test's own: the main mod's packets are not even looked at
-constexpr uint32_t kVersion = 501;  // 0.5.1: 10000 * major + 100 * minor + patch; each one only plays with itself; clean and debug versions of one do
+constexpr uint32_t kVersion = 600;  // 0.6.0: 10000 * major + 100 * minor + patch; each one only plays with itself; clean and debug versions of one do
 enum Kind : uint8_t { Hello = 1, Welcome, Refuse, Start, Started, Bye };
 enum Reason : uint8_t { Full = 1, OtherVersion, OtherMods, Removed, Closed };
 #pragma pack(push, 1)
@@ -139,6 +139,7 @@ struct Lobby {
     uint8_t ready;
     Person people[net::kMaxPlayers];   // the host's: who is there
     char kits[4][features::kKitText];   // the sender's last uniforms and kits; in Start all four as they will be
+    uint8_t expert;              // the sender wants MAX EXPERIENCE for his soldiers
     net::Rules rules;            // in Start: the host's, with every player's tank settings
 };
 #pragma pack(pop)
@@ -155,7 +156,7 @@ struct Guest {                         // the host's: who has joined, in that or
     uint16_t tank[features::kTankSettings];
     char kits[4][features::kKitText];
     char name[net::kNameText];
-    bool ready;
+    bool ready, expert;
 };
 std::vector<Guest> g_guests;
 std::vector<uint64_t> g_removed;       // the host's: those he sent away, by their number, and by account
@@ -249,6 +250,9 @@ net::Rules SessionRules() {   // the host's own, with every player's tank settin
     net::Rules r = net::OwnRules();
     for (int p = 1; p < net::kMaxPlayers; ++p) memcpy(r.tank[p], r.tank[0], sizeof r.tank[0]);   // (a free seat: as the host has it)
     for (size_t i = 0; i < g_guests.size(); ++i) memcpy(r.tank[PlayerOfGuest(i)], g_guests[i].tank, sizeof g_guests[i].tank);
+    if (!net::Started()) r.experts &= 1;   // whose soldiers have MAX EXPERIENCE: the host's, the guests' if cheats are for everyone
+    for (size_t i = 0; i < g_guests.size(); ++i)
+        if (g_guests[i].expert && features::CheatsForAll()) r.experts |= 1 << PlayerOfGuest(i);
     return r;
 }
 void SessionLooks(net::Look (&looks)[net::kMaxPlayers]) {
@@ -314,7 +318,7 @@ void SendTo(int guest, Kind kind) {
     p.team = static_cast<uint8_t>(g_team), memcpy(p.owner, Owners(PlayersNow()), sizeof p.owner);
     if (guest >= 0) p.players = static_cast<uint8_t>(g_guests.size() + 1), p.you = static_cast<uint8_t>(PlayerOfGuest(guest)), People(p.people);
     OwnName(p.name), p.ready = g_ready;
-    if (kind == Hello) features::OwnKits(p.kits);
+    if (kind == Hello) features::OwnKits(p.kits), p.expert = static_cast<uint8_t>(features::Experts() & 1);
     if (kind == Start) {
         MergeKits(), memcpy(p.kits, g_kits, sizeof p.kits);
         SessionLooks(p.looks), p.rules = SessionRules(), p.seats = static_cast<uint8_t>(Seats());
@@ -684,7 +688,7 @@ void HostPacket(const Lobby& p, const DWORD now) {
         Guest& g = g_guests[i];
         g.at = g_from, g.look = p.look, g.heardAt = now, g.ready = p.ready != 0;
         SafeName(g.name, p.name, sizeof p.name);
-        memcpy(g.kits, p.kits, sizeof g.kits), memcpy(g.tank, p.tank, sizeof g.tank);
+        memcpy(g.kits, p.kits, sizeof g.kits), memcpy(g.tank, p.tank, sizeof g.tank), g.expert = p.expert != 0;
         for (auto& k : g.kits) k[features::kKitText - 1] = 0;
         if (p.clock && now - p.clock < 5000) g.roundTrip = std::min<double>(g.roundTrip > 0 ? g.roundTrip : 1e9, std::max<DWORD>(now - p.clock, 1));   // the shortest: a paused window makes the others long
         g_roundTrip = 0;
@@ -884,6 +888,10 @@ void __fastcall Setup(void* screen, void*) {
     Fill(screen);
 }
 
+Row g_typing = NoRow;      // the row typed on: the menu stands still
+bool g_typed = false;      // just done: until the key is up again
+std::string g_before;
+
 bool Edge(int vk) {   // pressed since the last frame
     static bool was[256];
     const bool now = features::GameFocused() && features::KeyHeld(vk), pressed = now && !was[vk];
@@ -1008,10 +1016,56 @@ void SteamInvites() {
     ConnectSteam(l), Fill(g_screen);
 }
 
+// Name and address are typed like this: Enter on the row, type, Enter. Until then the menu gets nothing, or W and S would walk through it.
+// Esc: as it was. A click or a pad's button: done, too. Afterwards the menu waits until the key is up again.
+bool TypingRow(Row row) { return row == Name || (g_page == Page::Join && row == Address && !g_steamLobby); }
+bool Typing(Row at) {
+    const bool enter = Edge(VK_RETURN), esc = Edge(VK_ESCAPE);
+    static bool padWas = true;
+    bool pad = false;
+    for (int j = 0, n = features::PadCount(); features::GameFocused() && j < n; ++j) pad |= (features::ReadJoystick(j) & 0xF) != 0;
+    const bool button = pad && !padWas;
+    padWas = pad;
+    if (g_typing == NoRow) {
+        if (g_typed && !enter && !esc && !pad && !features::KeyHeld(VK_RETURN) && !features::KeyHeld(VK_ESCAPE)) g_typed = false;
+        return g_typed;
+    }
+    std::string& text = g_typing == Name ? g_name : g_address;
+    if (at != g_typing || !TypingRow(at)) return g_typing = NoRow, false;   // (an invite came in between)
+    if (esc) text = g_before;
+    else if (!enter) Type(g_typing == Name);
+    if (!esc && !enter && !button && !click::Pressed()) return true;
+    if (g_typing == Name) SaveName();
+    else SaveAddress();
+    g_typing = NoRow;
+    return g_typed = true;
+}
+void StartTyping(Row row) {
+    g_typing = row, g_before = row == Name ? g_name : g_address;
+    for (int vk = 0; vk < 256; ++vk) Edge(vk);   // what is down already isn't typed
+}
+
 int __fastcall Update(void* screen, void*) {
     void* list = At<void*>(screen, 8);
     const Page page = g_page;
+#ifndef DS_DIST
+    if (static std::string told; Test()) {
+        char now[160];
+        snprintf(now, sizeof now, "page %d, row %d, typing %d, name '%s', address '%s'", static_cast<int>(g_page), At<int16_t>(list, 0x28), g_typing != NoRow, g_name.c_str(), g_address.c_str());
+        if (told != now) told = now, dslog::Write("Test: lobby: %s", now);
+    }
+#endif
+    if (Typing(RowAt(At<int16_t>(list, 0x28)))) {
+        Talk();
+        if (g_startNow) {
+            g_startNow = false, g_typing = NoRow;
+            return 3;
+        }
+        if (g_page != page || Rows() != g_filled || g_refill) g_refill = false, Fill(screen);
+        return 0;
+    }
     int row = reinterpret_cast<short(__thiscall*)(void*)>(kListSelected)(list) - kItemRow0;
+    if (row >= 0 && TypingRow(RowAt(row))) return StartTyping(RowAt(row)), 0;
     bool left = Edge(VK_LEFT), right = Edge(VK_RIGHT);
     static uint32_t was = ~0u;   // every pad's D-pad and left stick
     uint32_t pad = 0;
@@ -1022,11 +1076,8 @@ int __fastcall Update(void* screen, void*) {
     const int at = At<int16_t>(list, 0x28);
     if (page == Page::Host || page == Page::Find || (page == Page::Join && g_linked)) {
         if (const int arrow = click::Arrow()) (arrow < 0 ? left : right) = true, row = -1;   // clicked beside the value: like the key
-        if (RowAt(at) == Name) Type(true);
-        else {
-            if (Edge('A')) left = true;
-            if (Edge('D')) right = true;
-        }
+        if (Edge('A')) left = true;
+        if (Edge('D')) right = true;
     }
     if (page == Page::Choose) {
         if (uint32_t v = 0; row != 2 && !Test() && keep::Get("OnlineDifficulty", v) && v < 5) g_difficulty = static_cast<int>(v);
@@ -1101,8 +1152,7 @@ int __fastcall Update(void* screen, void*) {
     } else if (page == Page::Join && g_linked) {
         if (RowAt(row) == Ready || ((left || right) && RowAt(at) == Ready)) g_ready = !g_ready, g_sentAt = 0;
     } else if (page == Page::Join) {
-        const Row on = RowAt(at);
-        if (!g_steamLobby || on == Name) Type(on == Name);
+        if (RowAt(at) == Address && !g_steamLobby && features::KeyHeld(VK_CONTROL) && Edge('V')) Paste();
         if (RowAt(row) == Go || RowAt(row) == Address)
             if (!(g_steamLobby && net::sock != INVALID_SOCKET)) g_steamLobby ? ConnectSteam(g_steamLobby) : Connect();
     }
@@ -1195,15 +1245,16 @@ void __fastcall Draw(void* screen, void*) {
     if (RowAt(0) == Player0) DrawPlayers(list, font);
     if (g_page == Page::Find) DrawGames(list, font);
     const bool onOpen = g_page == Page::Host && RowAt(At<int16_t>(list, 0x28)) == Open;
-    const char* help = g_page == Page::Choose ? "ONE PLAYER HOSTS AND INVITES UP TO THREE OTHERS THROUGH STEAM - NOTHING ELSE TO SET UP"
+    const char* help = g_typing != NoRow ? (g_typing == Name ? "TYPE YOUR NAME, THEN PRESS ENTER. ESC: LEAVE IT AS IT WAS" : "TYPE THE HOST'S ADDRESS OR PRESS CTRL+V, THEN PRESS ENTER. ESC: LEAVE IT AS IT WAS")
+                       : g_page == Page::Choose ? "ONE PLAYER HOSTS AND INVITES UP TO THREE OTHERS THROUGH STEAM - NOTHING ELSE TO SET UP"
                        : g_page == Page::Find ? "GAMES ANYBODY CAN JOIN, AND THOSE OF YOUR FRIENDS IN GREEN. THEY NEED THE SAME VERSION AND MODS AS YOU"
                        : onOpen && g_open == steam::Everybody ? "PEOPLE YOU DON'T KNOW CAN FIND THIS GAME AND JOIN. YOU CAN REMOVE PLAYERS HERE AND IN THE PAUSE MENU"
                        : onOpen ? g_open ? "YOUR STEAM FRIENDS SEE THIS GAME UNDER FIND A GAME AND CAN JOIN" : "ONLY PLAYERS YOU INVITE CAN JOIN THROUGH STEAM"
                        : g_page == Page::Host && g_sub == Sub::Soldiers ? "LEFT AND RIGHT GIVE A SOLDIER TO ANOTHER PLAYER - EVERYBODY KEEPS AT LEAST ONE"
                        : g_local ? "TWO WINDOWS ON THIS PC: F10 GOES FROM ONE PLAYER TO THE OTHER"
-                       : g_page == Page::Host && g_sub == Sub::Settings ? "WITHOUT STEAM THE OTHERS TYPE YOUR ADDRESS. YOUR NAME: JUST TYPE IT"
+                       : g_page == Page::Host && g_sub == Sub::Settings ? "WITHOUT STEAM THE OTHERS TYPE YOUR ADDRESS. ENTER ON YOUR NAME CHANGES IT"
                        : g_page == Page::Join && (g_steamLobby || g_linked) ? "THE HOST CHOOSES THE MISSION AND STARTS"
-                       : g_page == Page::Join ? "INVITED THROUGH STEAM? JUST ACCEPT THERE. OR TYPE THE HOST'S ADDRESS OR PRESS CTRL+V, THEN CONNECT"
+                       : g_page == Page::Join ? "INVITED THROUGH STEAM? JUST ACCEPT THERE. OR PRESS ENTER ON ADDRESS, TYPE THE HOST'S, THEN CONNECT"
                                               : "ENTER ON A PLAYER: SOLDIERS, REMOVE. INVITE: LEFT AND RIGHT, THEN ENTER";
     // Below the panel, in a box of its own as big as the text needs, between the game's SELECT and BACK in the corners.
     int rows = 0;
@@ -1396,7 +1447,7 @@ void RunActions() {
     static uint32_t state = 0;
     static char level[256] = "";
     static bool began = false;
-    began |= net::Started() || !testenv("DS_LOBBY") || !strcmp(testenv("DS_LOBBY"), "menu");
+    began |= net::Started() || !testenv("DS_LOBBY") || !strcmp(testenv("DS_LOBBY"), "menu") || !strncmp(testenv("DS_LOBBY"), "screen", 6);
     static int last = 0, released = 0, key = 0;
     if (released && g_frames >= released) PostMessageA(Global<HWND>(0x606A60), WM_KEYUP, key == 1 ? VK_ESCAPE : key == 0x150 ? VK_DOWN : VK_RETURN, 0xC0000001 | key << 16), released = 0;
     if (!list || !list[0] || !began || last == g_frames || Global<uint8_t>(0x60EC8C)) return;
@@ -1622,7 +1673,7 @@ const char* features::OnlineText(uint32_t hash) {
     if (row == Invite) InviteText(out, sizeof rows[i]);
     if (row == Distance) snprintf(out, sizeof rows[i], g_distance ? "PRETEND DISTANCE:  < %d MS >" : "PRETEND DISTANCE:  < NONE >", g_distance);
     const char* caret = GetTickCount() / 500 % 2 ? "_" : " ";
-    const bool typing = g_built && RowAt(At<int16_t>(At<void*>(g_screen, 8), 0x28)) == row;
+    const bool typing = g_typing != NoRow && g_typing == row;
     if (row >= Player0 && row <= Player3) return " ";   // (DrawPlayers)
     if (row >= Found0 && row <= Found5) return " ";      // (DrawGames)
     if (row == Search) {

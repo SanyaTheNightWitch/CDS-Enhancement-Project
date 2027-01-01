@@ -15,7 +15,7 @@ Das ist eine unfertige, inoffizielle Fan-Mod. Rechnen Sie mit Fehlern.
 Getestet wurde nur unter Windows 11 und auf einem Steam Deck. Im Online-Koop wurden bisher 13 von 15 Einsätzen zu Ende gespielt (alle außer 11A und 11B), 11 davon zu dritt. Der Stand jedes Einsatzes steht auf GitHub im [Fahrplan](ROADMAP.md) (auf Englisch). Die GOG-Version funktioniert bei einem Spieler, wir selbst haben sie nicht. **Andere Versionen des Spiels, zum Beispiel die deutsche CD von 2002, sind nicht getestet.** Erkennt das Setup Ihr Spiel nicht, sagt es das und ändert nichts. Für Deutsch brauchen Sie keine deutsche Version: Die Texte und die Stimmen in den Einsätzen stecken schon in der Steam-Version.
 
 ## Installieren
-Die aktuelle Version ist **0.5.1 beta**, unter [Releases](../../releases) mit „Latest“ markiert. Sie ist neuer als 0.26: Versionen haben jetzt drei Zahlen. Alle, die zusammen spielen, brauchen 0.5.1.
+Die aktuelle Version ist **0.6.0 beta**, unter [Releases](../../releases) mit „Latest“ markiert. Sie ist neuer als 0.26: Versionen haben jetzt drei Zahlen. Alle, die zusammen spielen, brauchen 0.6.0.
 
 **Windows**
 1. Die ZIP-Datei herunterladen und entpacken.
@@ -65,6 +65,7 @@ Mit dem Controller: View (Share) halten und Steuerkreuz nach oben öffnet den Tr
 ## Gut zu wissen
 - Im Online-Koop kann man **nicht speichern**. Der Host kann aber jeden Einsatz wählen.
 - Es spielen bis zu vier Leute online (Einsatz 1 und 2: nur zwei). Freunde können in einen laufenden Einsatz einsteigen, auch wer herausgefallen ist. Geht einer, spielen die anderen weiter. Zu dritt wurde schon gespielt, mit vier echten Spielern hat es noch niemand ausprobiert.
+- Neu in 0.6.0: Acht Tarnuniformen für SAS und Delta, **MEDIKITS** (0 bis 20 je Soldat) und **AUSRÜSTUNG** (Nachtsichtgerät, Fernglas) auf dem Ausrüstungsbildschirm. Die **TAGESZEIT** ist jetzt in jedem Einsatz ein Schieberegler. Neuer Cheat: **MAXIMALE ERFAHRUNG**. Zielen und Kamera bleiben an Wänden nicht mehr hängen, und online hakt der Blick nicht mehr, wenn man schnell nach oben und unten schaut. Panzerschützen werden von ihren eigenen Schüssen nicht mehr geblendet. Unter Windows schließt sich das Spiel jetzt ganz.
 - Neu in 0.5.1: Der Einsatz steht still, solange Sie Ihre Ausrüstung wählen. Vorher lief er dahinter weiter, und Gegner konnten Ihren Trupp treffen. Der neue Reiter **AUSRÜSTUNGEN** hat fünf Plätze zum Speichern und die **STANDARDAUSRÜSTUNG** des Einsatzes. Und nach dem letzten Einsatz stürzt das Spiel im Online-Koop nicht mehr ab.
 - Neu in 0.5.0: Zwei schwerere Stufen, **EXTREM** und **HARDCORE** (ohne Anzeigen für Leben und Karte). **SPIEL SUCHEN** zeigt eine Liste offener Koop-Spiele; der Host legt mit **WER BEITRETEN KANN** fest, ob nur eingeladene Spieler, Freunde oder alle hineinkommen, und kann Spieler auch im Einsatz entfernen (Esc). Neuer Cheat: unzerstörbare Fahrzeuge. Der Beitritt über die Liste wurde noch nicht zwischen zwei echten Steam-Konten ausprobiert.
 - Neu in 0.4.2: Auf dem PC eines Spielers vergaß der Launcher bei jedem Start seine Einstellungen, auch die Sprache. Sie werden jetzt zusätzlich an einem zweiten Ort gespeichert. Falls es trotzdem noch passiert, sagen Sie uns bitte Bescheid. Der Launcher bleibt außerdem nicht mehr vor allen anderen Fenstern.

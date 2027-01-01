@@ -31,6 +31,7 @@
 #include <xinput.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstring>
@@ -408,9 +409,10 @@ HRESULT Factory(PCWSTR name, T** out) {
 
 namespace wgi = ABI::Windows::Gaming::Input;
 using Microsoft::WRL::ComPtr;
-ComPtr<wgi::IGamepadStatics> g_gamepads;
-ComPtr<wgi::IRawGameControllerStatics> g_raw;
-ComPtr<wgi::IGamepad> g_xboxGamepads[4];
+// Never given back: when the game closes, Windows has taken this part of itself down before our DLL goes, and the release crashed (2027-01-01).
+auto& g_gamepads = *new ComPtr<wgi::IGamepadStatics>;
+auto& g_raw = *new ComPtr<wgi::IRawGameControllerStatics>;
+auto& g_xboxGamepads = *new std::array<ComPtr<wgi::IGamepad>, 4>;
 DWORD g_wgiCheck = 0;
 
 void RefreshWgi() {

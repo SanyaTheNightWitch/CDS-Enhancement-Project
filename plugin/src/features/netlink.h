@@ -26,7 +26,7 @@ Look OwnLook();
 Look Choice();                        // this PC's player's, also while a session runs; Choose: from now on
 void Choose(const Look& look);
 // What the host has set and the game runs by: the same on both PCs for the session (netsame.cpp).
-struct Rules { uint16_t tank[kMaxPlayers][features::kTankSettings], trooper; uint8_t cheats, enemyZero, time, flow; };
+struct Rules { uint16_t tank[kMaxPlayers][features::kTankSettings], trooper; uint8_t cheats, enemyZero, time, flow, experts; };
 Rules OwnRules();
 void UseRules(const Rules* rules, int me = 0, bool host = false);    // null = this PC's own again
 // Who plays with whom. A star: everybody talks to the host alone (at[host]), who passes all inputs on (at[] of each guest).

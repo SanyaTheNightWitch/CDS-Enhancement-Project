@@ -15,7 +15,7 @@ Es un mod de aficionados, no oficial y sin terminar. Cuente con que haya errores
 Solo se ha probado en Windows 11 y en una Steam Deck. En el cooperativo en línea se han terminado hasta ahora 13 de las 15 misiones (todas menos la 11A y la 11B), 11 de ellas entre tres jugadores. El estado de cada misión está en GitHub, en la [hoja de ruta](ROADMAP.md) (en inglés). La versión de GOG le funciona a un jugador, pero nosotros no la tenemos. **Otras versiones del juego no están probadas.** Si el instalador no reconoce su copia, lo dice y no cambia nada. No hace falta una versión española: los textos y las voces de las misiones ya están en la versión de Steam.
 
 ## Instalar
-La versión actual es la **0.5.1 beta**, marcada como «Latest» en [Releases](../../releases). Es más nueva que la 0.26: ahora las versiones tienen tres números. Todos los que jueguen juntos necesitan la 0.5.1.
+La versión actual es la **0.6.0 beta**, marcada como «Latest» en [Releases](../../releases). Es más nueva que la 0.26: ahora las versiones tienen tres números. Todos los que jueguen juntos necesitan la 0.6.0.
 
 **Windows**
 1. Descargue el archivo ZIP y descomprímalo.
@@ -65,6 +65,7 @@ Con mando: mantenga View (Share) y pulse la cruceta hacia arriba para abrir el t
 ## Conviene saber
 - En el cooperativo en línea **no se puede guardar**. El anfitrión puede elegir cualquier misión.
 - Hasta cuatro jugadores en línea (misiones 1 y 2: solo dos). Se puede entrar en una misión en curso, también tras una desconexión. Si alguien se va, los demás siguen jugando. Ya se ha jugado con tres personas; con cuatro jugadores reales aún no lo ha probado nadie.
+- Nuevo en la 0.6.0: ocho uniformes de camuflaje para el SAS y la Delta, **BOTIQUINES** (de 0 a 20 por soldado) y **EQUIPO** (visión nocturna, prismáticos) en la pantalla de equipamiento. La **HORA DEL DÍA** es ahora un control deslizante en todas las misiones. Nueva trampa: **EXPERIENCIA MÁXIMA**. La puntería y la cámara ya no se atascan junto a las paredes, y en línea la vista ya no se traba al mirar rápido arriba y abajo. A los artilleros de los tanques ya no los ciegan sus propios disparos. En Windows, el juego ahora se cierra del todo.
 - Nuevo en la 0.5.1: la misión se detiene mientras elige su equipamiento. Antes seguía detrás de la pantalla y los enemigos podían herir a su pelotón. La nueva pestaña **EQUIPAMIENTOS** tiene cinco ranuras para guardar y el **EQUIPO NORMAL** de la misión. Además, el juego ya no se cierra tras la última misión en el cooperativo en línea.
 - Nuevo en la 0.5.0: dos dificultades más, **EXTREMO** y **HARDCORE** (sin indicadores de salud ni mapa). **BUSCAR UNA PARTIDA** muestra una lista de partidas abiertas; con **QUIÉN PUEDE UNIRSE** el anfitrión elige entre jugadores invitados, amigos o todos, y puede quitar a un jugador también durante una misión (Esc). Nueva trampa: vehículos invencibles. Unirse desde la lista aún no se ha probado entre dos cuentas reales de Steam.
 - Nuevo en la 0.4.2: en el PC de un jugador, el lanzador olvidaba sus ajustes en cada inicio, también el idioma. Ahora se guardan además en un segundo lugar. Si aún ocurre, avísenos. El lanzador ya no se queda por encima de todas las demás ventanas.

@@ -74,7 +74,8 @@ F5           Trainer menu: call vehicles, cheats, tank settings, missions
              Delete sends the chosen vehicle away
 F6           Free camera on and off
 F6, then F5  Sandbox
-X (hold)     Hold your breath in a sniper scope: the sway almost stops
+X (hold)     Hold your breath in a sniper scope: the sway almost stops. Shift
+             does the same there and doesn't open the weapon list
 M            Zoom the mini map: 30 m, 50 m, 80 m, as far as the radar sees
              X and M can be changed: KEY ASSIGNMENT, page COMBAT
 F7           Change your squad's weapons during a mission
@@ -166,8 +167,8 @@ LOADOUTS tab:
 - DEFAULT LOADOUT is what the mission itself gives your soldiers. The next
   missions then start with theirs, too. After loading a saved game it is empty.
 - LAST USED is the loadout you had last.
-- SLOT 1 to 5: R (Triangle / Y) saves your soldiers' uniforms, weapons and
-  amounts there, Enter (Cross / A) takes them. Weapons a mission doesn't have are
+- SLOT 1 to 5: R (Triangle / Y) saves your soldiers' uniforms, weapons, medikits,
+  gear and amounts there, Enter (Cross / A) takes them. Weapons a mission doesn't have are
   left out. In co-op a slot is for your own soldiers. The slots stay on your PC.
 
 ## 5 Tanks

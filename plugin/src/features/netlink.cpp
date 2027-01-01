@@ -242,6 +242,11 @@ int __fastcall Button(uint8_t* block, void* edx, int action, uint32_t mode) {
         return r;
     }
     if (g_capturing || !g_running || player < 0) {
+        if (action == 43 && features::BreathByListKey(block)) return 0;
+        if (action == 43 && mode == 4 && testenv("DS_LISTKEY")) {
+            static int was = 0;
+            if (const int r = g_button(block, edx, action, mode); r != was) was = r, dslog::Write("Test: the weapon list's key %s", r ? "down" : "up");
+        }
         if (!g_capturing && ((action == 0 && (mode & 4)) || *reinterpret_cast<const uint32_t*>(0x617C18) != 0xE)) features::TestPad(*reinterpret_cast<int32_t*>(block + 0x3C8));
         const int r = g_button(block, edx, action, mode);
         const uint32_t slot = (reinterpret_cast<uint32_t>(block) - kBlocks) / kBlockSize;   // also offline, where nobody has a number
@@ -384,7 +389,8 @@ void Capture(Input& in) {
     if (spin && g_tick > 90) in.mouseX = static_cast<float>(atof(spin)) * std::sin(g_tick * 0.05f), in.turretX = in.mouseX * 0.1f;
     // DS_TILT=<x>: the view (a tank's gun) all the way up and down again; DS_DRIVE=<frame>: ahead from there on.
     static const char *const tilt = testenv("DS_TILT"), *const drive = testenv("DS_DRIVE");
-    if (tilt && g_tick > 90) in.mouseY = static_cast<float>(atof(tilt)) * std::sin(g_tick * 0.03f), in.turretY = in.mouseY * 0.1f;
+    static const float fast = tilt && strchr(tilt, ',') ? static_cast<float>(atof(strchr(tilt, ',') + 1)) : 0.03f;   // DS_TILT=<x>,<how fast>
+    if (tilt && g_tick > 90) in.mouseY = static_cast<float>(atof(tilt)) * std::sin(g_tick * fast), in.turretY = in.mouseY * 0.1f;
     if (drive && static_cast<int>(g_tick) >= atoi(drive)) in.axes = 1, in.axis[0] = 12, in.value[0] = 1.0f, in.button[1][12 / 8] |= 1 << 12 % 8;
     if (wheel && atoi(wheel) > 0 && g_tick > 300 && g_tick % atoi(wheel) == 0) in.wheel = 1;
 }
@@ -433,6 +439,7 @@ void CaptureAll(Input& in) {
     if (features::LocalTest() && features::ProbeTest() && g_tick % 100 == 0) dslog::Write("Net: frame %u, this window is in front", g_tick);
     features::TurretMouseDegrees(block, 1.0f / 60, in.turretX, in.turretY);
     features::ReadFreeCam(in.cam, in.camX, in.camY, in.turretX, in.turretY);
+    if (features::BreathByListKey(block)) in.cam |= features::kHoldBreath;
     g_capturing = false;
     memcpy(block, saved, kBlockSize);
     if (features::GameFocused() && !features::CustomiseOpen())
@@ -912,7 +919,7 @@ void net::Pump() {
     while (PeekMessageA(&m, nullptr, 0, 0, PM_REMOVE)) {
         if (m.message == WM_QUIT) {
             PostQuitMessage(static_cast<int>(m.wParam));
-            ExitProcess(0);
+            features::EndProcess(0);
         }
         TranslateMessage(&m), DispatchMessageA(&m);
     }
@@ -1167,6 +1174,17 @@ void __fastcall DrawOne(uint8_t* model, void*, void* frustum, int test) {
     view(renderer, shown);
 }
 }  // namespace
+// On foot the mouse moves the tilt (block +0x44C, a fifth of every movement, kept within -1 and 1 = 50 degrees up and down); the picture is the mean
+// of its last six. Without that end the picture ran far past it, was thrown back and then took no more movement for a while.
+constexpr float kMostTilt = 50.0f;
+float g_tilts[kTurnFrames] = {};                 // after frame t: [t % 6]
+void KeepTilt() {
+    if (g_running && g_me >= 0) g_tilts[g_tick % kTurnFrames] = *reinterpret_cast<const float*>(kBlocks + g_me * kBlockSize + 0x44C);
+}
+int features::NetCamera() {
+    const auto* cameras = *reinterpret_cast<const uint8_t* const*>(0x63C9D8);
+    return g_running && !g_menu && g_me >= 0 && cameras ? *reinterpret_cast<const int*>(cameras + 0xEC0C + g_me * 4) : -1;
+}
 void features::NetView(float* eye, float* angles) {
     g_turned = nullptr;
     if (!g_running || g_menu || g_me < 0 || g_tick < 2) return;
@@ -1179,6 +1197,7 @@ void features::NetView(float* eye, float* angles) {
     const Input &now = g_inputs[g_me][g_tick % kKeep], &last = g_inputs[g_me][(g_tick - 1) % kKeep];
     const float sx = number(0x43C), sy = number(0x440), up = *reinterpret_cast<const int*>(block + 0x444) ? -1.0f : 1.0f;
     const int mode = *reinterpret_cast<const int*>(block + 0x318);
+    KeepTilt();
     static int lastMode = -1;
     float gain[2] = {0.0f, 0.0f};
     if (sx > 0.0f && sy > 0.0f && !*reinterpret_cast<void* const*>(soldier + 0x267C)) {   // in a vehicle the view has its own mind
@@ -1204,6 +1223,25 @@ void features::NetView(float* eye, float* angles) {
         average(g_tick, moved);
         for (uint32_t t = g_tick + 1; t < g_have[g_me] + (g_folded ? 1 : 0); ++t) average(t, ahead);
     }
+    float tiltAhead = gain[1] * ahead[1], tiltMoved = gain[1] * moved[1];
+    float tiltsAhead[kTurnFrames];
+    memcpy(tiltsAhead, g_tilts, sizeof tiltsAhead);
+    const auto input = [](uint32_t t) -> const Input& { return t < g_have[g_me] ? g_inputs[g_me][t % kKeep] : g_fold; };
+    const uint32_t end = g_have[g_me] + (g_folded ? 1 : 0);
+    if (mode == 0 && gain[1] != 0.0f) {
+        float sum = 0.0f, then = 0.0f, tilt = g_tilts[g_tick % kTurnFrames];
+        for (float f : g_tilts) sum += f;
+        for (uint32_t t = g_tick + 1; t < end; ++t) tiltsAhead[t % kTurnFrames] = tilt = std::clamp(tilt + gain[1] / kMostTilt * input(t).mouseY, -1.0f, 1.0f);
+        for (float f : tiltsAhead) then += f;
+        tiltAhead = (then - sum) * kMostTilt / kTurnFrames;
+        tiltMoved = (g_tilts[g_tick % kTurnFrames] - g_tilts[(g_tick + 1) % kTurnFrames]) * kMostTilt / kTurnFrames;   // (at least that way: for the check below)
+    } else if (mode == 1 && gain[1] != 0.0f) {
+        const float at = Turn(angles[0]), low = std::min(-kMostTilt, at), high = std::max(kMostTilt, at);
+        float tilt = at;
+        for (uint32_t t = g_tick; t < end; ++t) tilt = std::clamp(tilt + gain[1] * input(t).mouseY, low, high);
+        tiltAhead = tilt - at;
+        if (std::fabs(at) > kMostTilt - 1.0f) tiltMoved = 0.0f;
+    }
     // The game doesn't always follow the mouse (looking straight up, a scripted camera): then neither does this.
     static uint32_t seen = 0;
     static float before[2];
@@ -1212,7 +1250,7 @@ void features::NetView(float* eye, float* angles) {
     const float real[2] = {angles[1], angles[0]};
     if (g_tick != seen) {
         for (int k = 0; k < 2; ++k)
-            if (const float expected = gain[k] * moved[k]; std::fabs(expected) > 0.05f) {
+            if (const float expected = k ? tiltMoved : gain[0] * moved[0]; std::fabs(expected) > 0.05f) {
                 const bool fine = g_tick != seen + 1 || mode != lastMode || Turn(real[k] - before[k]) / expected > 0.3f;
                 against[k] = fine ? 0 : against[k] + 1;
                 follows[k] = against[k] < 4;
@@ -1220,7 +1258,52 @@ void features::NetView(float* eye, float* angles) {
         seen = g_tick, before[0] = real[0], before[1] = real[1], lastMode = mode;
     }
     const float yaw = follows[0] ? std::clamp(gain[0] * ahead[0], -90.0f, 90.0f) : 0.0f;
-    const float pitch = follows[1] ? std::clamp(gain[1] * ahead[1], -45.0f, 45.0f) : 0.0f;
+    float pitch = follows[1] ? std::clamp(tiltAhead, -2.0f * kMostTilt, 2.0f * kMostTilt) : 0.0f;
+    const float was[3] = {eye[0], eye[1], eye[2]};
+    // On foot the eye swings with the tilt: both it and the point looked at hang on a frame that tilts with the soldier's aim (0x4D5EB0; camera
+    // +0xC8 the point, +0xD4 the eye, +0xEC44 for both), and the picture is the mean of six. Worked out the same way for the tilts to come.
+    const int camera = features::NetCamera();
+    const auto* mine = cameras + 8 + camera * 0x1D8;
+    const auto& last6 = features::CameraLast();
+    if (mode == 0 && pitch != 0.0f && last6.camera == camera && last6.count >= 6 && last6.out[(last6.count - 1) % 6] > 0.0f && !(mine[0x44] & 2)) {
+        const auto* look = reinterpret_cast<const float*>(mine + 0xC0);
+        const auto* place = reinterpret_cast<const float*>(mine + 0xCC);
+        const auto* both = reinterpret_cast<const float*>(cameras + 0xEC44);
+        const float a = angles[1] / 57.29578f, side[2] = {std::sin(a), std::cos(a)};
+        // Everything from the middle of that frame: the line's start, the way from there, the view.
+        struct Spot { float start[3], way[3], view[3]; };
+        const auto at = [&](float tilt) {
+            const float t = tilt * kMostTilt / 57.29578f, c = std::cos(t), n = std::sin(t);
+            const auto turned = [&](const float* v, float* to) {   // (z: backwards)
+                const float up = v[1] + both[1], front = -v[2] - both[2], flat = front * c + up * n;
+                to[0] = side[0] * flat, to[1] = up * c - front * n, to[2] = side[1] * flat;
+            };
+            float point[3], eye3[3];
+            Spot s;
+            turned(look, point), turned(place, eye3);
+            for (int i = 0; i < 3; ++i) s.start[i] = point[i] + last6.start[i], s.way[i] = eye3[i] - s.start[i], s.view[i] = last6.start[i] + 0.95f * s.way[i];
+            return s;
+        };
+        const auto put = [](const Spot& s, float out, float* eye3, float* view3) {
+            const float length = std::sqrt(s.way[0] * s.way[0] + s.way[1] * s.way[1] + s.way[2] * s.way[2]);
+            for (int i = 0; i < 3; ++i) eye3[i] += (s.start[i] + s.way[i] / length * out) / kTurnFrames, view3[i] += s.view[i] / kTurnFrames;
+        };
+        float eyeNow[3] = {}, viewNow[3] = {}, eyeThen[3] = {}, viewThen[3] = {}, middle[3], out = last6.out[(last6.count - 1) % 6];
+        for (uint32_t i = 0; i < kTurnFrames; ++i) put(at(g_tilts[(g_tick - i) % kTurnFrames]), last6.out[(last6.count - 1 - i) % 6], eyeNow, viewNow);
+        for (int i = 0; i < 3; ++i) middle[i] = eye[i] - eyeNow[i];
+        const uint32_t first = end > kTurnFrames ? end - kTurnFrames : 0;   // the six frames of the picture to come; those played already are known
+        for (uint32_t t = first; t <= g_tick; ++t) put(at(g_tilts[t % kTurnFrames]), last6.out[(last6.count - 1 - (g_tick - t)) % 6], eyeThen, viewThen);
+        out += 20.0f * (first > g_tick + 1 ? first - g_tick - 1 : 0);
+        for (uint32_t t = std::max(first, g_tick + 1); t < end; ++t) {
+            const Spot s = at(tiltsAhead[t % kTurnFrames]);
+            const float from[3] = {middle[0] + s.start[0], middle[1] + s.start[1], middle[2] + s.start[2]};
+            out = std::min(out + 20.0f, features::CameraOut(const_cast<uint8_t*>(soldier), from, s.way));   // (out again slowly, as the camera does)
+            put(s, out, eyeThen, viewThen);
+        }
+        const auto down = [](const float* v) { return std::atan2(v[1], std::sqrt(v[0] * v[0] + v[2] * v[2])) * 57.29578f; };
+        pitch = down(viewThen) - down(viewNow);
+        for (int i = 0; i < 3; ++i) eye[i] += eyeThen[i] - eyeNow[i];
+    }
     static const bool aside = [] {                                          // test: DS_ASIDE = the copies that draw as before 1.6
         char here[MAX_PATH] = "";
         const char* which = testenv("DS_ASIDE");
@@ -1245,7 +1328,9 @@ void features::NetView(float* eye, float* angles) {
                      now.axes > 0 ? now.axis[0] : -1, now.axes > 0 ? now.value[0] : 0.0f, now.axes > 1 ? now.axis[1] : -1, now.axes > 1 ? now.value[1] : 0.0f, g_have[g_me] - g_tick);
     }
     if (features::ProbeTest() && g_tick > 300 && g_tick < 900)
-        dslog::Write("V %u %.4f %.4f shown %.4f %.4f total %.3f mode %d m %.3f %.3f turn %.4f", g_tick, real[0], real[1], real[0] + yaw, real[1] + pitch, ahead[0], mode, now.mouseX, now.mouseY, number(0x3B4));
+        dslog::Write("V %u %.4f %.4f shown %.4f %.4f total %.3f mode %d m %.3f %.3f turn %.4f tilt %.4f %.4f man %.3f eye %.2f %.2f %.2f real %.2f %.2f %.2f", g_tick, real[0], real[1], real[0] + yaw, real[1] + pitch, ahead[0], mode, now.mouseX, now.mouseY, number(0x3B4),
+                     number(0x44C), number(0x5C), *reinterpret_cast<const float*>(soldier + 0x328), eye[0] - *reinterpret_cast<const float*>(soldier + 0x30), eye[1] - *reinterpret_cast<const float*>(soldier + 0x34), eye[2] - *reinterpret_cast<const float*>(soldier + 0x38),
+                     was[0] - *reinterpret_cast<const float*>(soldier + 0x30), was[1] - *reinterpret_cast<const float*>(soldier + 0x34), was[2] - *reinterpret_cast<const float*>(soldier + 0x38));
 }
 
 // Where the host looks, degrees, 0 = +z: the game's own camera, not the picture's, which is turned ahead on their PC (NetView).
@@ -1505,6 +1590,7 @@ void Wait() {
         for (int i = 0; i < g_players; ++i)
             if (const Link& l = g_links[i]; l.on && Ms() - std::max(l.lastHeard, begun) > (l.heard ? 10000 : 120000)) Lost(i, "NO ANSWER FROM THE OTHER PLAYER - YOU PLAY ON ALONE");
     }
+    framerec::AddWaited(ms);
     if (g_tick > 60)
         for (int i = 0; i < g_players; ++i)
             if (waited[i] > 3) ++g_streams[i].waitedLong, g_streams[i].waitedOnce |= waited[i] > 15 && waited[i] < 150;
@@ -2009,7 +2095,7 @@ void features::NetFrame(uint32_t hash, bool hashed) {
     if (g_haveLooks) PutLooks(g_looks);
     if (!g_alone) *reinterpret_cast<uint32_t*>(0x61079C) = 0;   // no pause menu: it would stop one PC only
     if (hashed) g_hashTick = g_tick, g_hashes[g_tick % kKeep] = hash, g_hashTicks[g_tick % kKeep] = g_tick;
-    ++g_tick;
+    KeepTilt(), ++g_tick;
     g_mended = false;
     if (g_catch && !g_alone) CatchUp();
     if (g_tick == 3 && !g_alone) features::MendBegin();

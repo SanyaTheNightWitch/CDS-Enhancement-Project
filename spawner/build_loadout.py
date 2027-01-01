@@ -17,7 +17,7 @@ KINDS = {"PISTOL", "ANTI TANK", "GRENADE", "SMOKE GRENADE", "ASSAULT RIFLE", "MA
          "SUB-MACHINE GUN", "GRENADE LAUNCH/RIFLE",
          "C4 CHARGE"}                                             # C4 and the mines: the special slots
 MOUNTED = {"US_WPN_M2HB", "IR_WPN_TRIPOD_NSV", "IR_WPN_NSV",      # hand weapon names, but fixed or vehicle guns
-           "US_WPN_MP_C4", "US_WPN_MineAntiTank_Small"}           # second copies of the C4 and the anti-tank mine
+           "US_WPN_MP_C4", "US_WPN_MineAntiTank"}                 # a second C4, and an anti-tank mine of 48 cm nobody gets
 ANIM_WORDS = ("LAW", "SMG", "SHOTGUN", "PISTOL", "C4", "DETONAT", "MINE")
 
 

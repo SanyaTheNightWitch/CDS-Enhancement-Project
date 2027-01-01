@@ -11,7 +11,7 @@ body:
     attributes:
       label: Version of the mod
       description: It is in the name of the download and in the first lines of the log.
-      placeholder: 0.5.1 beta
+      placeholder: 0.6.0 beta
     validations:
       required: true
   - type: dropdown

@@ -28,6 +28,8 @@
 
 #include <windows.h>
 
+#include <intrin.h>
+
 #include <cstdint>
 #include <cstring>
 #include <unordered_map>
@@ -55,7 +57,7 @@ constexpr uint32_t kEnemyZero = 0x606360, kPlayerDamage = 0x5E640C, kInfAmmoFlag
 
 constexpr uint32_t kHeaderWriteCall = 0x415858, kHeaderWrite = 0x415910;
 constexpr uint32_t kHeaderApplyCall = 0x415E45, kHeaderApply = 0x415ED0;
-constexpr uint32_t kSaveInfHealth = 0x100, kSaveRover = 0x200, kSaveVehicles = 0x1000;   // (rover: Mission 8 has the Land Rover for the SAS, mods.cpp)
+constexpr uint32_t kSaveInfHealth = 0x100, kSaveRover = 0x200, kSaveVehicles = 0x1000, kSaveExperts = 0x4000;   // (rover: Mission 8 has the Land Rover for the SAS, mods.cpp)
 
 constexpr uint32_t kFrontEndState = 0x617C18, kDispatchMode = 0x60EC8C, kLevelName = 0x606880;
 constexpr uint32_t kJoysticks = 0x754BC8, kPadStates = 0x7541B8, kPadStride = 0x150;
@@ -63,16 +65,17 @@ constexpr uint32_t kObjectManager = 0x63C9A0, kSquadTeam = 0x5F9B94;
 constexpr char kRegKey[] = "SOFTWARE\\Pivotal Games\\Conflict Desert Storm\\Enhancements";
 
 // Our rows: id, text (own hashes answered by CheatsText), choice index read / written.
-enum Row { kInvulnerable, kInfHealth, kInfAmmo, kEnemyAiRow, kMoveFire, kVehicles, kRows };
+enum Row { kInvulnerable, kInfHealth, kInfAmmo, kEnemyAiRow, kMoveFire, kVehicles, kExperts, kRows };
 constexpr uint16_t kFirstId = 0x810;
 constexpr uint32_t kTextBase = 0xC00C0001;
-const char* const kRowText[kRows + 1] = {"INVULNERABLE", "INFINITE HEALTH", "INFINITE AMMO", "ENEMY AI", "SHOOT WHILE MOVING", "INVINCIBLE VEHICLES", "DEVELOPER"};
+const char* const kRowText[kRows + 1] = {"INVULNERABLE", "INFINITE HEALTH", "INFINITE AMMO", "ENEMY AI", "SHOOT WHILE MOVING", "INVINCIBLE VEHICLES", "MAX EXPERIENCE", "DEVELOPER"};
 constexpr uint16_t kDeveloperId = kFirstId + kRows;   // DEVELOPER (developer.cpp, state 0x46)
 constexpr uint32_t kStateDeveloper = 0x46, kPlainDraw = 0x402E60, kPlainCtor = 0x4E4F90;
 
 uint32_t g_unlocked = 0;     // the game's unlock code and Options set-up read this (patched operands)
 bool g_registryUnlocked = false;
 bool g_infHealth = false, g_moveFire = false, g_vehicles = false;
+int g_experts = 0;           // MAX EXPERIENCE: a bit for each player who has it (bit 0: this PC's own outside a co-op game)
 ULONGLONG g_noticeUntil = 0;
 void* g_extra[kRows] = {};   // our choice items (pool positions 3.. after create)
 void* g_mission = nullptr;   // MISSION LIST item (pool position 2 as the set-up expects it)
@@ -102,6 +105,7 @@ int RowValue(int row) {
         case kEnemyAiRow: return Global<int>(kEnemyAi) != 0;
         case kMoveFire: return g_moveFire;
         case kVehicles: return g_vehicles;
+        case kExperts: return g_experts & 1;
     }
     return 0;
 }
@@ -117,6 +121,7 @@ void SetRow(int row, bool on) {
         case kInfHealth: g_infHealth = on; break;
         case kMoveFire: g_moveFire = on; break;
         case kVehicles: g_vehicles = on; break;
+        case kExperts: g_experts = on ? g_experts | 1 : g_experts & ~1; break;
         case kInfAmmo: reinterpret_cast<void(__cdecl*)(int)>(kSetInfAmmo)(on ? 1 : 0); break;
         case kEnemyAiRow:
             reinterpret_cast<void(__cdecl*)(int)>(kSetEnemyAi)(on ? 1 : 0);
@@ -309,6 +314,90 @@ void __fastcall LoseHealth(uint8_t* vehicle, void*, float damage, void* by) {
     reinterpret_cast<void(__thiscall*)(void*, float, void*)>(kLoseHealth)(vehicle, damage, by);
 }
 
+// MAX EXPERIENCE. A soldier has a rank (+0x2A18, 0-9) and a mask of the weapons he is trained with (+0x2A1C, 11 kinds) with a level for each
+// (+0x2A20, 0-4). Nothing of that is changed: whoever asks gets the best, so that what he has earned himself stays and is what is saved.
+// It counts for the soldiers of the players who have it on (+0x2B00: whose he is, in split screen and online); alone, for the whole squad.
+constexpr uint32_t kRank = 0x42D150, kTrainedWith = 0x433210, kSkillOf = 0x435910, kAccuracy = 0x432F80, kUntrained = 0x434890;
+constexpr uint32_t kLearns = 0x4358DE;    // here the game looks for the skill that grows at the end of a mission: his own
+constexpr uint32_t kUntrainedSites[] = {0x41EA70, 0x44EDFE, 0x450DC2};
+bool Expert(uint8_t* man) {
+    if (!g_experts || man[0x10] != Global<uint8_t>(kSquadTeam) || At<int>(man, 4) != 1) return false;
+    if (features::NetPlayers() < 2 && features::SplitScreenPlayers() < 2) return true;
+    const int owner = At<int>(man, 0x2B00);
+    return owner >= 0 && owner < 4 && (g_experts >> owner & 1);
+}
+__declspec(naked) int __fastcall RankWas(uint8_t*) {
+    __asm {
+        push esi
+        mov esi, ecx
+        mov eax, [esi]
+        push 0x42D155
+        ret
+    }
+}
+__declspec(naked) int __fastcall TrainedWas(uint8_t*, void*, void*) {
+    __asm {
+        mov edx, [esp + 4]
+        push esi
+        push 0x433215
+        ret
+    }
+}
+__declspec(naked) uint8_t __fastcall SkillWas(uint8_t*, void*, int) {
+    __asm {
+        mov eax, [esp + 4]
+        push esi
+        push 0x435915
+        ret
+    }
+}
+__declspec(naked) float __fastcall AccuracyWas(uint8_t*, void*, int, float) {
+    __asm {
+        push esi
+        mov esi, ecx
+        push edi
+        xor edi, edi
+        push 0x432F86
+        ret
+    }
+}
+// Called by pointers the compiler doesn't see through: it would take from the few lines above which registers the game's function leaves alone.
+int(__fastcall* volatile g_rankWas)(uint8_t*) = &RankWas;
+int(__fastcall* volatile g_trainedWas)(uint8_t*, void*, void*) = &TrainedWas;
+uint8_t(__fastcall* volatile g_skillWas)(uint8_t*, void*, int) = &SkillWas;
+float(__fastcall* volatile g_accuracyWas)(uint8_t*, void*, int, float) = &AccuracyWas;
+int __fastcall Rank(uint8_t* man) { return Expert(man) ? 9 : g_rankWas(man); }
+int __fastcall Trained(uint8_t* man, void*, void* weapon) {
+    if (!Expert(man)) return g_trainedWas(man, nullptr, weapon);
+    const uint32_t own = At<uint32_t>(man, 0x2A1C);
+    At<uint32_t>(man, 0x2A1C) = own | 0x7FF;
+    const int kind = g_trainedWas(man, nullptr, weapon);
+    At<uint32_t>(man, 0x2A1C) = own;
+    return kind;
+}
+uint8_t __fastcall Skill(uint8_t* man, void*, int kind) {
+    return reinterpret_cast<uint32_t>(_ReturnAddress()) != kLearns && Expert(man) ? 4 : g_skillWas(man, nullptr, kind);
+}
+float __fastcall Accuracy(uint8_t* man, void*, int what, float value) {
+    if (!Expert(man)) return g_accuracyWas(man, nullptr, what, value);
+    const int own = At<int>(man, 0x2A18);
+    At<int>(man, 0x2A18) = 9;
+    const float r = g_accuracyWas(man, nullptr, what, value);
+    At<int>(man, 0x2A18) = own;
+    return r;
+}
+int __fastcall Untrained(uint8_t* man) { return Expert(man) ? 0 : reinterpret_cast<int(__thiscall*)(void*)>(kUntrained)(man); }
+bool ApplyExperts() {
+    const uint8_t rank[] = {0x56, 0x8B, 0xF1, 0x8B, 0x06}, trained[] = {0x8B, 0x54, 0x24, 0x04, 0x56}, skill[] = {0x8B, 0x44, 0x24, 0x04, 0x56}, accuracy[] = {0x56, 0x8B, 0xF1, 0x57, 0x33, 0xFF};
+    if (!patch::Matches(kRank, rank, sizeof rank) || !patch::Matches(kTrainedWith, trained, sizeof trained) || !patch::Matches(kSkillOf, skill, sizeof skill) ||
+        !patch::Matches(kAccuracy, accuracy, sizeof accuracy))
+        return false;
+    bool ok = patch::WriteJump(kRank, reinterpret_cast<const void*>(&Rank)) && patch::WriteJump(kTrainedWith, reinterpret_cast<const void*>(&Trained)) &&
+              patch::WriteJump(kSkillOf, reinterpret_cast<const void*>(&Skill)) && patch::WriteJump(kAccuracy, reinterpret_cast<const void*>(&Accuracy));
+    for (uint32_t site : kUntrainedSites) ok = patch::HookCall(site, reinterpret_cast<const void*>(&Untrained), kUntrained) && ok;
+    return ok;
+}
+
 std::unordered_map<uint8_t*, float> g_fullHealth;  // highest health seen per soldier this level
 void* g_healthLevel = nullptr;
 
@@ -326,6 +415,26 @@ void KeepHealth() {
 void Upkeep() {
     static int frames = 0;
     if (!InMission()) return;
+#ifndef DS_DIST
+    static const bool healths = testenv("DS_HEALTHS") != nullptr;   // tests: how the squad is, and its rounds
+    if (static int n = 0; healths && features::ProbeTest() && ++n % 120 == 0)
+        ForEachSquadSoldier([](uint8_t* s) {
+            void* gun = At<void*>(s, 0x26B0);
+            void* kind = gun ? At<void*>(gun, 0x24) : nullptr;
+            dslog::Write("Test: health %d: owner %d %.1f, holds %s, %d rounds", n, At<int>(s, 0x2B00), At<float>(s, 0x54), kind ? At<const char*>(kind, 4) : "-", gun ? features::KitRounds(gun) : 0);
+        });
+    static const char* const test = testenv("DS_EXPERT");   // tests: whose soldiers have it (a bit each); everybody's rank and skills
+    static int ticks = 0;
+    if (test && features::ProbeTest() && (++ticks == 200 || ticks == 400)) {
+        if (ticks == 400) features::SetExperts(atoi(test));
+        ForEachSquadSoldier([](uint8_t* s) {
+            void* gun = At<void*>(s, 0x26B0);
+            const int kind = gun ? Trained(s, nullptr, gun) : 0;
+            dslog::Write("Test: experts %X, owner %d, own rank %d mask %X: rank %d, his weapon's kind %X level %d, accuracy x %.3f, untrained %d", g_experts, At<int>(s, 0x2B00), At<int>(s, 0x2A18), At<uint32_t>(s, 0x2A1C),
+                         Rank(s), kind, kind ? Skill(s, nullptr, kind) : -1, Accuracy(s, nullptr, 1, 1.0f), Untrained(s));
+        });
+    }
+#endif
     if (g_infHealth) KeepHealth();
     // Invulnerability is a flag on each soldier: mark the ones that joined the squad since (Foley rescued, ...).
     if (Global<int>(kPlayerDamage) == 0 && ++frames % 60 == 0)
@@ -371,6 +480,7 @@ int __fastcall WriteHeader(void* self, void*, uint8_t* header) {
     const int r = reinterpret_cast<int(__thiscall*)(void*, uint8_t*)>(kHeaderWrite)(self, header);
     if (g_infHealth) At<uint32_t>(header, 0x50) |= kSaveInfHealth;
     if (g_vehicles) At<uint32_t>(header, 0x50) |= kSaveVehicles;
+    if (RowValue(kExperts)) At<uint32_t>(header, 0x50) |= kSaveExperts;
     if (features::SaveWithRover()) At<uint32_t>(header, 0x50) |= kSaveRover;
     At<uint32_t>(header, 0x50) |= features::DifficultySaveFlags();
     return r;
@@ -379,10 +489,10 @@ int __fastcall WriteHeader(void* self, void*, uint8_t* header) {
 void __cdecl NoteLoadedHeader(const uint8_t* header) {
     const uint32_t flags = *reinterpret_cast<const uint32_t*>(header + 0x50);
     const int trooper = *reinterpret_cast<const uint16_t*>(header + 0x54);
-    g_infHealth = (flags & kSaveInfHealth) != 0, g_vehicles = (flags & kSaveVehicles) != 0;
+    g_infHealth = (flags & kSaveInfHealth) != 0, g_vehicles = (flags & kSaveVehicles) != 0, g_experts = (flags & kSaveExperts) != 0;
     features::SavedWithRover((flags & kSaveRover) != 0);
     features::NoteSavedDifficulty(flags);
-    const bool cheats = !(flags & 1) || (flags & 2) || !(flags & 4) || (flags & 8) || trooper || g_infHealth || g_vehicles;
+    const bool cheats = !(flags & 1) || (flags & 2) || !(flags & 4) || (flags & 8) || trooper || g_infHealth || g_vehicles || g_experts;
     if (cheats && !g_unlocked) {
         g_unlocked = 1;
         SaveUnlocked();
@@ -407,26 +517,35 @@ __declspec(naked) void ApplyHeaderStub() {
 
 bool features::CheatsActive() {
     return Trooper() > 0 || Global<int>(kEnemyZero) != 0 || Global<int>(kPlayerDamage) == 0 ||
-           Global<int>(kInfAmmoFlag) != 0 || Global<int>(kEnemyAi) == 0 || g_infHealth || g_vehicles;
+           Global<int>(kInfAmmoFlag) != 0 || Global<int>(kEnemyAi) == 0 || g_infHealth || g_vehicles || g_experts;
 }
 
 namespace {
 int RowNamed(const char* name) {
-    static const char* const kNames[kRows] = {"invulnerable", "infinite_health", "infinite_ammo", "enemy_ai", "shoot_moving", "invincible_vehicles"};
+    static const char* const kNames[kRows] = {"invulnerable", "infinite_health", "infinite_ammo", "enemy_ai", "shoot_moving", "invincible_vehicles", "max_experience"};
     for (int i = 0; i < kRows; ++i)
         if (strcmp(name, kNames[i]) == 0) return i;
     return -1;
 }
 }  // namespace
 
-bool features::CheatOn(const char* name) {
+bool features::CheatOn(const char* name, int player) {
     const int row = RowNamed(name);
+    if (row == kExperts) return player >= 0 && player < 4 && (g_experts >> player & 1);
     return row >= 0 && RowValue(row) != 0;
 }
 
-bool features::SetCheat(const char* name, bool on) {
+int features::Experts() { return g_experts; }
+void features::SetExperts(int players) { g_experts = players & 0xF; }
+bool features::SetCheat(const char* name, bool on, int player) {
     const int row = RowNamed(name);
     if (row < 0) return false;
+    if (row == kExperts) {   // each player has his own
+        if (player < 0 || player > 3 || CheatOn(name, player) == on) return true;
+        g_experts ^= 1 << player;
+        dslog::Write("Cheats: %s %s, player %d", kRowText[row], on ? "on" : "off", player + 1);
+        return true;
+    }
     if ((RowValue(row) != 0) != on) {
         SetRow(row, on);
         if (row == kMoveFire) RememberMoveFire();
@@ -453,12 +572,12 @@ bool features::MayCheat(int player) { return g_forAll || IsHost(player); }
 
 uint32_t features::CheatBits() {
     uint32_t bits = g_forAll ? 0x80 : 0;
-    for (int i = 0; i < kRows; ++i) bits |= RowValue(i) ? 1u << i : 0;
+    for (int i = 0; i < kExperts; ++i) bits |= RowValue(i) ? 1u << i : 0;
     return bits;
 }
 void features::SetCheatBits(uint32_t bits) {
     SetCheatsForAll((bits & 0x80) != 0);
-    for (int i = 0; i < kRows; ++i)
+    for (int i = 0; i < kExperts; ++i)   // (MAX EXPERIENCE goes by itself: Experts)
         if ((RowValue(i) != 0) != ((bits >> i & 1) != 0)) SetRow(i, (bits >> i & 1) != 0);
 }
 
@@ -477,6 +596,7 @@ void features::ApplyCheats() {
         g_unlocked = 1, g_registryUnlocked = true;   // unlocked from the start: the free camera and the sandbox need it
 
     if (!patch::HookCall(kLoseHealthSite, reinterpret_cast<const void*>(&LoseHealth), kLoseHealth)) dslog::Write("[fail] Cheats: invincible vehicles");
+    if (!ApplyExperts()) dslog::Write("[fail] Cheats: max experience");
 
     const uint8_t raise[6] = {0x8B, 0x82, 0xEC, 0, 0, 0};
     uint8_t call[6] = {0xE8, 0, 0, 0, 0, 0x90};

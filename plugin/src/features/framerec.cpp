@@ -40,6 +40,10 @@ struct Frame {
     std::string fileNames, notes;
 } g_cur;
 
+// Always on, also without a recording: where a long standstill's time went, for the log (one player's stands everybody still online).
+struct { double render = 0, present = 0, files = 0, textures = 0, waited = 0, last = 0; int fileCount = 0, textureCount = 0, told = 0; std::string names; } g_stall;
+constexpr double kStall = 400;   // ms
+
 struct Hitch {
     uint32_t frame;
     double ms;
@@ -155,8 +159,8 @@ void __cdecl RenderLoop(int a) {
     const bool blind = features::NetBlind();
     features::DrawNothing(blind || features::PictureLeftOut());
     struct Seen { bool again; ~Seen() { if (again) features::DrawNothing(false); } } seen{!blind};   // only this picture
-    if (!g_on) return reinterpret_cast<RenderFn>(kRenderLoop)(a);
     const double t0 = framerec::Now();
+    if (!g_on) return reinterpret_cast<RenderFn>(kRenderLoop)(a), (void)(g_stall.render += framerec::Now() - t0);
     const double presentBefore = g_cur.present + g_cur.vblank;
     g_inRender = true;
     reinterpret_cast<RenderFn>(kRenderLoop)(a);
@@ -182,8 +186,14 @@ void framerec::Toggle() {
 }
 
 void framerec::BeginFrame(double capWaitMs) {
-    if (!g_on) return;
     const double now = Now();
+    if (const double ms = now - g_stall.last; g_stall.last > 0 && ms - g_stall.waited > kStall && *reinterpret_cast<const uint32_t*>(kFrontEndState) == 0xE && g_stall.told < 40) {
+        ++g_stall.told;
+        dslog::Write("Standstill: %.0f ms: drawing %.0f, showing the picture %.0f, %d files %.0f, %d textures %.0f, waited for others %.0f%s%.200s", ms, g_stall.render, g_stall.present, g_stall.fileCount, g_stall.files,
+                     g_stall.textureCount, g_stall.textures, g_stall.waited, g_stall.names.empty() ? "" : ": ", g_stall.names.c_str());
+    }
+    { const int told = g_stall.told; g_stall = {}, g_stall.told = told, g_stall.last = now; }
+    if (!g_on) return;
     const double frameMs = now - g_lastBegin;
     g_lastBegin = now;
     {  // the row for the frame that ends here (the first one began when recording started)
@@ -235,7 +245,10 @@ void framerec::BeginFrame(double capWaitMs) {
 
 void framerec::AddRender(double ms) { g_cur.render += ms; }
 
+void framerec::AddWaited(double ms) { g_stall.waited += ms; }
+
 void framerec::AddPresent(double vblankWaitMs, double presentMs) {
+    g_stall.present += vblankWaitMs + presentMs;
     if (!g_on) return;
     g_cur.vblank += vblankWaitMs;
     g_cur.present += presentMs;
@@ -243,6 +256,8 @@ void framerec::AddPresent(double vblankWaitMs, double presentMs) {
 }
 
 void framerec::AddFile(const char* name, double ms, bool found) {
+    ++g_stall.fileCount, g_stall.files += ms;
+    if (g_stall.names.size() < 150) g_stall.names += (g_stall.names.empty() ? "" : " ") + std::string(name);
     if (!g_on) return;
     ++g_cur.files;
     g_cur.fileMs += ms;
@@ -255,6 +270,7 @@ void framerec::AddFile(const char* name, double ms, bool found) {
 }
 
 void framerec::AddTexture(uint32_t w, uint32_t h, uint32_t format, double ms) {
+    ++g_stall.textureCount, g_stall.textures += ms;
     if (!g_on) return;
     ++g_cur.textures;
     g_cur.texMs += ms;
